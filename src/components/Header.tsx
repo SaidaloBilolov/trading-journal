@@ -59,8 +59,15 @@ export const Header: React.FC<HeaderProps> = ({
   onExportExcel,
   onExportPDF,
 }) => {
-  const isStaticDD = activeAccount?.drawdown_type === 'static';
-  const drawdownAmount = activeAccount?.trailing_drawdown_amount || (isStaticDD ? 5000 : 2000);
+  const isStaticDD = activeAccount?.drawdown_type === 'static' ||
+                     activeAccount?.market_type === 'forex' ||
+                     activeAccount?.firm?.toLowerCase().includes('fx') ||
+                     activeAccount?.firm?.toLowerCase().includes('forex') ||
+                     activeAccount?.name?.toLowerCase().includes('fx') ||
+                     activeAccount?.name?.toLowerCase().includes('forex') ||
+                     activeAccount?.description?.toLowerCase().includes('fx') ||
+                     activeAccount?.description?.toLowerCase().includes('statik');
+  const drawdownAmount = activeAccount?.trailing_drawdown_amount || (isStaticDD ? 1000 : 2000);
   const initialBalance = activeAccount?.initial_balance || settings.initial_balance || 50000;
   const effectivePeak = peakBalance || Math.max(initialBalance, currentBalance);
   // Statik (Forex) bo'lsa sliv ko'tarilmaydi, initialBalance - drawdownAmount da qat'iy turadi.

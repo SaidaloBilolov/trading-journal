@@ -191,6 +191,9 @@ export function App() {
   };
 
   const handleSaveTrade = async (trade: Trade) => {
+    if (trade.account_id && trade.account_id !== activeAccountId) {
+      handleSelectAccount(trade.account_id);
+    }
     if (editingTrade) {
       await updateTradeRecord(trade, settings);
       setTrades((prev) => prev.map((t) => (t.id === trade.id ? trade : t)));
@@ -442,6 +445,8 @@ export function App() {
             trailingDrawdown={activeAccount.trailing_drawdown_amount}
             accountName={activeAccount.name}
             drawdownType={activeAccount.drawdown_type}
+            marketType={activeAccount.market_type}
+            firm={activeAccount.firm}
           />
         )}
 

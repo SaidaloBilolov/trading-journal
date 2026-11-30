@@ -23,6 +23,8 @@ interface AnalyticsChartsProps {
   trailingDrawdown?: number;
   accountName?: string;
   drawdownType?: 'trailing' | 'static';
+  marketType?: 'futures' | 'forex' | 'backtest';
+  firm?: string;
 }
 
 export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ 
@@ -31,7 +33,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   initialBalance,
   trailingDrawdown = 2000,
   accountName = 'Tradify 50K',
-  drawdownType = 'trailing'
+  drawdownType = 'trailing',
+  marketType = 'futures',
+  firm
 }) => {
   // View mode for Equity Curve: 'daily' (Default - user requested) vs 'trades' (Micro)
   const [viewMode, setViewMode] = useState<'daily' | 'trades'>('daily');
@@ -40,7 +44,18 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
   const initBal = initialBalance || settings.initial_balance || 50000;
   const trailingAmount = trailingDrawdown || 2000;
-  const isStaticDD = drawdownType === 'static';
+  const isStaticDD = drawdownType === 'static' || 
+                     marketType === 'forex' || 
+                     firm?.toLowerCase().includes('fx') ||
+                     firm?.toLowerCase().includes('forex') ||
+                     accountName?.toLowerCase().includes('fx') || 
+                     accountName?.toLowerCase().includes('forex') ||
+                     accountName?.toLowerCase().includes('ftmo') ||
+                     accountName?.toLowerCase().includes('funded');
+
+  const formattedDDAmount = trailingAmount >= 1000 
+    ? `${(trailingAmount / 1000).toFixed(trailingAmount % 1000 === 0 ? 0 : 1)}K` 
+    : `$${trailingAmount}`;
 
   // Chronologically sorted trades for proper timeline
   const sortedTrades = useMemo(() => {
@@ -153,7 +168,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
     });
 
     return points;
-  }, [sortedTrades, initBal, trailingAmount]);
+  }, [sortedTrades, initBal, trailingAmount, isStaticDD]);
 
   // Select active points based on mode
   const activeEquityPoints = viewMode === 'daily' ? dailyEquityPoints : tradeEquityPoints;
@@ -166,9 +181,11 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   const totalCommission = trades.reduce((acc, t) => acc + t.commission, 0);
   const currentBalance = initBal + totalNetPnl;
 
-  // Trailing Drawdown Current Peak & Limit
+  // Trailing vs Static Drawdown Current Peak & Limit
   const currentPeakBalance = Math.max(initBal, ...activeEquityPoints.map((p) => p.balance));
-  const currentTrailingDrawdownLimit = currentPeakBalance - trailingAmount;
+  const currentTrailingDrawdownLimit = isStaticDD 
+    ? (initBal - trailingAmount) 
+    : (currentPeakBalance - trailingAmount);
   const currentTrailingBuffer = Math.max(0, currentBalance - currentTrailingDrawdownLimit);
   const currentDrawdownFromPeak = currentBalance - currentPeakBalance;
   const trailingBufferPercent = Math.min(100, (currentTrailingBuffer / trailingAmount) * 100);
@@ -238,25 +255,25 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </div>
         </div>
 
-        {/* Qolgan Trailing Bufer */}
+        {/* Qolgan Bufer */}
         <div className={`border rounded-3xl p-5 shadow-xl transition-all ${
-          currentTrailingBuffer < 300 
+          currentTrailingBuffer < (trailingAmount * 0.25) 
             ? 'bg-rose-950/40 border-rose-600/50 text-rose-300' 
-            : currentTrailingBuffer < 600
+            : currentTrailingBuffer < (trailingAmount * 0.5)
             ? 'bg-amber-950/30 border-amber-500/40 text-amber-300'
             : 'bg-slate-900/90 border-slate-800 text-emerald-400'
         }`}>
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">
-              Trailing Bufer
+              {isStaticDD ? 'Statik Bufer (FX)' : 'Trailing Bufer (Futures)'}
             </span>
-            {currentTrailingBuffer < 300 && <Flame className="w-4 h-4 text-rose-500 animate-pulse" />}
+            {currentTrailingBuffer < (trailingAmount * 0.25) && <Flame className="w-4 h-4 text-rose-500 animate-pulse" />}
           </div>
           <div className="text-xl sm:text-2xl font-bold tracking-tight font-mono mt-1">
             ${currentTrailingBuffer.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="text-xs font-mono text-slate-500 mt-1">
-            Sliv: ${currentTrailingDrawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
+            Sliv: ${currentTrailingDrawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? '(Statik)' : '(Trailing)'}
           </div>
         </div>
 
@@ -273,35 +290,51 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
         {/* Pikdan Drawdown */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl">
-          <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Pik Balans</span>
+          <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">
+            {isStaticDD ? 'Boshlang‘ich Balans' : 'Pik Balans'}
+          </span>
           <div className="text-xl sm:text-2xl font-bold tracking-tight text-cyan-400 font-mono mt-1">
-            ${currentPeakBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            ${(isStaticDD ? initBal : currentPeakBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="text-xs font-mono text-slate-500 mt-1">
-            Pikdan tushish: <span className={currentDrawdownFromPeak < 0 ? 'text-rose-400' : 'text-slate-400'}>${currentDrawdownFromPeak.toFixed(2)}</span>
+            {isStaticDD ? (
+              <span>Foyda o‘sishi: <strong className="text-emerald-400">+{((totalNetPnl / initBal) * 100).toFixed(2)}%</strong></span>
+            ) : (
+              <span>Pikdan tushish: <span className={currentDrawdownFromPeak < 0 ? 'text-rose-400' : 'text-slate-400'}>${currentDrawdownFromPeak.toFixed(2)}</span></span>
+            )}
           </div>
         </div>
 
       </div>
 
-      {/* Trailing Drawdown Visual Bar Alert */}
+      {/* Drawdown Visual Bar Alert (Static for FX, Trailing for Futures) */}
       <div className="bg-[#0b101b] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs mb-2 gap-1">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span className="font-bold text-white font-sans">
-              2K Trailing Drawdown Qalqoni ({accountName})
+              {isStaticDD 
+                ? `${formattedDDAmount} Statik Drawdown Qalqoni (${accountName})`
+                : `${formattedDDAmount} Trailing Drawdown Qalqoni (${accountName})`}
             </span>
           </div>
           <div className="text-slate-400 font-mono">
-            Pik: <strong className="text-cyan-300">${currentPeakBalance.toFixed(2)}</strong> | Chegara (Pik - 2K): <strong className="text-rose-400">${currentTrailingDrawdownLimit.toFixed(2)}</strong> | Xavfsiz bufer: <strong className={currentTrailingBuffer < 500 ? 'text-rose-400' : 'text-emerald-400'}>${currentTrailingBuffer.toFixed(2)}</strong>
+            {isStaticDD ? (
+              <>
+                Boshlang‘ich: <strong className="text-cyan-300">${initBal.toFixed(2)}</strong> | Chegara (Statik Sliv): <strong className="text-rose-400">${currentTrailingDrawdownLimit.toFixed(2)}</strong> | Xavfsiz bufer: <strong className={currentTrailingBuffer < (trailingAmount * 0.25) ? 'text-rose-400' : 'text-emerald-400'}>${currentTrailingBuffer.toFixed(2)}</strong>
+              </>
+            ) : (
+              <>
+                Pik: <strong className="text-cyan-300">${currentPeakBalance.toFixed(2)}</strong> | Chegara (Pik - {formattedDDAmount}): <strong className="text-rose-400">${currentTrailingDrawdownLimit.toFixed(2)}</strong> | Xavfsiz bufer: <strong className={currentTrailingBuffer < (trailingAmount * 0.25) ? 'text-rose-400' : 'text-emerald-400'}>${currentTrailingBuffer.toFixed(2)}</strong>
+              </>
+            )}
           </div>
         </div>
 
         <div className="w-full bg-slate-950 rounded-full h-3 p-0.5 border border-slate-800 overflow-hidden">
           <div 
             className={`h-full rounded-full transition-all duration-500 ${
-              currentTrailingBuffer < 300 ? 'bg-rose-500 animate-pulse' : currentTrailingBuffer < 600 ? 'bg-amber-400' : 'bg-emerald-500'
+              currentTrailingBuffer < (trailingAmount * 0.2) ? 'bg-rose-500 animate-pulse' : currentTrailingBuffer < (trailingAmount * 0.4) ? 'bg-amber-400' : 'bg-emerald-500'
             }`}
             style={{ width: `${Math.max(5, trailingBufferPercent)}%` }}
           />
@@ -315,7 +348,11 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           <div>
             <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-emerald-400" />
-              <span>Balans O‘sishi va Trailing Drawdown Grafigi (Equity Curve)</span>
+              <span>
+                {isStaticDD 
+                  ? 'Balans O‘sishi va Statik Drawdown Grafigi (FX Prop Equity Curve)' 
+                  : 'Balans O‘sishi va Trailing Drawdown Grafigi (Futures Equity Curve)'}
+              </span>
             </h3>
             <p className="text-xs text-slate-400">
               {viewMode === 'daily' 
@@ -361,7 +398,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-0.5 bg-rose-500 rounded-full border-dashed" />
-                <span className="text-rose-400 font-semibold">Trailing DD (-2K)</span>
+                <span className="text-rose-400 font-semibold">
+                  {isStaticDD ? `Statik Sliv (-${formattedDDAmount})` : `Trailing DD (-${formattedDDAmount})`}
+                </span>
               </div>
             </div>
           </div>
@@ -504,7 +543,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-4 text-[11px]">
-                <span className="text-slate-400">Trailing Sliv Limiti:</span>
+                <span className="text-slate-400">{isStaticDD ? 'Statik Sliv Limiti:' : 'Trailing Sliv Limiti:'}</span>
                 <span className="text-rose-400 font-bold">
                   ${hoveredEquityPoint.drawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>

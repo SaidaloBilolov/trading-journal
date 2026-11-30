@@ -68,7 +68,7 @@ export const saveUsers = (users: AppUser[]): void => {
 
 export const getActiveUser = (): AppUser | null => {
   try {
-    const raw = sessionStorage.getItem(ACTIVE_USER_STORAGE_KEY);
+    const raw = sessionStorage.getItem(ACTIVE_USER_STORAGE_KEY) || localStorage.getItem(ACTIVE_USER_STORAGE_KEY);
     if (!raw) return null;
     const user = JSON.parse(raw) as AppUser;
     return user;
