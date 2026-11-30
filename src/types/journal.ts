@@ -63,6 +63,7 @@ export interface Trade {
   // Specific setup checklists (galochkalar)
   asia_sweep?: boolean;
   london_sweep?: boolean;
+  ny_sweep?: boolean;
   htf_fvg_ob?: boolean;
   ltf_confirmation?: boolean;
   clear_target?: boolean;

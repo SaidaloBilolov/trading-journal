@@ -131,6 +131,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   // Checklist Checkboxes (galochkalar - barchasi boshida belgilanmagan)
   const [asiaSweep, setAsiaSweep] = useState(false);
   const [londonSweep, setLondonSweep] = useState(false);
+  const [nySweep, setNySweep] = useState(false);
   const [sessionSweep, setSessionSweep] = useState(false);
   const [htfFvgOb, setHtfFvgOb] = useState(false);
   const [ltfConfirmation, setLtfConfirmation] = useState(false);
@@ -156,7 +157,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const [notes, setNotes] = useState('');
 
   // Auto calculate checklist score (1 ta sessiya sweepi bo'lsa ham likvidlik to'liq qondiriladi!)
-  const hasLiquiditySweep = Boolean(asiaSweep || londonSweep || sessionSweep);
+  const hasLiquiditySweep = Boolean(asiaSweep || londonSweep || nySweep || sessionSweep);
   
   const currentCheckScore = [
     hasLiquiditySweep,
@@ -197,6 +198,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
       setAsiaSweep(editTrade.asia_sweep !== undefined ? editTrade.asia_sweep : true);
       setLondonSweep(editTrade.london_sweep !== undefined ? editTrade.london_sweep : true);
+      setNySweep(editTrade.ny_sweep !== undefined ? editTrade.ny_sweep : true);
       setSessionSweep(editTrade.session_sweep !== undefined ? editTrade.session_sweep : true);
       setHtfFvgOb(editTrade.htf_fvg_ob !== undefined ? editTrade.htf_fvg_ob : true);
       setLtfConfirmation(editTrade.ltf_confirmation !== undefined ? editTrade.ltf_confirmation : true);
@@ -247,6 +249,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
       setAsiaSweep(false);
       setLondonSweep(false);
+      setNySweep(false);
       setSessionSweep(prefillSessionSweep || false);
       setHtfFvgOb(false);
       setLtfConfirmation(false);
@@ -379,6 +382,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       // Specific checklist checkmarks
       asia_sweep: asiaSweep,
       london_sweep: londonSweep,
+      ny_sweep: nySweep,
       htf_fvg_ob: htfFvgOb,
       ltf_confirmation: ltfConfirmation,
       clear_target: clearTarget,
@@ -846,9 +850,20 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       )}
                       <span>
                         {hasLiquiditySweep ? (
-                          <><strong>Sessiya Likvidligi Olingan:</strong> {asiaSweep ? 'Asia' : ''} {asiaSweep && londonSweep ? 'va' : ''} {londonSweep ? 'London' : ''} {!asiaSweep && !londonSweep && sessionSweep ? 'Sessiya' : ''} likvidligi olindi (Ideal setup uchun yetarli)</>
+                          <>
+                            <strong>Sessiya Likvidligi Olingan:</strong>{' '}
+                            {[
+                              asiaSweep && 'Asia',
+                              londonSweep && 'London',
+                              nySweep && 'New York',
+                              !asiaSweep && !londonSweep && !nySweep && sessionSweep && 'Sessiya',
+                            ]
+                              .filter(Boolean)
+                              .join(', ')}{' '}
+                            likvidligi olindi (Ideal setup uchun yetarli)
+                          </>
                         ) : (
-                          <><strong>Likvidlik Sweepi Kerak:</strong> Kamida Asia yoki London sessiyasidan likvidlik olingan bo‘lishi lozim</>
+                          <><strong>Likvidlik Sweepi Kerak:</strong> Kamida Asia, London yoki New York sessiyasidan likvidlik olingan bo‘lishi lozim</>
                         )}
                       </span>
                     </div>
@@ -913,7 +928,33 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       </span>
                     </div>
 
-                    {/* 3. Session Sweep (Boshqa / NY Pre-market) */}
+                    {/* 3. New York Sweep */}
+                    <div 
+                      onClick={() => {
+                        const nextVal = !nySweep;
+                        setNySweep(nextVal);
+                        if (nextVal) setSessionSweep(true);
+                      }}
+                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
+                        nySweep ? 'bg-emerald-950/20 border-emerald-500/40 text-white' : 'bg-slate-900/40 border-slate-800 text-slate-400'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        {nySweep ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
+                        <div>
+                          <strong className="block text-xs flex items-center gap-1.5">
+                            3. New York Sweep (New York sessiyasi High / Low sweep bo‘ldimi?)
+                            <span className="text-[10px] bg-cyan-500/20 text-cyan-400 px-1.5 py-0.2 rounded font-mono">1 ta sweep yetarli</span>
+                          </strong>
+                          <span className="text-[11px] text-slate-400">NY AM / NY PM yoki NY High/Low likvidligi yechilgan bo‘lsa belgilang</span>
+                        </div>
+                      </div>
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${nySweep ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
+                        {nySweep ? 'SWEEP BOR' : 'YO‘Q'}
+                      </span>
+                    </div>
+
+                    {/* 4. Session Sweep (Boshqa / Pre-market) */}
                     <div 
                       onClick={() => setSessionSweep(!sessionSweep)}
                       className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
@@ -924,10 +965,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                         {sessionSweep ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
                         <div>
                           <strong className="block text-xs flex items-center gap-1.5">
-                            3. Pre-Market yoki Boshqa Sessiya Sweepi
+                            4. Pre-Market yoki Oldingi Kun Sweepi
                             <span className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded font-mono">Qo‘shimcha</span>
                           </strong>
-                          <span className="text-[11px] text-slate-400">NY Pre-market yoki oldingi kun (PDH/PDL) likvidligi olingan bo‘lsa</span>
+                          <span className="text-[11px] text-slate-400">Pre-market yoki oldingi kun (PDH/PDL) likvidligi olingan bo‘lsa</span>
                         </div>
                       </div>
                       <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${sessionSweep ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
@@ -935,7 +976,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       </span>
                     </div>
 
-                    {/* 4. H4 / H1 FVG yoki OB */}
+                    {/* 5. H4 / H1 FVG yoki OB */}
                     <div 
                       onClick={() => setHtfFvgOb(!htfFvgOb)}
                       className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
@@ -945,7 +986,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       <div className="flex items-center gap-3">
                         {htfFvgOb ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
                         <div>
-                          <strong className="block text-xs">4. H4 / H1 Zona (FVG yoki OB bormi?)</strong>
+                          <strong className="block text-xs">5. H4 / H1 Zona (FVG yoki OB bormi?)</strong>
                           <span className="text-[11px] text-slate-400">Katta taymfreymda mos POI zonasi mavjudligi</span>
                         </div>
                       </div>
@@ -954,7 +995,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       </span>
                     </div>
 
-                    {/* 5. M1 / M3 / M5 Tasdiq */}
+                    {/* 6. M1 / M3 / M5 Tasdiq */}
                     <div 
                       onClick={() => setLtfConfirmation(!ltfConfirmation)}
                       className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
@@ -964,7 +1005,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       <div className="flex items-center gap-3">
                         {ltfConfirmation ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
                         <div>
-                          <strong className="block text-xs">5. M1 / M3 / M5 Tasdiq (FVG yoki iFVG)</strong>
+                          <strong className="block text-xs">6. M1 / M3 / M5 Tasdiq (FVG yoki iFVG)</strong>
                           <span className="text-[11px] text-slate-400">Kichik taymfreymda bozor strukturasi sinishi</span>
                         </div>
                       </div>
@@ -973,7 +1014,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       </span>
                     </div>
 
-                    {/* 6. Aniq Target */}
+                    {/* 7. Aniq Target */}
                     <div 
                       onClick={() => setClearTarget(!clearTarget)}
                       className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
@@ -983,7 +1024,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       <div className="flex items-center gap-3">
                         {clearTarget ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
                         <div>
-                          <strong className="block text-xs">6. Aniq Target (Eng yaqin Low yoki High)</strong>
+                          <strong className="block text-xs">7. Aniq Target (Eng yaqin Low yoki High)</strong>
                           <span className="text-[11px] text-slate-400">Likvidlik maqsadi aniq belgilangan</span>
                         </div>
                       </div>
@@ -992,7 +1033,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       </span>
                     </div>
 
-                    {/* 7. Risk va Kunlik Qalqon */}
+                    {/* 8. Risk va Kunlik Qalqon */}
                     <div 
                       onClick={() => setRiskShieldOk(!riskShieldOk)}
                       className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
@@ -1002,7 +1043,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       <div className="flex items-center gap-3">
                         {riskShieldOk ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
                         <div>
-                          <strong className="block text-xs">7. Risk va Kunlik Qalqon (~$40-$45 risk, 1 mikro)</strong>
+                          <strong className="block text-xs">8. Risk va Kunlik Qalqon (~$40-$45 risk, 1 mikro)</strong>
                           <span className="text-[11px] text-slate-400">Kunlik zarar chegarasi va risk qoidasi</span>
                         </div>
                       </div>

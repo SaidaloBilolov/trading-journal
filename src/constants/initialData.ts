@@ -4,7 +4,7 @@ export const DEFAULT_CHECKLIST_ITEMS: ChecklistItem[] = [
   {
     id: 'session-sweep',
     title: 'Sessiya High / Low Sweep (Asosiy Shart)',
-    description: 'Osiyo, London yoki avvalgi sessiya High/Low likvidligi aniq olindimi? Belgilanmasa, kirish man etiladi!',
+    description: 'Osiyo, London yoki New York sessiyasi High/Low likvidligi aniq olindimi? Belgilanmasa, kirish man etiladi!',
     is_mandatory: true,
     enabled: true,
   },

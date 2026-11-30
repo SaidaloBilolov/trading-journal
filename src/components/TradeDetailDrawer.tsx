@@ -19,9 +19,109 @@ import {
   Square,
   Building2,
   TrendingUp,
-  AlertTriangle
+  AlertTriangle,
+  Globe
 } from 'lucide-react';
 import { Trade } from '../types/journal';
+import { resolveChartImageUrl, isFxReplayUrl } from '../utils/chartUrlHelper';
+
+interface ChartImageViewerProps {
+  rawUrl: string;
+  stageName: string;
+  themeColor: 'cyan' | 'amber' | 'emerald' | 'rose';
+}
+
+const ChartImageViewer: React.FC<ChartImageViewerProps> = ({ rawUrl, stageName, themeColor }) => {
+  const [imgError, setImgError] = useState(false);
+  const imageUrl = resolveChartImageUrl(rawUrl);
+  const isFx = isFxReplayUrl(rawUrl);
+
+  const colorStyles = {
+    cyan: {
+      text: 'text-cyan-400',
+      border: 'border-cyan-500/30',
+      bgBadge: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30',
+    },
+    amber: {
+      text: 'text-amber-400',
+      border: 'border-amber-500/30',
+      bgBadge: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+    },
+    emerald: {
+      text: 'text-emerald-400',
+      border: 'border-emerald-500/30',
+      bgBadge: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
+    },
+    rose: {
+      text: 'text-rose-400',
+      border: 'border-rose-500/30',
+      bgBadge: 'bg-rose-500/10 text-rose-300 border-rose-500/30',
+    },
+  }[themeColor];
+
+  return (
+    <div className="space-y-2">
+      <div className="rounded-2xl overflow-hidden border border-slate-800 bg-black/60 relative group">
+        {!imgError ? (
+          <img
+            src={imageUrl}
+            alt={stageName}
+            onError={() => setImgError(true)}
+            className="w-full max-h-72 object-contain hover:scale-102 transition-transform duration-300 cursor-zoom-in"
+            onClick={() => window.open(rawUrl, '_blank')}
+          />
+        ) : (
+          <div className="p-6 text-center space-y-3 bg-slate-950/80">
+            <div className="w-12 h-12 mx-auto rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+              <Globe className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <div className="text-white font-semibold text-xs">
+                {isFx ? 'FxReplay Backtest Seansi' : 'Grafik Havolasi'}
+              </div>
+              <p className="text-[11px] text-slate-400 max-w-xs mx-auto mt-1">
+                {isFx 
+                  ? 'Ushbu backtest seansi to‘liq interaktiv tahlil bilan FxReplay platformasida mavjud' 
+                  : 'Rasm to‘g‘ridan-to‘g‘ri yuklanmadi, tashqi oynada ochishingiz mumkin'}
+              </p>
+            </div>
+            <a
+              href={rawUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition"
+            >
+              <span>{isFx ? 'FxReplay’da Ochish' : 'Havolani Ochish'}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 gap-2 flex-wrap">
+        <span className={`truncate max-w-[260px] sm:max-w-[340px] font-mono ${colorStyles.text}`}>
+          {rawUrl}
+        </span>
+        <div className="flex items-center gap-2">
+          {isFx && (
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
+              <Globe className="w-2.5 h-2.5" /> FxReplay
+            </span>
+          )}
+          <a
+            href={rawUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${colorStyles.text} hover:underline flex items-center gap-1 font-semibold`}
+          >
+            <span>{isFx ? 'FxReplay’da ochish' : 'Kattalashtirish'}</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface TradeDetailDrawerProps {
   trade: Trade | null;
@@ -234,30 +334,11 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                     </div>
                   </div>
                 ) : (trade.before_photo || trade.chart_url) ? (
-                  <div className="space-y-2">
-                    <div className="rounded-2xl overflow-hidden border border-slate-800 bg-black/60 relative group">
-                      <img
-                        src={trade.before_photo || trade.chart_url}
-                        alt="Before Trade Chart"
-                        className="w-full max-h-72 object-contain hover:scale-102 transition-transform duration-300 cursor-zoom-in"
-                        onClick={() => window.open(trade.before_photo || trade.chart_url, '_blank')}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
-                      <span className="truncate max-w-[280px] font-mono text-cyan-400">
-                        {trade.before_photo || trade.chart_url}
-                      </span>
-                      <a
-                        href={trade.before_photo || trade.chart_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-cyan-400 hover:underline flex items-center gap-1 font-semibold"
-                      >
-                        <span>Kattalashtirish</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                  </div>
+                  <ChartImageViewer 
+                    rawUrl={(trade.before_photo || trade.chart_url)!} 
+                    stageName="Before Trade Chart" 
+                    themeColor="cyan" 
+                  />
                 ) : (
                   <div className="rounded-2xl overflow-hidden border border-slate-800/80 bg-slate-950 p-4">
                     {/* TradingView-style dark SVG representation of Before trade */}
@@ -351,30 +432,11 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                     </div>
                   </div>
                 ) : trade.in_trade_photo ? (
-                  <div className="space-y-2">
-                    <div className="rounded-2xl overflow-hidden border border-slate-800 bg-black/60 relative group">
-                      <img
-                        src={trade.in_trade_photo}
-                        alt="In Trade Chart"
-                        className="w-full max-h-72 object-contain hover:scale-102 transition-transform duration-300 cursor-zoom-in"
-                        onClick={() => window.open(trade.in_trade_photo, '_blank')}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
-                      <span className="truncate max-w-[280px] font-mono text-amber-400">
-                        {trade.in_trade_photo}
-                      </span>
-                      <a
-                        href={trade.in_trade_photo}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-amber-400 hover:underline flex items-center gap-1 font-semibold"
-                      >
-                        <span>Kattalashtirish</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                  </div>
+                  <ChartImageViewer 
+                    rawUrl={trade.in_trade_photo} 
+                    stageName="In Trade Chart" 
+                    themeColor="amber" 
+                  />
                 ) : (
                   <div className="rounded-2xl overflow-hidden border border-slate-800/80 bg-slate-950 p-4">
                     <div className="h-44 w-full relative flex flex-col justify-between select-none">
@@ -464,30 +526,11 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                     </div>
                   </div>
                 ) : trade.after_photo ? (
-                  <div className="space-y-2">
-                    <div className="rounded-2xl overflow-hidden border border-slate-800 bg-black/60 relative group">
-                      <img
-                        src={trade.after_photo}
-                        alt="After Trade Chart"
-                        className="w-full max-h-72 object-contain hover:scale-102 transition-transform duration-300 cursor-zoom-in"
-                        onClick={() => window.open(trade.after_photo, '_blank')}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
-                      <span className={`truncate max-w-[280px] font-mono ${isProfit ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {trade.after_photo}
-                      </span>
-                      <a
-                        href={trade.after_photo}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`${isProfit ? 'text-emerald-400' : 'text-rose-400'} hover:underline flex items-center gap-1 font-semibold`}
-                      >
-                        <span>Kattalashtirish</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
-                  </div>
+                  <ChartImageViewer 
+                    rawUrl={trade.after_photo} 
+                    stageName="After Trade Chart" 
+                    themeColor={isProfit ? 'emerald' : 'rose'} 
+                  />
                 ) : (
                   <div className="rounded-2xl overflow-hidden border border-slate-800/80 bg-slate-950 p-4">
                     <div className="h-44 w-full relative flex flex-col justify-between select-none">
@@ -545,38 +588,50 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
                   <span className="text-slate-300">1. Asia Sweep:</span>
-                  <span className={trade.asia_sweep !== false ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
-                    {trade.asia_sweep !== false ? '✓ Bajarildi' : '—'}
+                  <span className={trade.asia_sweep ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    {trade.asia_sweep ? '✓ Bajarildi' : '—'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
                   <span className="text-slate-300">2. London Sweep:</span>
-                  <span className={trade.london_sweep !== false ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
-                    {trade.london_sweep !== false ? '✓ Bajarildi' : '—'}
+                  <span className={trade.london_sweep ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    {trade.london_sweep ? '✓ Bajarildi' : '—'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
-                  <span className="text-slate-300 font-medium">3. Sessiya Sweep (Asosiy):</span>
-                  <span className={trade.session_sweep ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                    {trade.session_sweep ? '✓ SWEEP BOR' : '✗ SWEEP YO‘Q'}
+                  <span className="text-slate-300">3. New York Sweep:</span>
+                  <span className={trade.ny_sweep ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    {trade.ny_sweep ? '✓ Bajarildi' : '—'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
-                  <span className="text-slate-300">4. H4 / H1 FVG/OB:</span>
-                  <span className={trade.htf_fvg_ob !== false ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
-                    {trade.htf_fvg_ob !== false ? '✓ Bajarildi' : '—'}
+                  <span className="text-slate-300 font-medium">4. Sessiya Sweep (Asosiy):</span>
+                  <span className={(trade.asia_sweep || trade.london_sweep || trade.ny_sweep || trade.session_sweep) ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
+                    {(trade.asia_sweep || trade.london_sweep || trade.ny_sweep || trade.session_sweep) ? '✓ SWEEP BOR' : '✗ SWEEP YO‘Q'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
-                  <span className="text-slate-300">5. M1/M3/M5 Tasdiq:</span>
-                  <span className={trade.ltf_confirmation !== false ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
-                    {trade.ltf_confirmation !== false ? '✓ Bajarildi' : '—'}
+                  <span className="text-slate-300">5. H4 / H1 FVG/OB:</span>
+                  <span className={trade.htf_fvg_ob ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    {trade.htf_fvg_ob ? '✓ Bajarildi' : '—'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
-                  <span className="text-slate-300">6. Aniq Target:</span>
-                  <span className={trade.clear_target !== false ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
-                    {trade.clear_target !== false ? '✓ Bajarildi' : '—'}
+                  <span className="text-slate-300">6. M1/M3/M5 Tasdiq:</span>
+                  <span className={trade.ltf_confirmation ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    {trade.ltf_confirmation ? '✓ Bajarildi' : '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
+                  <span className="text-slate-300">7. Aniq Target:</span>
+                  <span className={trade.clear_target ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    {trade.clear_target ? '✓ Bajarildi' : '—'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
+                  <span className="text-slate-300">8. Risk & Qalqon:</span>
+                  <span className={trade.risk_shield_ok ? 'text-emerald-400 font-bold' : 'text-slate-500'}>
+                    {trade.risk_shield_ok ? '✓ Bajarildi' : '—'}
                   </span>
                 </div>
               </div>

@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS public.sdelkalar (
     session_sweep BOOLEAN DEFAULT false,
     asia_sweep BOOLEAN DEFAULT false,
     london_sweep BOOLEAN DEFAULT false,
+    ny_sweep BOOLEAN DEFAULT false,
     htf_fvg_ob BOOLEAN DEFAULT false,
     ltf_confirmation BOOLEAN DEFAULT false,
     clear_target BOOLEAN DEFAULT false,

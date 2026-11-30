@@ -237,7 +237,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                     </h3>
                     <p className="text-xs text-slate-300 mt-0.5">
                       {!isSessionSweepChecked
-                        ? 'Osiyo, London yoki avvalgi sessiya likvidligi olinmasdan savdoga kirish — depozitni xavf ostiga qo‘yadi!'
+                        ? 'Osiyo, London yoki New York sessiyasi likvidligi olinmasdan savdoga kirish — depozitni xavf ostiga qo‘yadi!'
                         : 'Shartlarni to‘liq bajarilmaguncha sabr bilan kuting. Bozor orqasidan quvishingiz shart emas.'}
                     </p>
                   </div>
