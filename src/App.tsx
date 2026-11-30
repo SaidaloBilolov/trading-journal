@@ -9,6 +9,7 @@ import { NewTradeModal } from './components/NewTradeModal';
 import { AnalyticsCharts } from './components/AnalyticsCharts';
 import { SettingsModal } from './components/SettingsModal';
 import { PropAccountModal } from './components/PropAccountModal';
+import { DisciplineGamificationHub } from './components/DisciplineGamificationHub';
 import { Trade, UserSettings, ChecklistItem, PropAccount } from './types/journal';
 import { 
   fetchAllTrades, 
@@ -36,7 +37,7 @@ import { LoginModal } from './components/LoginModal';
 import { LoginPage } from './components/LoginPage';
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics'>('tradify');
+  const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
   const [trades, setTrades] = useState<Trade[]>([]);
   const [settings, setSettings] = useState<UserSettings>(getLocalSettings());
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>(getLocalChecklistItems());
@@ -326,6 +327,19 @@ export function App() {
             onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             accountName={activeAccount.name}
             onAddTrade={handleOpenNewTrade}
+            onExportPDF={handleExportPDF}
+            onExportExcel={handleExportExcel}
+            onNavigateToGamification={() => setActiveTab('gamification')}
+          />
+        )}
+
+        {/* 🏆 TAB: INTIZOM VA GAMIFIKATSIYA MARKAZI (ONE GOOD TRADE PLAYBOOK) */}
+        {activeTab === 'gamification' && (
+          <DisciplineGamificationHub
+            trades={activeTrades}
+            accountName={activeAccount.name}
+            onOpenNewTrade={handleOpenNewTrade}
+            onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             onExportPDF={handleExportPDF}
             onExportExcel={handleExportExcel}
           />

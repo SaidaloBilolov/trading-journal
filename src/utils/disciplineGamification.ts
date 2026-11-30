@@ -75,16 +75,26 @@ export const evaluateTradeReward = (trade: Trade): TradeReward => {
   };
 };
 
+export interface MistakeStat {
+  category: string;
+  count: number;
+  lostXp: number;
+  tipUz: string;
+}
+
 export interface DisciplineGamificationStats {
   totalXp: number;
   disciplineScore: number; // 0 - 100%
   streakNoBreach: number;
+  bestStreakNoBreach: number;
   perfectTradesCount: number;
   goodLossCount: number;
   breachCount: number;
   currentRank: TraderRank;
   nextRank: TraderRank | null;
   levelProgressPct: number;
+  mistakes: MistakeStat[];
+  evaluatedTrades: { trade: Trade; reward: TradeReward }[];
 }
 
 /**
@@ -96,12 +106,15 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
       totalXp: 0,
       disciplineScore: 100,
       streakNoBreach: 0,
+      bestStreakNoBreach: 0,
       perfectTradesCount: 0,
       goodLossCount: 0,
       breachCount: 0,
       currentRank: TRADER_RANKS[0],
       nextRank: TRADER_RANKS[1],
       levelProgressPct: 0,
+      mistakes: [],
+      evaluatedTrades: [],
     };
   }
 
@@ -118,11 +131,25 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
     return da.localeCompare(db);
   });
 
+  const mistakeCountMap = new Map<string, number>();
+
+  // Best streak tracking
+  let bestStreakNoBreach = 0;
+  let currentRunningStreak = 0;
+
+  const evaluatedTrades: { trade: Trade; reward: TradeReward }[] = [];
+
   sorted.forEach((trade) => {
     const reward = evaluateTradeReward(trade);
     totalXp += reward.xp;
+    evaluatedTrades.push({ trade, reward });
+
     if (reward.isCompliant) {
       compliantCount++;
+      currentRunningStreak++;
+      if (currentRunningStreak > bestStreakNoBreach) {
+        bestStreakNoBreach = currentRunningStreak;
+      }
       if (reward.type === 'ONE_GOOD_TRADE') {
         perfectTradesCount++;
       } else {
@@ -130,6 +157,22 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
       }
     } else {
       breachCount++;
+      currentRunningStreak = 0;
+
+      // Xato sababini aniqlash
+      let errorName = trade.mistake_category || '';
+      if (!errorName || errorName.includes('Нет ошибки')) {
+        if (trade.mental_state && trade.mental_state !== 'Xotirjam' && trade.mental_state !== 'NO') {
+          errorName = trade.mental_state;
+        } else if (trade.followed_rules === false) {
+          errorName = 'Qoidaga amal qilinmadi (Checklist to‘liq emas)';
+        } else if (!trade.session_sweep && !trade.asia_sweep && !trade.london_sweep && !trade.ny_sweep) {
+          errorName = 'Likvidlik sweep olinmasdan oldin kirilgan';
+        } else {
+          errorName = 'Shoshilish / Rejasiz kirish';
+        }
+      }
+      mistakeCountMap.set(errorName, (mistakeCountMap.get(errorName) || 0) + 1);
     }
   });
 
@@ -167,15 +210,41 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
     levelProgressPct = Math.min(100, Math.max(0, Math.round((currentInRange / range) * 100)));
   }
 
+  // Xatolar statistikasi
+  const mistakes: MistakeStat[] = Array.from(mistakeCountMap.entries())
+    .map(([category, count]) => {
+      let tipUz = 'Har bir sdelkaga kirishdan oldin checklist va POI tasdig‘ini kuting!';
+      if (category.toLowerCase().includes('fomo') || category.toLowerCase().includes('shoshil')) {
+        tipUz = 'Bozor hech qachon ketib qolmaydi. Eng kamida bitta aniq likvidlik sweep va MSS bo‘lishini kuting!';
+      } else if (category.toLowerCase().includes('asab') || category.toLowerCase().includes('alam')) {
+        tipUz = 'Ziyon ko‘rgandan so‘ng kamida 30 daqiqa terminalni yoping. O‘ch olish istagi hisobni sliv qiladi.';
+      } else if (category.toLowerCase().includes('sweep') || category.toLowerCase().includes('likvid')) {
+        tipUz = 'Likvidlik — bozorning yonilg‘isi. Osiyo yoki London likvidligi yechilmaguncha bozor yo‘nalish olmaydi.';
+      } else if (category.toLowerCase().includes('stop') || category.toLowerCase().includes('sl')) {
+        tipUz = 'Stop Loss — sizning himoyachingiz. Uni surish orqali zararni 5-10 barobar oshirib yuborasiz.';
+      }
+
+      return {
+        category,
+        count,
+        lostXp: count * 200,
+        tipUz,
+      };
+    })
+    .sort((a, b) => b.count - a.count);
+
   return {
     totalXp,
     disciplineScore,
     streakNoBreach,
+    bestStreakNoBreach,
     perfectTradesCount,
     goodLossCount,
     breachCount,
     currentRank,
     nextRank,
     levelProgressPct,
+    mistakes,
+    evaluatedTrades: evaluatedTrades.reverse(), // Eng oxirgilari tepada
   };
 };

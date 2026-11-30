@@ -13,13 +13,14 @@ import {
   FlaskConical,
   User,
   LogOut,
-  Sparkles
+  Sparkles,
+  Trophy
 } from 'lucide-react';
 import { UserSettings, PropAccount, AppUser } from '../types/journal';
 
 interface HeaderProps {
-  activeTab: 'checklist' | 'notion' | 'tradify' | 'analytics';
-  setActiveTab: (tab: 'checklist' | 'notion' | 'tradify' | 'analytics') => void;
+  activeTab: 'checklist' | 'notion' | 'tradify' | 'analytics' | 'gamification';
+  setActiveTab: (tab: 'checklist' | 'notion' | 'tradify' | 'analytics' | 'gamification') => void;
   currentBalance: number;
   totalNetPnl: number;
   peakBalance?: number;
@@ -307,6 +308,19 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Table className="w-4 h-4" />
             <span>Notion Jurnali (To‘liq Jadval)</span>
+          </button>
+
+          {/* 🏆 Dedicated Intizom & Gamifikatsiya (XP) Tab */}
+          <button
+            onClick={() => setActiveTab('gamification')}
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+              activeTab === 'gamification'
+                ? 'bg-gradient-to-r from-amber-500/25 to-emerald-500/25 text-amber-300 border-amber-500/60 shadow-lg shadow-amber-950/50 ring-1 ring-amber-500/40'
+                : 'text-amber-400/90 border-amber-500/30 hover:bg-amber-950/30 hover:border-amber-500/50'
+            }`}
+          >
+            <Trophy className="w-4 h-4 text-amber-400" />
+            <span>🏆 Intizom & Gamifikatsiya (XP)</span>
           </button>
 
           <button

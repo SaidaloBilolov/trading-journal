@@ -31,6 +31,7 @@ interface TradifyDashboardProps {
   onAddTrade?: () => void;
   onExportPDF?: () => void;
   onExportExcel?: () => void;
+  onNavigateToGamification?: () => void;
 }
 
 export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
@@ -41,6 +42,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   onAddTrade,
   onExportPDF,
   onExportExcel,
+  onNavigateToGamification,
 }) => {
   // Calendar month state: Default to November 2026 (matching Tradovate data)
   const [currentYear, setCurrentYear] = useState<number>(2026);
@@ -308,6 +310,16 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
           {/* Quick Action Buttons */}
           <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+            {onNavigateToGamification && (
+              <button
+                onClick={onNavigateToGamification}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold text-xs transition shadow-sm cursor-pointer"
+                title="Batafsil Intizom, Playbook va XP bo‘limiga o‘tish"
+              >
+                <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                <span>🏆 To‘liq Intizom & XP Bo‘limi →</span>
+              </button>
+            )}
             {onAddTrade && (
               <button
                 onClick={onAddTrade}
