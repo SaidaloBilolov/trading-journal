@@ -58,9 +58,9 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     return [...losses].sort((a, b) => a.net_pnl - b.net_pnl)[0];
   }, [losses]);
 
-  // Profit Factor & Expectancy
-  const sumGrossProfit = wins.reduce((acc, t) => acc + (t.gross_pnl !== undefined ? t.gross_pnl : (t.net_pnl > 0 ? t.net_pnl : 0)), 0);
-  const sumGrossLoss = Math.abs(losses.reduce((acc, t) => acc + (t.gross_pnl !== undefined ? t.gross_pnl : (t.net_pnl < 0 ? t.net_pnl : 0)), 0));
+  // Profit Factor & Expectancy (Hisobdagi barcha sof yutuq va zararlar asosida)
+  const sumGrossProfit = wins.reduce((acc, t) => acc + (t.net_pnl > 0 ? t.net_pnl : 0), 0);
+  const sumGrossLoss = Math.abs(losses.reduce((acc, t) => acc + (t.net_pnl < 0 ? t.net_pnl : 0), 0));
   
   const profitFactor = useMemo(() => {
     if (totalTrades === 0) return '0.00';

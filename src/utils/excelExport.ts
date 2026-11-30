@@ -50,8 +50,8 @@ export const exportTradesToExcel = (trades: Trade[], settings: UserSettings): vo
   const largestWin = wins.length > 0 ? Math.max(...wins.map((t) => t.net_pnl)) : 0;
   const largestLoss = losses.length > 0 ? Math.min(...losses.map((t) => t.net_pnl)) : 0;
 
-  const sumGrossProfit = wins.reduce((acc, t) => acc + t.gross_pnl, 0);
-  const sumGrossLoss = Math.abs(losses.reduce((acc, t) => acc + t.gross_pnl, 0));
+  const sumGrossProfit = wins.reduce((acc, t) => acc + (t.net_pnl > 0 ? t.net_pnl : 0), 0);
+  const sumGrossLoss = Math.abs(losses.reduce((acc, t) => acc + (t.net_pnl < 0 ? t.net_pnl : 0), 0));
   const profitFactor = sumGrossLoss > 0 ? (sumGrossProfit / sumGrossLoss).toFixed(2) : 'MAX';
   const avgWin = wins.length > 0 ? sumGrossProfit / wins.length : 0;
   const avgLoss = losses.length > 0 ? sumGrossLoss / losses.length : 0;

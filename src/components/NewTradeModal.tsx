@@ -326,9 +326,9 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const finalGross = parseFloat(grossPnl) || 0;
     const finalComm = parseFloat(commission) || 0;
-    const finalNet = parseFloat(netPnl) || (finalGross - finalComm);
+    const finalNet = parseFloat(netPnl) || 0;
+    const finalGross = parseFloat(grossPnl) || (finalNet + finalComm);
 
     const activeAccObj = accounts.find((a) => a.id === accountId);
 
