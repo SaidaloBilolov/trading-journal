@@ -13,15 +13,24 @@ import {
   ArrowDownRight,
   ShieldCheck,
   Target,
-  Sparkles
+  Sparkles,
+  Plus,
+  FileText,
+  Download,
+  Trophy,
+  Star
 } from 'lucide-react';
 import { Trade, UserSettings } from '../types/journal';
+import { calculateDisciplineGamification } from '../utils/disciplineGamification';
 
 interface TradifyDashboardProps {
   trades: Trade[];
   settings: UserSettings;
   onSelectTrade: (trade: Trade) => void;
   accountName?: string;
+  onAddTrade?: () => void;
+  onExportPDF?: () => void;
+  onExportExcel?: () => void;
 }
 
 export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
@@ -29,6 +38,9 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   settings,
   onSelectTrade,
   accountName,
+  onAddTrade,
+  onExportPDF,
+  onExportExcel,
 }) => {
   // Calendar month state: Default to November 2026 (matching Tradovate data)
   const [currentYear, setCurrentYear] = useState<number>(2026);
@@ -265,9 +277,146 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     }
   };
 
+  // Gamification & Discipline metrics
+  const gamification = useMemo(() => calculateDisciplineGamification(trades), [trades]);
+
   return (
     <div className="space-y-6">
       
+      {/* 🏆 GAMIFICATION & DISCIPLINE HERO BANNER 🏆 */}
+      <div className="bg-gradient-to-r from-[#070e1b] via-[#0c1629] to-[#070e1b] border border-emerald-500/30 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+        {/* Top bar with rank and action buttons */}
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-2xl shadow-inner shrink-0">
+              {gamification.currentRank.badgeIcon}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
+                  Level {gamification.currentRank.level}
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                  {gamification.currentRank.titleUz}
+                </h3>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Miyani puldan ($ PnL) emas, 100% intizomli harakatdan dopamin olishga o‘rgatamiz! (One Good Trade)
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+            {onAddTrade && (
+              <button
+                onClick={onAddTrade}
+                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-emerald-500/20 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>+ Sdelka (Checklist)</span>
+              </button>
+            )}
+            {onExportPDF && (
+              <button
+                onClick={onExportPDF}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-rose-400" />
+                <span>📄 PDF Report</span>
+              </button>
+            )}
+            {onExportExcel && (
+              <button
+                onClick={onExportExcel}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <span>📊 Export Excel</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* 3 Discipline Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+          
+          {/* Card 1: DISCIPLINE SCORE */}
+          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-400 text-xs">
+              <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-400" /> DISCIPLINE SCORE
+              </span>
+              <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                {gamification.perfectTradesCount + gamification.goodLossCount} / {trades.length}
+              </span>
+            </div>
+            <div className="my-2 flex items-baseline gap-2">
+              <span className="text-3xl font-extrabold text-white font-mono tracking-tight">
+                {gamification.disciplineScore}%
+              </span>
+              <span className="text-xs text-emerald-400 font-medium">intizom ko‘rsatkichi</span>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
+              <span>One Good Trade: <strong className="text-emerald-400">{gamification.perfectTradesCount} ta</strong></span>
+              <span>Good Loss: <strong className="text-amber-400">{gamification.goodLossCount} ta</strong></span>
+            </div>
+          </div>
+
+          {/* Card 2: CURRENT STREAK (No-Breach Streak) */}
+          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-400 text-xs">
+              <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <Flame className="w-4 h-4 text-amber-500 fill-amber-500" /> CURRENT STREAK
+              </span>
+              <span className="text-[10px] font-mono text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                NO-BREACH
+              </span>
+            </div>
+            <div className="my-2 flex items-baseline gap-2">
+              <span className="text-3xl font-extrabold text-white font-mono tracking-tight flex items-center gap-1.5">
+                {gamification.streakNoBreach} <span className="text-lg font-normal text-slate-300">sdelka</span>
+                {gamification.streakNoBreach > 0 && <Flame className="w-6 h-6 text-amber-500 fill-amber-500 animate-pulse" />}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
+              <span>Qoida buzilishi: <strong className="text-rose-400">{gamification.breachCount} ta</strong></span>
+              <span className="text-emerald-400 font-semibold">{gamification.streakNoBreach >= 5 ? '🔥 Super Intizom!' : 'Intizomni saqlang'}</span>
+            </div>
+          </div>
+
+          {/* Card 3: TRADER RANK & XP */}
+          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-slate-400 text-xs">
+              <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-cyan-400" /> TRADER RANK & XP
+              </span>
+              <span className="text-[10px] font-mono text-cyan-400 font-bold bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
+                {gamification.totalXp} XP
+              </span>
+            </div>
+            <div className="my-2">
+              <div className="flex items-center justify-between text-xs font-mono mb-1">
+                <span className="text-white font-bold">{gamification.currentRank.titleUz}</span>
+                <span className="text-slate-400 text-[10px]">{gamification.levelProgressPct}%</span>
+              </div>
+              {/* Progress Bar */}
+              <div className="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+                <div 
+                  className="h-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-emerald-500 rounded-full transition-all duration-500" 
+                  style={{ width: `${gamification.levelProgressPct}%` }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
+              <span>{gamification.nextRank ? `Keyingi: ${gamification.nextRank.badgeIcon} ${gamification.nextRank.titleUz}` : 'Maksimal daraja!'}</span>
+              <span className="text-cyan-400 font-semibold">{gamification.nextRank ? `${gamification.nextRank.minXp - gamification.totalXp} XP qoldi` : '💎 Master'}</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
       {/* ⭐ 1. TRADIFY HERO KPI METRICS (SCREENSHOT 6 USLUBIDA) ⭐ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         

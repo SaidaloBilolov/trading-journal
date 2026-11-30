@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Trade } from '../types/journal';
 import { resolveChartImageUrl, isFxReplayUrl } from '../utils/chartUrlHelper';
+import { evaluateTradeReward } from '../utils/disciplineGamification';
 
 interface ChartImageViewerProps {
   rawUrl: string;
@@ -568,6 +569,35 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Gamification Reward & Discipline Status */}
+            {(() => {
+              const reward = evaluateTradeReward(trade);
+              return (
+                <div className={`p-4 rounded-2xl border flex items-center justify-between ${
+                  reward.isCompliant
+                    ? reward.type === 'ONE_GOOD_TRADE' 
+                      ? 'bg-emerald-950/20 border-emerald-500/40 text-emerald-300'
+                      : 'bg-amber-950/20 border-amber-500/40 text-amber-300'
+                    : 'bg-rose-950/20 border-rose-500/40 text-rose-300'
+                }`}>
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{reward.badge.split(' ')[0]}</span>
+                    <div>
+                      <div className="text-xs font-bold text-white flex items-center gap-2">
+                        <span>{reward.labelUz}</span>
+                        <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                          reward.xp > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+                        }`}>
+                          {reward.xp > 0 ? `+${reward.xp}` : reward.xp} XP
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5">{reward.description}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Strategy Checkmarks Summary (Galochkalar) */}
             <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">

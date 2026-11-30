@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import confetti from 'canvas-confetti';
 import { 
   X, 
   Check, 
@@ -168,10 +169,21 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   ].filter(Boolean).length;
   const currentCheckTotal = 5;
 
+  // Selected Account details for dynamic % calculation
+  const currentAccountObj = useMemo(() => {
+    return accounts.find((a) => a.id === accountId) || accounts.find((a) => a.id === activeAccountId) || accounts[0];
+  }, [accounts, accountId, activeAccountId]);
+
+  const currentAccountBalance = currentAccountObj?.initial_balance || 50000;
+
   // Sync state when editing or opening
   useEffect(() => {
     if (editTrade) {
-      setAccountId(editTrade.account_id || activeAccountId || 'acc-tradify');
+      const targetAccId = editTrade.account_id || activeAccountId || 'acc-tradify';
+      setAccountId(targetAccId);
+      const targetAcc = accounts.find((a) => a.id === targetAccId);
+      const targetBal = targetAcc?.initial_balance || 50000;
+
       setOrderName('Order');
       const isKnownInst = POPULAR_INSTRUMENTS.some((i) => i.symbol === editTrade.instrument);
       setInstrument(editTrade.instrument || 'MNQ');
@@ -192,7 +204,15 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setSlPips(editTrade.sl_pips !== undefined ? String(editTrade.sl_pips) : '0');
       setRrRatio(editTrade.rr_ratio !== undefined ? String(editTrade.rr_ratio) : '2.1');
       setFollowedRules(editTrade.followed_rules !== undefined ? editTrade.followed_rules : true);
-      setPnlPercent(editTrade.pnl_percent !== undefined ? String(editTrade.pnl_percent) : '');
+      
+      // Calculate % based on actual target account balance
+      if (editTrade.net_pnl !== undefined) {
+        const pct = (editTrade.net_pnl / targetBal) * 100;
+        setPnlPercent(`${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`);
+      } else {
+        setPnlPercent(editTrade.pnl_percent !== undefined ? String(editTrade.pnl_percent) : '');
+      }
+
       setResultTag(editTrade.result_tag || (editTrade.net_pnl > 0 ? 'PROFIT' : editTrade.net_pnl < 0 ? 'LOSS' : 'BE'));
       setMentalState(editTrade.mental_state || 'NO');
 
@@ -298,8 +318,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setGrossPnl(calcGross.toFixed(2));
       setNetPnl(calcNet.toFixed(2));
 
-      // Calculate % of 50k
-      const pnlPct = (calcNet / 50000) * 100;
+      // Calculate % of selected account balance (not hardcoded 50k)
+      const pnlPct = (calcNet / currentAccountBalance) * 100;
       setPnlPercent(`${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`);
 
       if (calcNet > 0) setResultTag('PROFIT');
@@ -315,7 +335,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     if (!isNaN(g)) {
       const n = g - c;
       setNetPnl(n.toFixed(2));
-      const pnlPct = (n / 50000) * 100;
+      const pnlPct = (n / currentAccountBalance) * 100;
       setPnlPercent(`${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`);
       if (n > 0) setResultTag('PROFIT');
       else if (n < 0) setResultTag('LOSS');
@@ -331,6 +351,19 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     const finalGross = parseFloat(grossPnl) || (finalNet + finalComm);
 
     const activeAccObj = accounts.find((a) => a.id === accountId);
+
+    // 100% checklist mukofot animatsiyasi (Confetti)
+    if (hasLiquiditySweep && currentCheckScore >= 5) {
+      try {
+        confetti({
+          particleCount: 90,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      } catch (err) {
+        // safe fallback
+      }
+    }
 
     const newTrade: Trade = {
       id: editTrade ? editTrade.id : `tr-${Date.now()}`,
@@ -490,12 +523,22 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                     </label>
                     <select
                       value={accountId}
-                      onChange={(e) => setAccountId(e.target.value)}
+                      onChange={(e) => {
+                        const newAccId = e.target.value;
+                        setAccountId(newAccId);
+                        const targetAcc = accounts.find((a) => a.id === newAccId);
+                        const newBal = targetAcc?.initial_balance || 50000;
+                        if (netPnl) {
+                          const n = parseFloat(netPnl) || 0;
+                          const pct = (n / newBal) * 100;
+                          setPnlPercent(`${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`);
+                        }
+                      }}
                       className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-cyan-500"
                     >
                       {accounts.map((acc) => (
                         <option key={acc.id} value={acc.id}>
-                          {acc.name} ({acc.firm})
+                          {acc.name} (${acc.initial_balance?.toLocaleString()})
                         </option>
                       ))}
                     </select>
@@ -713,7 +756,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                           setNetPnl(e.target.value);
                           if (!grossPnl) setGrossPnl(e.target.value);
                           const n = parseFloat(e.target.value) || 0;
-                          const pct = (n / 50000) * 100;
+                          const pct = (n / currentAccountBalance) * 100;
                           setPnlPercent(`${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`);
                           if (n > 0) setResultTag('PROFIT');
                           else if (n < 0) setResultTag('LOSS');
@@ -722,10 +765,12 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       />
                     </div>
 
-                    <div className="sm:w-44 flex flex-col justify-end">
-                      <span className="text-[11px] text-slate-400 block mb-1">P&L Foizi (Balansdan):</span>
+                    <div className="sm:w-56 flex flex-col justify-end">
+                      <span className="text-[11px] text-slate-400 block mb-1">
+                        P&L Foizi ({currentAccountObj ? currentAccountObj.name : 'Balansdan'}):
+                      </span>
                       <div className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 font-mono font-bold text-xs text-center text-emerald-400">
-                        {pnlPercent || (netPnl ? `${((parseFloat(netPnl) || 0) / 500).toFixed(2)}%` : '+0.00%')}
+                        {pnlPercent || (netPnl ? `${((parseFloat(netPnl) || 0) / (currentAccountBalance / 100)).toFixed(2)}%` : '+0.00%')}
                       </div>
                     </div>
                   </div>

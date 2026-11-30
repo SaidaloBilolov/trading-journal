@@ -1,14 +1,18 @@
 import * as XLSX from 'xlsx';
 import { Trade, UserSettings } from '../types/journal';
+import { calculateDisciplineGamification, evaluateTradeReward } from './disciplineGamification';
 
 export const exportTradesToExcel = (trades: Trade[], settings: UserSettings): void => {
-  // 1. Prepare Notion-style Trades Data Sheet
+  const gamification = calculateDisciplineGamification(trades);
+
+  // 1. Prepare Notion-style Trades Data Sheet with Discipline Rewards
   const tradesData = trades.map((t, idx) => {
     const isWin = t.net_pnl > 0;
     const isLoss = t.net_pnl < 0;
     const resultText = isWin ? 'Прибыльная (Win)' : isLoss ? 'Убыточная (Loss)' : 'БУ (BE)';
     const rulesText = (t.followed_rules !== undefined ? t.followed_rules : t.session_sweep) ? 'ДА' : 'НЕТ';
     const emotionText = t.mental_state || 'NO';
+    const reward = evaluateTradeReward(t);
 
     return {
       '№': idx + 1,
@@ -22,6 +26,8 @@ export const exportTradesToExcel = (trades: Trade[], settings: UserSettings): vo
       'SL': t.sl_pips !== undefined ? t.sl_pips : (isLoss ? -1 : 0),
       'R:R': t.rr_ratio !== undefined ? t.rr_ratio : (isWin ? 2.5 : isLoss ? -1 : 0),
       'Соблюдал ли ты правила?': rulesText,
+      'Mukofot & XP (Discipline)': reward.badge,
+      'Intizom Bahosi': reward.labelUz,
       'Прибыль %': `${((t.net_pnl / settings.initial_balance) * 100).toFixed(2)}%`,
       'Итог ($)': Number(t.net_pnl.toFixed(2)),
       'Результат': resultText,
@@ -37,7 +43,7 @@ export const exportTradesToExcel = (trades: Trade[], settings: UserSettings): vo
     };
   });
 
-  // 2. Prepare Summary Metrics Sheet (Tradify Analytics)
+  // 2. Prepare Summary Metrics Sheet (Tradify Analytics + Gamification)
   const totalTrades = trades.length;
   const wins = trades.filter((t) => t.net_pnl > 0);
   const losses = trades.filter((t) => t.net_pnl < 0);
@@ -57,6 +63,15 @@ export const exportTradesToExcel = (trades: Trade[], settings: UserSettings): vo
   const avgLoss = losses.length > 0 ? sumGrossLoss / losses.length : 0;
 
   const summaryData = [
+    { 'Parametr / Ko‘rsatkich': '--- 🏆 INTIZOM VA MUKOFOT REYTINGI ---', 'Qiymat': '--------------------------------' },
+    { 'Parametr / Ko‘rsatkich': 'Treder Unvoni (Trader Rank)', 'Qiymat': `${gamification.currentRank.badgeIcon} Level ${gamification.currentRank.level}: ${gamification.currentRank.titleUz}` },
+    { 'Parametr / Ko‘rsatkich': 'Jami Intizom XP Ballari', 'Qiymat': `${gamification.totalXp} XP` },
+    { 'Parametr / Ko‘rsatkich': 'Intizom Ko‘rsatkichi (Discipline Score)', 'Qiymat': `${gamification.disciplineScore}%` },
+    { 'Parametr / Ko‘rsatkich': 'Qoidali Sdelkalar Seriyasi (Streak)', 'Qiymat': `${gamification.streakNoBreach} ta sdelka ketma-ket` },
+    { 'Parametr / Ko‘rsatkich': '100% Mukammal Sdelkalar (One Good Trade)', 'Qiymat': `${gamification.perfectTradesCount} ta (+100 XP)` },
+    { 'Parametr / Ko‘rsatkich': 'Qoidali Intizomli Zararlar (Good Loss)', 'Qiymat': `${gamification.goodLossCount} ta (+50 XP)` },
+    { 'Parametr / Ko‘rsatkich': 'Qoida Buzilishlari (Rule Breach)', 'Qiymat': `${gamification.breachCount} ta (-200 XP)` },
+    { 'Parametr / Ko‘rsatkich': '--- 📊 MOLIYAVIY STATISTIKA (P&L) ---', 'Qiymat': '--------------------------------' },
     { 'Parametr / Ko‘rsatkich': 'Boshlang‘ich Balans ($)', 'Qiymat': `$${settings.initial_balance.toLocaleString()}` },
     { 'Parametr / Ko‘rsatkich': 'Joriy Balans ($)', 'Qiymat': `$${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
     { 'Parametr / Ko‘rsatkich': 'Sof Foyda / Zarar ($)', 'Qiymat': `$${totalNetPnl.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` },
@@ -89,6 +104,8 @@ export const exportTradesToExcel = (trades: Trade[], settings: UserSettings): vo
     { wch: 8 },  // SL
     { wch: 8 },  // R:R
     { wch: 22 }, // Соблюдал правила
+    { wch: 28 }, // Mukofot & XP
+    { wch: 28 }, // Intizom Bahosi
     { wch: 12 }, // Прибыль %
     { wch: 14 }, // Итог
     { wch: 18 }, // Результат
@@ -104,12 +121,12 @@ export const exportTradesToExcel = (trades: Trade[], settings: UserSettings): vo
   ];
 
   summarySheet['!cols'] = [
-    { wch: 38 },
-    { wch: 30 },
+    { wch: 42 },
+    { wch: 35 },
   ];
 
   XLSX.utils.book_append_sheet(workbook, tradesSheet, 'Notion Jurnali');
-  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Tradify Statistika');
+  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Tradify Statistika & Intizom');
 
   const todayStr = new Date().toISOString().split('T')[0];
   XLSX.writeFile(workbook, `Savdo_Jurnali_Notion_${todayStr}.xlsx`);

@@ -15,11 +15,13 @@ import {
   Image as ImageIcon,
   Link as LinkIcon
 } from 'lucide-react';
-import { Trade } from '../types/journal';
+import { Trade, PropAccount } from '../types/journal';
+import { calculateDisciplineGamification, evaluateTradeReward } from '../utils/disciplineGamification';
 
 interface NotionJournalTableProps {
   trades: Trade[];
   initialBalance?: number;
+  accounts?: PropAccount[];
   onSelectTrade: (trade: Trade) => void;
   onEditTrade: (trade: Trade) => void;
   onDeleteTrade: (id: string) => void;
@@ -31,6 +33,7 @@ interface NotionJournalTableProps {
 export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   trades,
   initialBalance = 50000,
+  accounts,
   onSelectTrade,
   onEditTrade,
   onDeleteTrade,
@@ -334,22 +337,45 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                         {t.rr_ratio !== undefined ? t.rr_ratio : isWin ? '2.1' : isLoss ? '-1.0' : '0'}
                       </td>
 
-                      {/* Соблюдал ли ты правила? */}
+                      {/* Соблюдал ли ты правила? + Gamification XP */}
                       <td className="py-3 px-3 text-center whitespace-nowrap">
-                        {followedRules ? (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#17382d] text-[#86efac] border border-[#15803d]/40">
-                            ДА
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#43232c] text-[#fca5a5] border border-[#991b1b]/40">
-                            НЕТ
-                          </span>
-                        )}
+                        {(() => {
+                          const reward = evaluateTradeReward(t);
+                          return (
+                            <div className="inline-flex items-center gap-1.5">
+                              {followedRules ? (
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#17382d] text-[#86efac] border border-[#15803d]/40">
+                                  ДА
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#43232c] text-[#fca5a5] border border-[#991b1b]/40">
+                                  НЕТ
+                                </span>
+                              )}
+                              <span 
+                                title={reward.description}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border cursor-help ${
+                                  reward.type === 'ONE_GOOD_TRADE' 
+                                    ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40' 
+                                    : reward.type === 'GOOD_LOSS'
+                                    ? 'bg-amber-950/40 text-amber-300 border-amber-500/40'
+                                    : 'bg-rose-950/40 text-rose-300 border-rose-500/40'
+                                }`}
+                              >
+                                {reward.xp > 0 ? `+${reward.xp}` : reward.xp} XP
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       {/* Прибыль % */}
                       <td className="py-3 px-3 text-right font-mono whitespace-nowrap text-slate-300">
-                        {((t.net_pnl / 50000) * 100).toFixed(2)}%
+                        {(() => {
+                          const tradeAcc = accounts?.find((a) => a.id === t.account_id);
+                          const tradeBal = tradeAcc?.initial_balance || initialBalance || 50000;
+                          return `${((t.net_pnl / tradeBal) * 100).toFixed(2)}%`;
+                        })()}
                       </td>
 
                       {/* Итог ($) */}
@@ -511,6 +537,18 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3 font-mono">
+            {/* Intizom / Gamification */}
+            {(() => {
+              const gamification = calculateDisciplineGamification(filteredTrades);
+              return (
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 font-bold">
+                  <span className="text-[11px] text-slate-400 font-normal">Intizom:</span>
+                  <span>🏆 {gamification.disciplineScore}%</span>
+                  <span className="text-[10px] text-emerald-400 font-mono">({gamification.totalXp} XP • {gamification.currentRank.badgeIcon})</span>
+                </div>
+              );
+            })()}
+
             {/* Profit Factor */}
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
               <span className="text-slate-400 text-[11px]">Profit Factor:</span>

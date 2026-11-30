@@ -261,8 +261,11 @@ export function App() {
     setIsLoginModalOpen(false);
     const userAccs = getUserFilteredAccounts(accounts, user.username);
     if (userAccs.length > 0) {
-      setActiveAccountIdState(userAccs[0].id);
-      setActiveAccountId(userAccs[0].id);
+      const savedAccountId = getActiveAccountId();
+      const matched = userAccs.find((a) => a.id === savedAccountId);
+      const targetId = matched ? matched.id : userAccs[0].id;
+      setActiveAccountIdState(targetId);
+      setActiveAccountId(targetId);
     }
     showToast(`Xush kelibsiz, ${user.name}!`);
   };
@@ -322,6 +325,9 @@ export function App() {
             settings={settings}
             onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             accountName={activeAccount.name}
+            onAddTrade={handleOpenNewTrade}
+            onExportPDF={handleExportPDF}
+            onExportExcel={handleExportExcel}
           />
         )}
 
@@ -330,6 +336,7 @@ export function App() {
           <NotionJournalTable
             trades={activeTrades}
             initialBalance={activeInitialBalance}
+            accounts={visibleAccounts}
             onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             onEditTrade={handleEditTrade}
             onDeleteTrade={handleDeleteTrade}

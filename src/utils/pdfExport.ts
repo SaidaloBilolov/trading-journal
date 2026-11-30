@@ -1,12 +1,14 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Trade, UserSettings, PropAccount } from '../types/journal';
+import { calculateDisciplineGamification, evaluateTradeReward } from './disciplineGamification';
 
 export const exportTradesToPDF = (
   trades: Trade[], 
   settings: UserSettings, 
   activeAccount?: PropAccount
 ): void => {
+  const gamification = calculateDisciplineGamification(trades);
   const doc = new jsPDF({
     orientation: 'landscape',
     unit: 'pt',
@@ -369,29 +371,30 @@ export const exportTradesToPDF = (
   }
 
   // 4. Discipline & Summary Footer Notes on Page 1
-  const noteY = chartY + chartH + 12;
+  const noteY = chartY + chartH + 10;
   doc.setFillColor(248, 250, 252);
-  doc.roundedRect(36, noteY, chartW, 46, 4, 4, 'F');
+  doc.roundedRect(36, noteY, chartW, 52, 4, 4, 'F');
   doc.setDrawColor(226, 232, 240);
-  doc.roundedRect(36, noteY, chartW, 46, 4, 4, 'D');
+  doc.roundedRect(36, noteY, chartW, 52, 4, 4, 'D');
 
-  doc.setFontSize(8);
+  doc.setFontSize(8.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(15, 23, 42);
-  doc.text('INTIZOM VA STRATEGIYA TAHLILI XULOSASI:', 48, noteY + 16);
+  doc.text(
+    `INTIZOM REYTINGI: Level ${gamification.currentRank.level} (${gamification.currentRank.titleUz})   |   Jami XP: ${gamification.totalXp} XP   |   Intizom: ${gamification.disciplineScore}%   |   Ketma-ket Seriya: ${gamification.streakNoBreach} ta sdelka`, 
+    48, noteY + 16
+  );
 
-  const aPlusTrades = trades.filter((t) => t.discipline === 'A_PLUS' || t.followed_rules === true).length;
-  const sweepTrades = trades.filter((t) => t.session_sweep).length;
-
+  doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `• Jami sdelkalarning ${sweepTrades} tasi (${totalTrades > 0 ? ((sweepTrades / totalTrades) * 100).toFixed(1) : 0}%) Sessiya Sweep qoidasi asosida ochilgan.`,
-    48, noteY + 28
+    `• Mukammal sdelkalar (One Good Trade, +100 XP): ${gamification.perfectTradesCount} ta   |   Intizomli zararlar (Good Loss, +50 XP): ${gamification.goodLossCount} ta   |   Qoida buzilishlari (-200 XP): ${gamification.breachCount} ta`,
+    48, noteY + 30
   );
   doc.text(
-    `• Qoida bo‘yicha to‘liq A+ sdelkalar: ${aPlusTrades} ta. Pikdan keyingi eng chuqur drawdown: -$${maxDrawdownFromPeak.toFixed(2)} (eng past balans: $${lowestBalanceAfterPeak.toFixed(2)}). Xavfsiz bufer: $${bufferRemaining.toFixed(2)}.`,
-    48, noteY + 39
+    `• Pikdan keyingi eng chuqur drawdown: -$${maxDrawdownFromPeak.toFixed(2)} (eng past balans: $${lowestBalanceAfterPeak.toFixed(2)}). Xavfsiz bufer: $${bufferRemaining.toFixed(2)}. Qoida: "Diqqatni pulga emas, har bir sdelkani 100% intizom bilan ijro etishga qarating!"`,
+    48, noteY + 43
   );
 
   doc.setFontSize(7.5);
@@ -415,7 +418,7 @@ export const exportTradesToPDF = (
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text(`Jami: ${totalTrades} ta sdelka  |  Yutuq: ${wins.length}  |  Zarar: ${losses.length}  |  Sof P&L: ${totalNetPnl >= 0 ? '+' : ''}$${totalNetPnl.toFixed(2)}`, pageWidth - 320, 26);
+  doc.text(`Jami: ${totalTrades} ta sdelka  |  Yutuq: ${wins.length}  |  Zarar: ${losses.length}  |  Intizom: ${gamification.disciplineScore}% (${gamification.totalXp} XP)`, pageWidth - 340, 26);
 
   // Table Data Mapping
   const tableData = trades.map((t, idx) => {
@@ -423,6 +426,7 @@ export const exportTradesToPDF = (
     const isLoss = t.net_pnl < 0;
     const resultText = isWin ? 'Yutuq' : isLoss ? 'Zarar' : 'B/E';
     const rulesText = (t.followed_rules !== undefined ? t.followed_rules : t.session_sweep) ? 'DA' : 'NET';
+    const reward = evaluateTradeReward(t);
 
     return [
       idx + 1,
@@ -436,6 +440,7 @@ export const exportTradesToPDF = (
       t.exit_price || '-',
       `${t.net_pnl >= 0 ? '+' : ''}$${t.net_pnl.toFixed(2)}`,
       rulesText,
+      reward.shortTag,
       resultText,
       t.rr_ratio !== undefined ? `${t.rr_ratio}` : '-',
       t.duration || '-',
@@ -457,6 +462,7 @@ export const exportTradesToPDF = (
       'TP',
       'Sof P&L',
       'Qoida',
+      'Mukofot & XP',
       'Natija',
       'R:R',
       'Vaqt',
