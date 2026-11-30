@@ -427,6 +427,7 @@ export const exportTradesToPDF = (
     const resultText = isWin ? 'Yutuq' : isLoss ? 'Zarar' : 'B/E';
     const rulesText = (t.followed_rules !== undefined ? t.followed_rules : t.session_sweep) ? 'DA' : 'NET';
     const reward = evaluateTradeReward(t);
+    const hasChart = Boolean(t.chart_url || t.before_photo);
 
     return [
       idx + 1,
@@ -444,7 +445,7 @@ export const exportTradesToPDF = (
       resultText,
       t.rr_ratio !== undefined ? `${t.rr_ratio}` : '-',
       t.duration || '-',
-      t.chart_url || t.before_photo || '-',
+      hasChart ? 'Grafik (Link)' : '-',
     ];
   });
 
@@ -465,7 +466,7 @@ export const exportTradesToPDF = (
       'Mukofot & XP',
       'Natija',
       'R:R',
-      'Vaqt',
+      'Davomiylik',
       'Grafik Link',
     ]],
     body: tableData,
@@ -485,21 +486,22 @@ export const exportTradesToPDF = (
       fillColor: [248, 250, 252],
     },
     columnStyles: {
-      0: { halign: 'center', cellWidth: 20 },
-      1: { halign: 'center', cellWidth: 50 },
-      2: { halign: 'center', cellWidth: 36 },
-      3: { halign: 'center', fontStyle: 'bold', cellWidth: 46 },
-      4: { halign: 'center', cellWidth: 44 },
-      5: { halign: 'center', cellWidth: 24 },
-      6: { halign: 'right', cellWidth: 52 },
-      7: { halign: 'right', cellWidth: 52 },
-      8: { halign: 'right', cellWidth: 52 },
-      9: { halign: 'right', fontStyle: 'bold', cellWidth: 56 },
-      10: { halign: 'center', fontStyle: 'bold', cellWidth: 36 },
-      11: { halign: 'center', cellWidth: 44 },
-      12: { halign: 'center', cellWidth: 32 },
-      13: { halign: 'center', cellWidth: 50 },
-      14: { halign: 'left', cellWidth: 200 },
+      0: { halign: 'center', cellWidth: 18 },
+      1: { halign: 'center', cellWidth: 48 },
+      2: { halign: 'center', cellWidth: 32 },
+      3: { halign: 'center', fontStyle: 'bold', cellWidth: 42 },
+      4: { halign: 'center', cellWidth: 36 },
+      5: { halign: 'center', cellWidth: 22 },
+      6: { halign: 'right', cellWidth: 48 },
+      7: { halign: 'right', cellWidth: 48 },
+      8: { halign: 'right', cellWidth: 48 },
+      9: { halign: 'right', fontStyle: 'bold', cellWidth: 54 },
+      10: { halign: 'center', fontStyle: 'bold', cellWidth: 32 },
+      11: { halign: 'center', cellWidth: 68 },
+      12: { halign: 'center', cellWidth: 34 },
+      13: { halign: 'center', cellWidth: 28 },
+      14: { halign: 'center', cellWidth: 42 },
+      15: { halign: 'center', fontStyle: 'bold', cellWidth: 65 },
     },
     didParseCell: (data) => {
       // Color Sof P&L column
@@ -518,6 +520,23 @@ export const exportTradesToPDF = (
           data.cell.styles.textColor = [16, 185, 129];
         } else {
           data.cell.styles.textColor = [244, 63, 94];
+        }
+      }
+      // Style Grafik Link column (index 15) as clickable blue link
+      if (data.section === 'body' && data.column.index === 15) {
+        const raw = String(data.cell.raw);
+        if (raw !== '-') {
+          data.cell.styles.textColor = [37, 99, 235]; // Royal blue link
+        }
+      }
+    },
+    didDrawCell: (data) => {
+      // Make Grafik Link cell interactive with direct browser clickable URL
+      if (data.section === 'body' && data.column.index === 15) {
+        const tr = trades[data.row.index];
+        const link = tr?.chart_url || tr?.before_photo;
+        if (link && link.startsWith('http')) {
+          doc.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: link });
         }
       }
     },
