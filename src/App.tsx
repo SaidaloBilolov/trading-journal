@@ -23,6 +23,7 @@ import {
   setLocalChecklistItems,
   getLocalPropAccounts,
   setLocalPropAccounts,
+  recoverAccountsFromTrades,
   getActiveAccountId,
   setActiveAccountId,
   setLocalTrades,
@@ -79,6 +80,8 @@ export function App() {
       const res = await fetchAllTrades(settings);
       setTrades(res.trades);
       setIsSupabaseConnected(res.isSupabase);
+      const mergedAccounts = recoverAccountsFromTrades(getLocalPropAccounts(), res.trades);
+      setAccounts(mergedAccounts);
     };
     loadData();
 
@@ -89,13 +92,16 @@ export function App() {
       const mapped = mapSupabaseUserToAppUser(sbUser);
       setActiveUserSession(mapped);
       setCurrentUser(mapped);
-      const userAccs = getUserFilteredAccounts(accounts, mapped.username);
+      const userAccs = getUserFilteredAccounts(getLocalPropAccounts(), mapped.username);
       if (userAccs.length > 0) {
         const savedAccountId = getActiveAccountId();
         const matched = userAccs.find((a) => a.id === savedAccountId);
-        const targetId = matched ? matched.id : userAccs[0].id;
-        setActiveAccountIdState(targetId);
-        setActiveAccountId(targetId);
+        if (matched) {
+          setActiveAccountIdState(matched.id);
+        } else if (!savedAccountId) {
+          setActiveAccountIdState(userAccs[0].id);
+          setActiveAccountId(userAccs[0].id);
+        }
       }
       if (window.location.hash.includes('access_token') || window.location.search.includes('code=')) {
         window.history.replaceState({}, document.title, window.location.pathname);

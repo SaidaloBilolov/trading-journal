@@ -85,6 +85,84 @@ export const setLocalPropAccounts = (accounts: PropAccount[]): void => {
   }
 };
 
+export const recoverAccountsFromTrades = (
+  existingAccounts: PropAccount[],
+  trades: Trade[]
+): PropAccount[] => {
+  const knownIds = new Set(existingAccounts.map((a) => a.id));
+  const missingByAcc = new Map<string, Trade[]>();
+
+  for (const t of trades) {
+    const accId = t.account_id || 'acc-tradify';
+    if (!knownIds.has(accId)) {
+      const list = missingByAcc.get(accId) || [];
+      list.push(t);
+      missingByAcc.set(accId, list);
+    }
+  }
+
+  if (missingByAcc.size === 0) return existingAccounts;
+
+  const standardSizes = [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 150000, 200000];
+  const recovered: PropAccount[] = [];
+
+  missingByAcc.forEach((accTrades, accId) => {
+    const sample = accTrades[0];
+    const name = sample.account_name || accId;
+    const lowerName = name.toLowerCase();
+    const isBacktest = lowerName.includes('backtest') || accId.toLowerCase().includes('backtest');
+    const isReal = lowerName.includes('real') || lowerName.includes('shaxsiy');
+    const isFx =
+      lowerName.includes('fx') ||
+      lowerName.includes('forex') ||
+      lowerName.includes('ftmo') ||
+      lowerName.includes('funded') ||
+      lowerName.includes('10k') ||
+      lowerName.includes('5k');
+
+    let initialBalance = 50000;
+    const kMatch = lowerName.match(/(\d+)\s*k\b/);
+    if (kMatch) {
+      initialBalance = Number(kMatch[1]) * 1000;
+    } else {
+      const pctTrade = accTrades.find(
+        (tr) => tr.net_pnl && tr.pnl_percent && Math.abs(tr.pnl_percent) > 0.01
+      );
+      if (pctTrade && pctTrade.pnl_percent) {
+        const estimated = Math.abs((pctTrade.net_pnl / pctTrade.pnl_percent) * 100);
+        const closest = standardSizes.reduce((prev, curr) =>
+          Math.abs(curr - estimated) < Math.abs(prev - estimated) ? curr : prev
+        );
+        if (Math.abs(closest - estimated) / closest < 0.15) {
+          initialBalance = closest;
+        }
+      }
+    }
+
+    const isShaxzod = accId.includes('shaxzod') || lowerName.includes('shaxzod');
+
+    recovered.push({
+      id: accId,
+      name,
+      firm: isBacktest ? 'Backtest' : isFx ? 'Boshqa FX Prop' : 'Tradify',
+      market_type: isBacktest ? 'backtest' : isFx ? 'forex' : 'futures',
+      account_type: isBacktest ? 'backtest' : isReal ? 'real' : 'prop',
+      drawdown_type: isFx || isReal ? 'static' : 'trailing',
+      initial_balance: initialBalance,
+      trailing_drawdown_amount: isFx ? Math.round(initialBalance * 0.1) : Math.round(initialBalance * 0.04),
+      daily_loss_limit: Math.round(initialBalance * 0.05),
+      max_contracts: 5,
+      created_at: sample.created_at || new Date().toISOString(),
+      is_active: false,
+      description: isShaxzod ? 'owner:shaxzod | Bulutdan tiklangan hisob' : 'owner:said | Bulutdan tiklangan hisob',
+    });
+  });
+
+  const merged = [...existingAccounts, ...recovered];
+  setLocalPropAccounts(merged);
+  return merged;
+};
+
 export const getActiveAccountId = (): string => {
   try {
     const saved = localStorage.getItem(ACTIVE_ACCOUNT_STORAGE_KEY);
