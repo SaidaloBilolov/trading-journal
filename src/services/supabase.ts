@@ -1,8 +1,9 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { DEFAULT_SETTINGS } from '../constants/initialData';
 
-// Default from environment variables or empty string
-const envUrl = import.meta.env.VITE_SUPABASE_URL || '';
-const envAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+// Default from environment variables or DEFAULT_SETTINGS fallback
+const envUrl = import.meta.env.VITE_SUPABASE_URL || DEFAULT_SETTINGS.supabase_url || '';
+const envAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || DEFAULT_SETTINGS.supabase_anon_key || '';
 
 let cachedClient: SupabaseClient | null = null;
 let currentConfig = {
@@ -11,8 +12,8 @@ let currentConfig = {
 };
 
 export const getSupabaseClient = (customUrl?: string, customKey?: string): SupabaseClient | null => {
-  const url = customUrl !== undefined ? customUrl : currentConfig.url;
-  const key = customKey !== undefined ? customKey : currentConfig.anonKey;
+  const url = (customUrl !== undefined ? customUrl : currentConfig.url) || envUrl;
+  const key = (customKey !== undefined ? customKey : currentConfig.anonKey) || envAnonKey;
 
   if (!url || !key) {
     return null;
@@ -28,6 +29,7 @@ export const getSupabaseClient = (customUrl?: string, customKey?: string): Supab
       auth: {
         persistSession: true,
         autoRefreshToken: true,
+        detectSessionInUrl: true,
       },
     });
     currentConfig = { url, anonKey: key };

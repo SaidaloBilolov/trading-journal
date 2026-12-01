@@ -130,16 +130,25 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
                 }`}
               >
-                <div className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-[10px] ${
+                <div className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-[10px] overflow-hidden ${
                   currentUser?.username === 'shaxzod'
                     ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
                     : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                 }`}>
-                  {currentUser?.avatar || 'SB'}
+                  {currentUser?.avatar_url ? (
+                    <img
+                      src={currentUser.avatar_url}
+                      alt={currentUser.name}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    currentUser?.avatar || 'SB'
+                  )}
                 </div>
                 <div>
                   <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-semibold leading-none">
-                    Treydir
+                    {currentUser?.email ? currentUser.email : 'Treydir'}
                   </span>
                   <span className="text-xs font-bold text-white block leading-tight mt-0.5">
                     {currentUser?.name || "Saida'lo (Said)"}

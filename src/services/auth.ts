@@ -1,4 +1,6 @@
+import { User as SupabaseUser } from '@supabase/supabase-js';
 import { AppUser } from '../types/journal';
+import { getSupabaseClient } from './supabase';
 
 const USERS_STORAGE_KEY = 'trading_journal_users_v1';
 const ACTIVE_USER_STORAGE_KEY = 'trading_journal_active_user_v1';
@@ -131,8 +133,97 @@ export const loginUser = (
   return { success: true, user: matchedUser };
 };
 
-export const logoutUser = (): void => {
+export const mapSupabaseUserToAppUser = (sbUser: SupabaseUser): AppUser => {
+  const email = (sbUser.email || '').toLowerCase();
+  const fullName =
+    (sbUser.user_metadata?.full_name as string) ||
+    (sbUser.user_metadata?.name as string) ||
+    email.split('@')[0] ||
+    'Google Trader';
+  const avatarUrl =
+    (sbUser.user_metadata?.avatar_url as string) ||
+    (sbUser.user_metadata?.picture as string) ||
+    undefined;
+
+  const initials = fullName
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase())
+    .slice(0, 2)
+    .join('');
+
+  const isPrimaryAdmin = email === 'saidalobilolov6@gmail.com';
+  const username = isPrimaryAdmin ? 'said' : email || sbUser.id;
+
+  return {
+    id: isPrimaryAdmin ? 'said' : sbUser.id,
+    username,
+    name: isPrimaryAdmin ? "Saida'lo (Said)" : fullName,
+    password: '',
+    role: isPrimaryAdmin ? 'admin' : 'trader',
+    avatar: initials || 'G',
+    avatar_url: avatarUrl,
+    email: sbUser.email || undefined,
+    auth_provider: 'google',
+    default_account_id: isPrimaryAdmin ? 'acc-tradify' : undefined,
+    created_at: sbUser.created_at,
+  };
+};
+
+export const signInWithGoogle = async (
+  supabaseUrl?: string,
+  supabaseAnonKey?: string
+): Promise<{ success: boolean; message?: string }> => {
+  const client = getSupabaseClient(supabaseUrl, supabaseAnonKey);
+  if (!client) {
+    return {
+      success: false,
+      message: 'Supabase ulanmagan. Avval Supabase sozlamalarini tekshiring.',
+    };
+  }
+
+  try {
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
+    const { error } = await client.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account',
+        },
+      },
+    });
+
+    if (error) {
+      return {
+        success: false,
+        message: error.message.includes('provider is not enabled')
+          ? 'Supabase Dashboard’da Google Provider hali yoqilmagan (Authentication → Providers → Google).'
+          : `Google bilan kirishda xatolik: ${error.message}`,
+      };
+    }
+
+    return { success: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Noma’lum xatolik';
+    return { success: false, message: `Google bilan kirishda xatolik: ${msg}` };
+  }
+};
+
+export const logoutUser = async (
+  supabaseUrl?: string,
+  supabaseAnonKey?: string
+): Promise<void> => {
   setActiveUserSession(null);
+  const client = getSupabaseClient(supabaseUrl, supabaseAnonKey);
+  if (client) {
+    try {
+      await client.auth.signOut();
+    } catch {
+      // safe fallback
+    }
+  }
 };
 
 export const registerNewUser = (

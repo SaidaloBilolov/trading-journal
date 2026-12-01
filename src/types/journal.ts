@@ -121,6 +121,9 @@ export interface AppUser {
   password: string;
   role: 'admin' | 'trader';
   avatar?: string;
+  avatar_url?: string;
+  email?: string;
+  auth_provider?: 'local' | 'google';
   default_account_id?: string;
   created_at?: string;
 }

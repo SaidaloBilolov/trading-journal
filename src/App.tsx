@@ -32,7 +32,8 @@ import { exportTradesToCSV } from './utils/excelExport';
 import { exportTradesToPDF } from './utils/pdfExport';
 import { Download, FileText, Check } from 'lucide-react';
 import { AppUser } from './types/journal';
-import { getActiveUser, logoutUser, DEFAULT_USERS } from './services/auth';
+import { getActiveUser, logoutUser, setActiveUserSession, mapSupabaseUserToAppUser } from './services/auth';
+import { getSupabaseClient } from './services/supabase';
 import { getUserFilteredAccounts } from './services/storage';
 import { LoginModal } from './components/LoginModal';
 import { LoginPage } from './components/LoginPage';
@@ -72,7 +73,7 @@ export function App() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Initial load
+  // Initial load & Supabase Google OAuth session sync
   useEffect(() => {
     const loadData = async () => {
       const res = await fetchAllTrades(settings);
@@ -80,6 +81,45 @@ export function App() {
       setIsSupabaseConnected(res.isSupabase);
     };
     loadData();
+
+    const client = getSupabaseClient(settings.supabase_url, settings.supabase_anon_key);
+    if (!client) return;
+
+    const applyGoogleUser = (sbUser: NonNullable<Awaited<ReturnType<typeof client.auth.getSession>>['data']['session']>['user']) => {
+      const mapped = mapSupabaseUserToAppUser(sbUser);
+      setActiveUserSession(mapped);
+      setCurrentUser(mapped);
+      const userAccs = getUserFilteredAccounts(accounts, mapped.username);
+      if (userAccs.length > 0) {
+        const savedAccountId = getActiveAccountId();
+        const matched = userAccs.find((a) => a.id === savedAccountId);
+        const targetId = matched ? matched.id : userAccs[0].id;
+        setActiveAccountIdState(targetId);
+        setActiveAccountId(targetId);
+      }
+      if (window.location.hash.includes('access_token') || window.location.search.includes('code=')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    };
+
+    client.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        applyGoogleUser(data.session.user);
+      }
+    });
+
+    const { data: authListener } = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session?.user) {
+        applyGoogleUser(session.user);
+      } else if (event === 'SIGNED_OUT') {
+        setActiveUserSession(null);
+        setCurrentUser((prev) => (prev?.auth_provider === 'google' ? null : prev));
+      }
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
   }, []);
 
   // Visible Prop Accounts for current user
@@ -281,8 +321,8 @@ export function App() {
     showToast(`Xush kelibsiz, ${user.name}!`);
   };
 
-  const handleLogout = () => {
-    logoutUser();
+  const handleLogout = async () => {
+    await logoutUser(settings.supabase_url, settings.supabase_anon_key);
     setCurrentUser(null);
     setIsLoginModalOpen(false);
     showToast('Tizimdan chiqildi');
@@ -290,7 +330,13 @@ export function App() {
 
   // Agar foydalanuvchi tizimga kirmagan bo'lsa, to'g'ridan-to'g'ri Login sahifasini ko'rsatamiz
   if (!currentUser) {
-    return <LoginPage onLoginSuccess={handleLoginSuccess} />;
+    return (
+      <LoginPage
+        onLoginSuccess={handleLoginSuccess}
+        supabaseUrl={settings.supabase_url}
+        supabaseAnonKey={settings.supabase_anon_key}
+      />
+    );
   }
 
   return (
@@ -511,6 +557,8 @@ export function App() {
         isOpen={isLoginModalOpen || !currentUser}
         onClose={() => setIsLoginModalOpen(false)}
         onSuccess={handleLoginSuccess}
+        supabaseUrl={settings.supabase_url}
+        supabaseAnonKey={settings.supabase_anon_key}
       />
 
       {/* Footer in Uzbek */}
