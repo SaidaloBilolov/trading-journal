@@ -3,6 +3,7 @@ import { DEFAULT_CHECKLIST_ITEMS, DEFAULT_SETTINGS, INITIAL_TRADES } from '../co
 import { getSupabaseClient } from './supabase';
 
 const TRADES_STORAGE_KEY = 'trading_journal_sdelkalar_v2_tradovate';
+const PENDING_SYNC_TRADES_KEY = 'trading_journal_pending_sync_v1';
 const SETTINGS_STORAGE_KEY = 'trading_journal_sozlamalar_v2_tradovate';
 const CHECKLIST_STORAGE_KEY = 'trading_journal_tekshiruv_v2_tradovate';
 const PROP_ACCOUNTS_STORAGE_KEY = 'trading_journal_prop_accounts_v1';
@@ -255,10 +256,93 @@ export const setLocalChecklistItems = (items: ChecklistItem[]): void => {
   }
 };
 
+const getPendingSyncIds = (): string[] => {
+  try {
+    const raw = localStorage.getItem(PENDING_SYNC_TRADES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const addPendingSyncId = (id: string): void => {
+  try {
+    const set = new Set(getPendingSyncIds());
+    set.add(id);
+    localStorage.setItem(PENDING_SYNC_TRADES_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const removePendingSyncIds = (ids: string[]): void => {
+  try {
+    const removeSet = new Set(ids);
+    const next = getPendingSyncIds().filter((id) => !removeSet.has(id));
+    localStorage.setItem(PENDING_SYNC_TRADES_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const mapTradeToSupabaseRow = (t: Trade) => ({
+  id: t.id,
+  account_id: t.account_id || 'acc-tradify',
+  account_name: t.account_name || 'Tradify 50K',
+  date: t.date,
+  time: t.time || '',
+  instrument: t.instrument,
+  direction: t.direction,
+  quantity: Number.isFinite(Number(t.quantity)) ? Number(t.quantity) : 1,
+  entry_price: Number.isFinite(Number(t.entry_price)) ? Number(t.entry_price) : 0,
+  stop_loss: Number.isFinite(Number(t.stop_loss)) ? Number(t.stop_loss) : 0,
+  exit_price: Number.isFinite(Number(t.exit_price)) ? Number(t.exit_price) : 0,
+  gross_pnl: Number.isFinite(Number(t.gross_pnl)) ? Number(t.gross_pnl) : 0,
+  commission: Number.isFinite(Number(t.commission)) ? Number(t.commission) : 0,
+  net_pnl: Number.isFinite(Number(t.net_pnl)) ? Number(t.net_pnl) : 0,
+  duration: t.duration || '0m',
+  checklist_score: Number.isFinite(Number(t.checklist_score)) ? Number(t.checklist_score) : 0,
+  checklist_total: Number.isFinite(Number(t.checklist_total)) ? Number(t.checklist_total) : 5,
+  discipline: t.discipline || 'PARTIAL',
+  session_sweep: Boolean(t.session_sweep),
+  asia_sweep: Boolean(t.asia_sweep),
+  london_sweep: Boolean(t.london_sweep),
+  ny_sweep: Boolean(t.ny_sweep),
+  htf_fvg_ob: Boolean(t.htf_fvg_ob),
+  ltf_confirmation: Boolean(t.ltf_confirmation),
+  clear_target: Boolean(t.clear_target),
+  risk_shield_ok: Boolean(t.risk_shield_ok),
+  mental_state: t.mental_state || 'NO',
+  risk_percent: Number.isFinite(Number(t.risk_percent)) ? Number(t.risk_percent) : 0.2,
+  sl_pips: Number.isFinite(Number(t.sl_pips)) ? Number(t.sl_pips) : 0,
+  rr_ratio: Number.isFinite(Number(t.rr_ratio)) ? Number(t.rr_ratio) : 0,
+  followed_rules: t.followed_rules !== undefined ? Boolean(t.followed_rules) : true,
+  pnl_percent: Number.isFinite(Number(t.pnl_percent)) ? Number(t.pnl_percent) : 0,
+  result_tag: t.result_tag || 'PROFIT',
+  before_photo: t.before_photo || '',
+  in_trade_photo: t.in_trade_photo || '',
+  after_photo: t.after_photo || '',
+  entry_reason: t.entry_reason || '',
+  sl_reason: t.sl_reason || '',
+  trading_session: t.trading_session || '',
+  news: t.news || '',
+  mistake_category: t.mistake_category || '',
+  htf_trend: t.htf_trend || '',
+  smt_divergence: t.smt_divergence || '',
+  smt_nq: t.smt_nq || '',
+  smt_es: t.smt_es || '',
+  notes: t.notes || '',
+  chart_url: t.chart_url || '',
+  created_at: t.created_at || new Date().toISOString(),
+});
+
 // Async Unified Operations with Supabase Sync
 export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades: Trade[]; isSupabase: boolean }> => {
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
+  const localBeforeSync = getLocalTrades();
+  const pendingIds = new Set(getPendingSyncIds());
 
   if (client) {
     try {
@@ -271,58 +355,12 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
       if (!error && data) {
         if (data.length === 0) {
           // Cloud table is newly created and empty: auto-seed trades to Supabase
-          const initialTrades = getLocalTrades().length > 0 ? getLocalTrades() : INITIAL_TRADES;
-          const rows = initialTrades.map((t) => ({
-            id: t.id,
-            account_id: t.account_id || 'acc-tradify',
-            account_name: t.account_name || 'Tradify 50K',
-            date: t.date,
-            time: t.time || '',
-            instrument: t.instrument,
-            direction: t.direction,
-            quantity: t.quantity,
-            entry_price: t.entry_price,
-            stop_loss: t.stop_loss,
-            exit_price: t.exit_price,
-            gross_pnl: t.gross_pnl,
-            commission: t.commission,
-            net_pnl: t.net_pnl,
-            duration: t.duration,
-            checklist_score: t.checklist_score,
-            checklist_total: t.checklist_total,
-            discipline: t.discipline,
-            session_sweep: t.session_sweep,
-            asia_sweep: t.asia_sweep,
-            london_sweep: t.london_sweep,
-            ny_sweep: t.ny_sweep,
-            htf_fvg_ob: t.htf_fvg_ob,
-            ltf_confirmation: t.ltf_confirmation,
-            clear_target: t.clear_target,
-            risk_shield_ok: t.risk_shield_ok,
-            mental_state: t.mental_state,
-            risk_percent: t.risk_percent,
-            sl_pips: t.sl_pips,
-            rr_ratio: t.rr_ratio,
-            followed_rules: t.followed_rules,
-            pnl_percent: t.pnl_percent,
-            result_tag: t.result_tag,
-            before_photo: t.before_photo,
-            in_trade_photo: t.in_trade_photo,
-            after_photo: t.after_photo,
-            entry_reason: t.entry_reason,
-            sl_reason: t.sl_reason,
-            trading_session: t.trading_session,
-            news: t.news,
-            mistake_category: t.mistake_category,
-            htf_trend: t.htf_trend,
-            smt_divergence: t.smt_divergence,
-            smt_nq: t.smt_nq,
-            smt_es: t.smt_es,
-            notes: t.notes,
-            chart_url: t.chart_url,
-            created_at: t.created_at,
-          }));
-          await client.from('sdelkalar').insert(rows);
+          const initialTrades = localBeforeSync.length > 0 ? localBeforeSync : INITIAL_TRADES;
+          const rows = initialTrades.map(mapTradeToSupabaseRow);
+          const { error: seedErr } = await client.from('sdelkalar').upsert(rows, { onConflict: 'id' });
+          if (!seedErr) {
+            removePendingSyncIds(initialTrades.map((t) => t.id));
+          }
           setLocalTrades(initialTrades);
           return { trades: initialTrades, isSupabase: true };
         }
@@ -379,8 +417,26 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
           created_at: row.created_at || new Date().toISOString(),
         }));
 
-        setLocalTrades(mapped); // Cache locally
-        return { trades: mapped, isSupabase: true };
+        // Preserve any locally created/updated trades that haven't synced to Supabase yet
+        const pendingLocalTrades = localBeforeSync.filter((t) => pendingIds.has(t.id));
+        let finalTrades = mapped;
+
+        if (pendingLocalTrades.length > 0) {
+          const pendingMap = new Map(pendingLocalTrades.map((t) => [t.id, t]));
+          const withoutPending = mapped.filter((t) => !pendingMap.has(t.id));
+          finalTrades = [...pendingLocalTrades, ...withoutPending];
+
+          // Retry syncing pending local trades to Supabase
+          const { error: retryErr } = await client
+            .from('sdelkalar')
+            .upsert(pendingLocalTrades.map(mapTradeToSupabaseRow), { onConflict: 'id' });
+          if (!retryErr) {
+            removePendingSyncIds(pendingLocalTrades.map((t) => t.id));
+          }
+        }
+
+        setLocalTrades(finalTrades); // Cache locally without ever dropping pending trades
+        return { trades: finalTrades, isSupabase: true };
       }
     } catch (err) {
       console.warn('Supabase’dan sdelkalarni olishda xatolik, lokal xotiraga o‘tilmoqda:', err);
@@ -388,74 +444,27 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
   }
 
   // Fallback to local
-  return { trades: getLocalTrades(), isSupabase: false };
+  return { trades: localBeforeSync, isSupabase: false };
 };
 
 export const createTradeRecord = async (trade: Trade, settings?: UserSettings): Promise<{ success: boolean; isSupabase: boolean }> => {
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
 
-  // Update local storage first
+  // Update local storage and pending-sync queue first
+  addPendingSyncId(trade.id);
   const currentLocal = getLocalTrades();
   const updatedLocal = [trade, ...currentLocal.filter((t) => t.id !== trade.id)];
   setLocalTrades(updatedLocal);
 
   if (client) {
     try {
-      const { error } = await client.from('sdelkalar').insert([
-        {
-          id: trade.id,
-          account_id: trade.account_id || 'acc-tradify',
-          account_name: trade.account_name || 'Tradify 50K',
-          date: trade.date,
-          time: trade.time || '',
-          instrument: trade.instrument,
-          direction: trade.direction,
-          quantity: trade.quantity,
-          entry_price: trade.entry_price,
-          stop_loss: trade.stop_loss,
-          exit_price: trade.exit_price,
-          gross_pnl: trade.gross_pnl,
-          commission: trade.commission,
-          net_pnl: trade.net_pnl,
-          duration: trade.duration,
-          checklist_score: trade.checklist_score,
-          checklist_total: trade.checklist_total,
-          discipline: trade.discipline,
-          session_sweep: trade.session_sweep,
-          asia_sweep: trade.asia_sweep,
-          london_sweep: trade.london_sweep,
-          ny_sweep: trade.ny_sweep,
-          htf_fvg_ob: trade.htf_fvg_ob,
-          ltf_confirmation: trade.ltf_confirmation,
-          clear_target: trade.clear_target,
-          risk_shield_ok: trade.risk_shield_ok,
-          mental_state: trade.mental_state,
-          risk_percent: trade.risk_percent,
-          sl_pips: trade.sl_pips,
-          rr_ratio: trade.rr_ratio,
-          followed_rules: trade.followed_rules,
-          pnl_percent: trade.pnl_percent,
-          result_tag: trade.result_tag,
-          before_photo: trade.before_photo,
-          in_trade_photo: trade.in_trade_photo,
-          after_photo: trade.after_photo,
-          entry_reason: trade.entry_reason,
-          sl_reason: trade.sl_reason,
-          trading_session: trade.trading_session,
-          news: trade.news,
-          mistake_category: trade.mistake_category,
-          htf_trend: trade.htf_trend,
-          smt_divergence: trade.smt_divergence,
-          smt_nq: trade.smt_nq,
-          smt_es: trade.smt_es,
-          notes: trade.notes,
-          chart_url: trade.chart_url,
-          created_at: trade.created_at,
-        },
-      ]);
+      const { error } = await client
+        .from('sdelkalar')
+        .upsert([mapTradeToSupabaseRow(trade)], { onConflict: 'id' });
 
       if (!error) {
+        removePendingSyncIds([trade.id]);
         return { success: true, isSupabase: true };
       }
       console.warn('Supabase insert xatosi:', error.message);
@@ -471,6 +480,7 @@ export const updateTradeRecord = async (trade: Trade, settings?: UserSettings): 
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
 
+  addPendingSyncId(trade.id);
   const currentLocal = getLocalTrades();
   const updatedLocal = currentLocal.map((t) => (t.id === trade.id ? trade : t));
   setLocalTrades(updatedLocal);
@@ -479,59 +489,13 @@ export const updateTradeRecord = async (trade: Trade, settings?: UserSettings): 
     try {
       const { error } = await client
         .from('sdelkalar')
-        .update({
-          account_id: trade.account_id || 'acc-tradify',
-          account_name: trade.account_name || 'Tradify 50K',
-          date: trade.date,
-          time: trade.time || '',
-          instrument: trade.instrument,
-          direction: trade.direction,
-          quantity: trade.quantity,
-          entry_price: trade.entry_price,
-          stop_loss: trade.stop_loss,
-          exit_price: trade.exit_price,
-          gross_pnl: trade.gross_pnl,
-          commission: trade.commission,
-          net_pnl: trade.net_pnl,
-          duration: trade.duration,
-          checklist_score: trade.checklist_score,
-          checklist_total: trade.checklist_total,
-          discipline: trade.discipline,
-          session_sweep: trade.session_sweep,
-          asia_sweep: trade.asia_sweep,
-          london_sweep: trade.london_sweep,
-          ny_sweep: trade.ny_sweep,
-          htf_fvg_ob: trade.htf_fvg_ob,
-          ltf_confirmation: trade.ltf_confirmation,
-          clear_target: trade.clear_target,
-          risk_shield_ok: trade.risk_shield_ok,
-          mental_state: trade.mental_state,
-          risk_percent: trade.risk_percent,
-          sl_pips: trade.sl_pips,
-          rr_ratio: trade.rr_ratio,
-          followed_rules: trade.followed_rules,
-          pnl_percent: trade.pnl_percent,
-          result_tag: trade.result_tag,
-          before_photo: trade.before_photo,
-          in_trade_photo: trade.in_trade_photo,
-          after_photo: trade.after_photo,
-          entry_reason: trade.entry_reason,
-          sl_reason: trade.sl_reason,
-          trading_session: trade.trading_session,
-          news: trade.news,
-          mistake_category: trade.mistake_category,
-          htf_trend: trade.htf_trend,
-          smt_divergence: trade.smt_divergence,
-          smt_nq: trade.smt_nq,
-          smt_es: trade.smt_es,
-          notes: trade.notes,
-          chart_url: trade.chart_url,
-        })
-        .eq('id', trade.id);
+        .upsert([mapTradeToSupabaseRow(trade)], { onConflict: 'id' });
 
       if (!error) {
+        removePendingSyncIds([trade.id]);
         return { success: true, isSupabase: true };
       }
+      console.warn('Supabase update xatosi:', error.message);
     } catch (err) {
       console.warn('Supabase update xatosi:', err);
     }
@@ -544,6 +508,7 @@ export const deleteTradeRecord = async (id: string, settings?: UserSettings): Pr
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
 
+  removePendingSyncIds([id]);
   const currentLocal = getLocalTrades();
   const updatedLocal = currentLocal.filter((t) => t.id !== id);
   setLocalTrades(updatedLocal);
@@ -564,6 +529,7 @@ export const deleteTradeRecord = async (id: string, settings?: UserSettings): Pr
 
 export const deleteTradesByIds = async (ids: string[], settings?: UserSettings): Promise<void> => {
   if (ids.length === 0) return;
+  removePendingSyncIds(ids);
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
   if (client) {

@@ -75,6 +75,11 @@ export const SESSION_OPTIONS = [
   { value: 'CUSTOM', label: '✏️ Boshqa sessiya (qo‘lda yozish)' },
 ];
 
+const getLocalDateStr = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   isOpen,
   onClose,
@@ -90,7 +95,9 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const [activeTab, setActiveTab] = useState<'main' | 'checklist' | 'notion' | 'photos'>('main');
 
   // Account
-  const [accountId, setAccountId] = useState(activeAccountId || 'acc-tradify');
+  const resolvedDefaultAccountId =
+    accounts.find((a) => a.id === activeAccountId)?.id || accounts[0]?.id || 'acc-tradify';
+  const [accountId, setAccountId] = useState(resolvedDefaultAccountId);
 
   // Selected Account & Backtest detection
   const selectedAccount = accounts.find((a) => a.id === accountId);
@@ -106,7 +113,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const [instrument, setInstrument] = useState('MNQ');
   const [isCustomInstrument, setIsCustomInstrument] = useState(false);
   const [isCustomSession, setIsCustomSession] = useState(false);
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(getLocalDateStr);
   const [time, setTime] = useState(
     new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false })
   );
@@ -243,11 +250,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setAfterPhoto(editTrade.after_photo || '');
       setNotes(editTrade.notes || '');
     } else {
-      setAccountId(activeAccountId || 'acc-tradify');
+      setAccountId(accounts.find((a) => a.id === activeAccountId)?.id || accounts[0]?.id || 'acc-tradify');
       setOrderName('Order');
       setInstrument('MNQ');
       setIsCustomInstrument(false);
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(getLocalDateStr());
       setTime(new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false }));
       setDirection('Long');
       setQuantity(1);

@@ -393,7 +393,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                         onClick={(e) => {
                           e.stopPropagation();
                           const typeLabel = isReal ? 'real hisobni' : isBacktest ? 'backtest hisobini' : 'prop hisobni';
-                          if (window.confirm(`"${acc.name}" ${typeLabel} va unga tegishli barcha sdelkalarni o‘chirmoqchimisiz?`)) {
+                          if (window.confirm(`"${acc.name}" ${typeLabel} va unga tegishli ${accTrades.length} ta sdelkani o‘chirmoqchimisiz?`)) {
                             onDeleteAccount(acc.id);
                           }
                         }}

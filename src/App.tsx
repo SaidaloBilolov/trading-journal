@@ -244,17 +244,25 @@ export function App() {
   };
 
   const handleSaveTrade = async (trade: Trade) => {
-    if (trade.account_id && trade.account_id !== activeAccountId) {
+    if (trade.account_id && trade.account_id !== activeAccount.id) {
       handleSelectAccount(trade.account_id);
     }
     if (editingTrade) {
-      await updateTradeRecord(trade, settings);
       setTrades((prev) => prev.map((t) => (t.id === trade.id ? trade : t)));
-      showToast('Sdelka muvaffaqiyatli tahrirlandi!');
+      const res = await updateTradeRecord(trade, settings);
+      showToast(
+        res.isSupabase
+          ? 'Sdelka muvaffaqiyatli tahrirlandi va bulutga saqlandi!'
+          : 'Sdelka lokal saqlandi (bulutga qayta sinxronlanadi)'
+      );
     } else {
-      await createTradeRecord(trade, settings);
       setTrades((prev) => [trade, ...prev]);
-      showToast('Yangi sdelka jurnallandi!');
+      const res = await createTradeRecord(trade, settings);
+      showToast(
+        res.isSupabase
+          ? 'Yangi sdelka jurnallandi va Supabase’ga saqlandi!'
+          : 'Yangi sdelka lokal saqlandi (bulutga qayta sinxronlanadi)'
+      );
     }
   };
 
@@ -536,7 +544,7 @@ export function App() {
         onSave={handleSaveTrade}
         editTrade={editingTrade}
         accounts={visibleAccounts}
-        activeAccountId={activeAccountId}
+        activeAccountId={activeAccount.id}
         prefillChecklistScore={prefillChecklistScore}
         prefillChecklistTotal={prefillChecklistTotal}
         prefillSessionSweep={prefillSessionSweep}
@@ -547,7 +555,7 @@ export function App() {
         isOpen={isPropModalOpen}
         onClose={() => setIsPropModalOpen(false)}
         accounts={visibleAccounts}
-        activeAccountId={activeAccountId}
+        activeAccountId={activeAccount.id}
         currentUser={currentUser}
         onSelectAccount={handleSelectAccount}
         onAddAccount={handleAddAccount}
