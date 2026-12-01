@@ -3,6 +3,61 @@ import autoTable from 'jspdf-autotable';
 import { Trade, UserSettings, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from './disciplineGamification';
 
+interface ChartLinkItem {
+  label: string;
+  url: string;
+}
+
+const normalizeUrl = (raw: string): string => {
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+};
+
+const extractFieldUrls = (raw?: string): string[] => {
+  if (!raw || !raw.trim()) return [];
+  const matches = raw.match(/(?:https?:\/\/|www\.)[^\s,;]+/gi);
+  if (matches && matches.length > 0) {
+    return matches.map(normalizeUrl);
+  }
+  const trimmed = raw.trim();
+  return trimmed.includes('.') ? [normalizeUrl(trimmed)] : [];
+};
+
+const getTradeChartLinks = (t: Trade): ChartLinkItem[] => {
+  const sources: { tag: string; raw?: string }[] = [
+    { tag: 'Before', raw: t.before_photo },
+    { tag: 'In Trade', raw: t.in_trade_photo },
+    { tag: 'After', raw: t.after_photo },
+    { tag: 'Asosiy', raw: t.chart_url },
+    { tag: 'SMT NQ', raw: t.smt_nq },
+    { tag: 'SMT ES', raw: t.smt_es },
+  ];
+
+  const seen = new Set<string>();
+  const collected: { tag: string; url: string }[] = [];
+
+  for (const src of sources) {
+    const urls = extractFieldUrls(src.raw);
+    for (const url of urls) {
+      if (!seen.has(url)) {
+        seen.add(url);
+        collected.push({ tag: src.tag, url });
+      }
+    }
+  }
+
+  if (collected.length === 0) return [];
+  if (collected.length === 1) {
+    return [{ label: 'Grafik (Link)', url: collected[0].url }];
+  }
+
+  return collected.map((item) => ({
+    label: `${item.tag}: Grafik (Link)`,
+    url: item.url,
+  }));
+};
+
 export const exportTradesToPDF = (
   trades: Trade[], 
   settings: UserSettings, 
@@ -427,7 +482,7 @@ export const exportTradesToPDF = (
     const resultText = isWin ? 'Yutuq' : isLoss ? 'Zarar' : 'B/E';
     const rulesText = (t.followed_rules !== undefined ? t.followed_rules : t.session_sweep) ? 'DA' : 'NET';
     const reward = evaluateTradeReward(t);
-    const hasChart = Boolean(t.chart_url || t.before_photo);
+    const links = getTradeChartLinks(t);
 
     return [
       idx + 1,
@@ -445,7 +500,7 @@ export const exportTradesToPDF = (
       resultText,
       t.rr_ratio !== undefined ? `${t.rr_ratio}` : '-',
       t.duration || '-',
-      hasChart ? 'Grafik (Link)' : '-',
+      links.length > 0 ? links.map((l) => l.label).join('\n') : '-',
     ];
   });
 
@@ -471,6 +526,7 @@ export const exportTradesToPDF = (
     ]],
     body: tableData,
     theme: 'grid',
+    rowPageBreak: 'avoid',
     headStyles: {
       fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
@@ -501,7 +557,7 @@ export const exportTradesToPDF = (
       12: { halign: 'center', cellWidth: 34 },
       13: { halign: 'center', cellWidth: 28 },
       14: { halign: 'center', cellWidth: 42 },
-      15: { halign: 'center', fontStyle: 'bold', cellWidth: 65 },
+      15: { halign: 'center', fontStyle: 'bold', cellWidth: 105 },
     },
     didParseCell: (data) => {
       // Color Sof P&L column
@@ -522,21 +578,47 @@ export const exportTradesToPDF = (
           data.cell.styles.textColor = [244, 63, 94];
         }
       }
-      // Style Grafik Link column (index 15) as clickable blue link
+      // Reserve vertical space for all stacked chart links in Grafik Link column (index 15)
       if (data.section === 'body' && data.column.index === 15) {
-        const raw = String(data.cell.raw);
-        if (raw !== '-') {
+        const tr = trades[data.row.index];
+        const links = tr ? getTradeChartLinks(tr) : [];
+        if (links.length > 0) {
           data.cell.styles.textColor = [37, 99, 235]; // Royal blue link
+          data.cell.styles.minCellHeight = links.length * 9.5 + 6;
+        }
+      }
+    },
+    willDrawCell: (data) => {
+      // Clear default autoTable text on Grafik Link cells with URLs so we draw each clickable line precisely
+      if (data.section === 'body' && data.column.index === 15) {
+        const tr = trades[data.row.index];
+        const links = tr ? getTradeChartLinks(tr) : [];
+        if (links.length > 0) {
+          data.cell.text = [];
         }
       }
     },
     didDrawCell: (data) => {
-      // Make Grafik Link cell interactive with direct browser clickable URL
+      // Draw each chart link in sequence with its own clickable link region
       if (data.section === 'body' && data.column.index === 15) {
         const tr = trades[data.row.index];
-        const link = tr?.chart_url || tr?.before_photo;
-        if (link && link.startsWith('http')) {
-          doc.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: link });
+        const links = tr ? getTradeChartLinks(tr) : [];
+        if (links.length > 0) {
+          const fontSize = 6.8;
+          const lineStep = 9.5;
+          const startY = data.cell.y + Math.max(3, (data.cell.height - links.length * lineStep) / 2);
+          const centerX = data.cell.x + data.cell.width / 2;
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(fontSize);
+          doc.setTextColor(37, 99, 235);
+
+          links.forEach((item, i) => {
+            const boxTopY = startY + i * lineStep;
+            const baselineY = boxTopY + fontSize * 0.85;
+            doc.text(item.label, centerX, baselineY, { align: 'center' });
+            doc.link(data.cell.x + 2, boxTopY, data.cell.width - 4, lineStep, { url: item.url });
+          });
         }
       }
     },
