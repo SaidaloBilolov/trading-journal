@@ -11,9 +11,17 @@ let currentConfig = {
   anonKey: envAnonKey,
 };
 
-export const getSupabaseClient = (customUrl?: string, customKey?: string): SupabaseClient | null => {
+export const getSupabaseCredentials = (
+  customUrl?: string,
+  customKey?: string
+): { url: string; key: string } => {
   const url = (customUrl !== undefined ? customUrl : currentConfig.url) || envUrl;
   const key = (customKey !== undefined ? customKey : currentConfig.anonKey) || envAnonKey;
+  return { url, key };
+};
+
+export const getSupabaseClient = (customUrl?: string, customKey?: string): SupabaseClient | null => {
+  const { url, key } = getSupabaseCredentials(customUrl, customKey);
 
   if (!url || !key) {
     return null;

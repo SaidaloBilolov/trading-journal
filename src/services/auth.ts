@@ -1,6 +1,6 @@
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { AppUser } from '../types/journal';
-import { getSupabaseClient } from './supabase';
+import { getSupabaseClient, getSupabaseCredentials } from './supabase';
 
 const USERS_STORAGE_KEY = 'trading_journal_users_v1';
 const ACTIVE_USER_STORAGE_KEY = 'trading_journal_active_user_v1';
@@ -183,6 +183,28 @@ export const signInWithGoogle = async (
   }
 
   try {
+    // Check if Google provider is enabled on Supabase before redirecting to avoid raw JSON 400 screen
+    const { url, key } = getSupabaseCredentials(supabaseUrl, supabaseAnonKey);
+    if (url && key) {
+      try {
+        const res = await fetch(`${url.replace(/\/+$/, '')}/auth/v1/settings`, {
+          headers: { apikey: key },
+        });
+        if (res.ok) {
+          const authSettings = (await res.json()) as { external?: { google?: boolean } };
+          if (authSettings?.external && authSettings.external.google === false) {
+            return {
+              success: false,
+              message:
+                'Supabase Dashboard’da Google Provider hali yoqilmagan: Authentication → Providers → Google ni Enable qilib Client ID va Client Secret ni saqlang.',
+            };
+          }
+        }
+      } catch {
+        // Proceed to standard OAuth flow if preflight check is blocked
+      }
+    }
+
     const redirectTo = `${window.location.origin}${window.location.pathname}`;
     const { error } = await client.auth.signInWithOAuth({
       provider: 'google',

@@ -32,11 +32,11 @@ import { exportTradesToCSV } from './utils/excelExport';
 import { exportTradesToPDF } from './utils/pdfExport';
 import { Download, FileText, Check } from 'lucide-react';
 import { AppUser } from './types/journal';
-import { getActiveUser, logoutUser, setActiveUserSession, mapSupabaseUserToAppUser } from './services/auth';
+import { getActiveUser, logoutUser, setActiveUserSession, mapSupabaseUserToAppUser, signInWithGoogle } from './services/auth';
 import { getSupabaseClient } from './services/supabase';
 import { getUserFilteredAccounts } from './services/storage';
 import { LoginModal } from './components/LoginModal';
-import { LoginPage } from './components/LoginPage';
+import { LandingPage } from './components/LandingPage';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
@@ -328,14 +328,22 @@ export function App() {
     showToast('Tizimdan chiqildi');
   };
 
-  // Agar foydalanuvchi tizimga kirmagan bo'lsa, to'g'ridan-to'g'ri Login sahifasini ko'rsatamiz
+  // Agar foydalanuvchi tizimga kirmagan bo'lsa, boshlang'ich Landing sahifasini ko'rsatamiz
   if (!currentUser) {
     return (
-      <LoginPage
-        onLoginSuccess={handleLoginSuccess}
-        supabaseUrl={settings.supabase_url}
-        supabaseAnonKey={settings.supabase_anon_key}
-      />
+      <>
+        <LandingPage
+          onOpenLogin={() => setIsLoginModalOpen(true)}
+          onGoogleLogin={() => signInWithGoogle(settings.supabase_url, settings.supabase_anon_key)}
+        />
+        <LoginModal
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
+          onSuccess={handleLoginSuccess}
+          supabaseUrl={settings.supabase_url}
+          supabaseAnonKey={settings.supabase_anon_key}
+        />
+      </>
     );
   }
 
