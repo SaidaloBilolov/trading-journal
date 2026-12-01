@@ -16,6 +16,7 @@ import {
   createTradeRecord, 
   updateTradeRecord, 
   deleteTradeRecord, 
+  deleteTradesByIds,
   getLocalSettings, 
   setLocalSettings, 
   getLocalChecklistItems, 
@@ -152,20 +153,26 @@ export function App() {
     showToast(`"${acc.name}" prop hisobi muvaffaqiyatli qo‘shildi!`);
   };
 
-  const handleDeleteAccount = (id: string) => {
-    // Also remove trades belonging to this backtest
-    setTrades((prev) => {
-      const filtered = prev.filter((t) => (t.account_id || 'acc-tradify') !== id);
-      setLocalTrades(filtered);
-      return filtered;
-    });
+  const handleDeleteAccount = async (id: string) => {
+    const deletedAcc = accounts.find((a) => a.id === id);
+    const tradesToDelete = trades.filter((t) => (t.account_id || 'acc-tradify') === id);
+    const remainingTrades = trades.filter((t) => (t.account_id || 'acc-tradify') !== id);
+    setTrades(remainingTrades);
+    setLocalTrades(remainingTrades);
+
     const updated = accounts.filter((a) => a.id !== id);
     setAccounts(updated);
     setLocalPropAccounts(updated);
+
     if (activeAccountId === id) {
-      handleSelectAccount(updated[0]?.id || 'acc-tradify');
+      const remainingVisible = getUserFilteredAccounts(updated, currentUser?.username || 'said');
+      if (remainingVisible[0]?.id) {
+        handleSelectAccount(remainingVisible[0].id);
+      }
     }
-    showToast('Backtest hisobi muvaffaqiyatli o‘chirildi');
+
+    await deleteTradesByIds(tradesToDelete.map((t) => t.id), settings);
+    showToast(`"${deletedAcc?.name || 'Hisob'}" muvaffaqiyatli o‘chirildi`);
   };
 
   // Handlers for Trades

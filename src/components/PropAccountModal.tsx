@@ -386,13 +386,13 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                       )}
                     </div>
 
-                    {/* Delete action: Real accounts and Backtest accounts can be deleted if created by mistake */}
-                    {isBacktest || isReal || (acc.id !== 'acc-tradify' && acc.id !== 'acc-shaxzod-prop') ? (
+                    {/* Delete action: Allow deleting any account as long as at least 1 account remains */}
+                    {accounts.length > 1 ? (
                       <button
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          const typeLabel = isReal ? 'real hisobni' : 'backtest jurnalini';
+                          const typeLabel = isReal ? 'real hisobni' : isBacktest ? 'backtest hisobini' : 'prop hisobni';
                           if (window.confirm(`"${acc.name}" ${typeLabel} va unga tegishli barcha sdelkalarni o‘chirmoqchimisiz?`)) {
                             onDeleteAccount(acc.id);
                           }
@@ -401,12 +401,14 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                         title="Hisobni o‘chirish"
                       >
                         <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-                        <span>{isReal ? 'Real hisobni o‘chirish' : 'Backtestni o‘chirish'}</span>
+                        <span>
+                          {isReal ? 'Real hisobni o‘chirish' : isBacktest ? 'Backtestni o‘chirish' : 'Prop hisobni o‘chirish'}
+                        </span>
                       </button>
                     ) : (
                       <div className="mt-3 w-full py-1.5 rounded-lg bg-slate-900/70 text-slate-400 text-[11px] font-mono flex items-center justify-center gap-1.5 border border-slate-800/80">
                         <ShieldAlert className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>Asosiy Prop Hisob (Himoyalangan)</span>
+                        <span>Yagona Faol Hisob (Kamida 1 ta qolishi shart)</span>
                       </div>
                     )}
                   </div>

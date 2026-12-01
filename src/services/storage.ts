@@ -484,6 +484,19 @@ export const deleteTradeRecord = async (id: string, settings?: UserSettings): Pr
   return { success: true, isSupabase: false };
 };
 
+export const deleteTradesByIds = async (ids: string[], settings?: UserSettings): Promise<void> => {
+  if (ids.length === 0) return;
+  const currentSettings = settings || getLocalSettings();
+  const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
+  if (client) {
+    try {
+      await client.from('sdelkalar').delete().in('id', ids);
+    } catch (err) {
+      console.warn('Supabase bulk delete xatosi:', err);
+    }
+  }
+};
+
 export const resetAllToDemo = (): void => {
   localStorage.setItem(TRADES_STORAGE_KEY, JSON.stringify(INITIAL_TRADES));
   localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
