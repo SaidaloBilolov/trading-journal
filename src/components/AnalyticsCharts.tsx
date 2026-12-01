@@ -644,9 +644,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                   })}
                 </div>
                 <div className="flex items-center justify-between text-[10px] text-slate-500 font-mono mt-2 px-3">
-                  <span>← 2026-10-08</span>
+                  <span>← {dailyPnL[0]?.date || '-'}</span>
                   <span>Barcha kunlar to‘liq aks etgan (gorizontal surish mumkin)</span>
-                  <span>2026-11-20 →</span>
+                  <span>{dailyPnL[dailyPnL.length - 1]?.date || '-'} →</span>
                 </div>
               </div>
             )}

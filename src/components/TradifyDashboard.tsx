@@ -44,9 +44,28 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   onExportExcel,
   onNavigateToGamification,
 }) => {
-  // Calendar month state: Default to November 2026 (matching Tradovate data)
-  const [currentYear, setCurrentYear] = useState<number>(2026);
-  const [currentMonth, setCurrentMonth] = useState<number>(10); // 10 is November (0-indexed)
+  // Calendar month state: Always default to the current real-world month & year
+  const [currentYear, setCurrentYear] = useState<number>(() => new Date().getFullYear());
+  const [currentMonth, setCurrentMonth] = useState<number>(() => new Date().getMonth());
+
+  const todayDateStr = useMemo(() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }, []);
+
+  const isViewingCurrentMonth = (() => {
+    const d = new Date();
+    return currentYear === d.getFullYear() && currentMonth === d.getMonth();
+  })();
+
+  const handleGoToToday = () => {
+    const d = new Date();
+    setCurrentYear(d.getFullYear());
+    setCurrentMonth(d.getMonth());
+  };
 
   const monthNames = [
     'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 
@@ -697,6 +716,15 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
             {/* Month Switcher Controls */}
             <div className="flex items-center gap-2">
+              {!isViewingCurrentMonth && (
+                <button
+                  onClick={handleGoToToday}
+                  className="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold transition-colors cursor-pointer"
+                  title="Hozirgi oyga qaytish"
+                >
+                  Bugun
+                </button>
+              )}
               <button
                 onClick={handlePrevMonth}
                 className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors"
@@ -752,6 +780,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
                     const hasTrades = day.count > 0;
                     const isGreen = day.pnl >= 0;
+                    const isToday = day.dateStr === todayDateStr;
 
                     return (
                       <div
@@ -767,19 +796,25 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                             ? isGreen
                               ? 'bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/40 shadow-lg shadow-emerald-950/30 cursor-pointer hover:scale-102'
                               : 'bg-rose-950/50 hover:bg-rose-900/60 border-rose-500/40 shadow-lg shadow-rose-950/30 cursor-pointer hover:scale-102'
+                            : isToday
+                            ? 'bg-cyan-950/30 border-cyan-400/70 text-cyan-200'
                             : 'bg-slate-950/70 border-slate-900/80 text-slate-600'
-                        }`}
+                        } ${isToday ? 'ring-2 ring-cyan-400/70 shadow-lg shadow-cyan-950/40' : ''}`}
                       >
                         {/* Day number */}
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-mono font-bold text-slate-400">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className={`text-[10px] font-mono font-bold ${isToday ? 'text-cyan-300' : 'text-slate-400'}`}>
                             {String(day.dayNumber).padStart(2, '0')}
                           </span>
-                          {hasTrades && (
+                          {isToday ? (
+                            <span className="text-[8px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-mono font-bold uppercase">
+                              Bugun
+                            </span>
+                          ) : hasTrades ? (
                             <span className="text-[9px] font-mono text-slate-400 hidden sm:inline">
                               {day.count} sd
                             </span>
-                          )}
+                          ) : null}
                         </div>
 
                         {/* Day P&L content */}
