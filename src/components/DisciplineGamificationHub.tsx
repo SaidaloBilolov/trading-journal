@@ -158,10 +158,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             <button
               onClick={onExportExcel}
               className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 text-slate-200 font-semibold text-xs transition shadow-sm"
-              title="Sdelkalar va intizom ballarini Excel jadvaliga ko‘chirish"
+              title="Sdelkalar va intizom ballarini CSV (.csv) jadvaliga ko‘chirish"
             >
               <Download className="w-4 h-4 text-emerald-400" />
-              <span>Excel Jadval</span>
+              <span>CSV Jadval (.csv)</span>
             </button>
           </div>
         </div>

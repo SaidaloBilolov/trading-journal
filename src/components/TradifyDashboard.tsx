@@ -344,7 +344,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>📊 Export Excel</span>
+                <span>📊 Export CSV (.csv)</span>
               </button>
             )}
           </div>

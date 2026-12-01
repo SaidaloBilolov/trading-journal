@@ -27,7 +27,7 @@ import {
   setLocalTrades,
   resetAllToDemo
 } from './services/storage';
-import { exportTradesToExcel } from './utils/excelExport';
+import { exportTradesToCSV } from './utils/excelExport';
 import { exportTradesToPDF } from './utils/pdfExport';
 import { Download, FileText, Check } from 'lucide-react';
 import { AppUser } from './types/journal';
@@ -237,8 +237,8 @@ export function App() {
 
   const handleExportExcel = () => {
     try {
-      exportTradesToExcel(activeTrades, settings);
-      showToast(`"${activeAccount.name}" bo‘yicha Excel (.xlsx) fayli yuklab olindi!`);
+      exportTradesToCSV(activeTrades, settings, activeAccount);
+      showToast(`"${activeAccount.name}" bo‘yicha CSV (.csv) fayli yuklab olindi!`);
     } catch (e) {
       console.error(e);
       showToast('Eksportda xatolik yuz berdi');
@@ -512,7 +512,7 @@ export function App() {
           <p>© 2026 Trading Journal By Said. {activeAccount.name} bo‘yicha {activeTrades.length} ta sdelka va risk nazorati.</p>
           <div className="flex items-center gap-4">
             <button onClick={handleExportExcel} className="hover:text-emerald-400 flex items-center gap-1">
-              <Download className="w-3.5 h-3.5" /> Excel (.xlsx)
+              <Download className="w-3.5 h-3.5" /> CSV (.csv)
             </button>
             <button onClick={handleExportPDF} className="hover:text-rose-400 flex items-center gap-1">
               <FileText className="w-3.5 h-3.5" /> PDF (.pdf)
