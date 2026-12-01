@@ -23,20 +23,6 @@ export const DEFAULT_PROP_ACCOUNTS: PropAccount[] = [
     is_active: true,
     description: 'Tradovate MNQ / MGC mikro sdelkalar hisobi (Trailing DD ko‘tariladi)',
   },
-  {
-    id: 'acc-backtest',
-    name: 'Backtest (FxReplay / Sim)',
-    firm: 'Backtest',
-    market_type: 'backtest',
-    drawdown_type: 'trailing',
-    initial_balance: 50000,
-    trailing_drawdown_amount: 2000,
-    daily_loss_limit: 1000,
-    max_contracts: 5,
-    created_at: '2026-10-01T00:00:00Z',
-    is_active: false,
-    description: 'owner:said | Tarixiy testlar, FxReplay va strategiya backtest Notion jurnali',
-  },
 ];
 
 export const SHAXZOD_DEFAULT_ACCOUNTS: PropAccount[] = [
@@ -53,20 +39,6 @@ export const SHAXZOD_DEFAULT_ACCOUNTS: PropAccount[] = [
     created_at: '2026-11-20T00:00:00Z',
     is_active: true,
     description: 'owner:shaxzod | Shaxzodning prop hisobi',
-  },
-  {
-    id: 'acc-shaxzod-backtest',
-    name: 'Shaxzod Backtest',
-    firm: 'Backtest',
-    market_type: 'backtest',
-    drawdown_type: 'trailing',
-    initial_balance: 50000,
-    trailing_drawdown_amount: 2000,
-    daily_loss_limit: 1000,
-    max_contracts: 5,
-    created_at: '2026-11-20T00:00:00Z',
-    is_active: false,
-    description: 'owner:shaxzod | Shaxzodning tarixiy testlar Notion jurnali',
   },
 ];
 
