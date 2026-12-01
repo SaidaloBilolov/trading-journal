@@ -98,14 +98,6 @@ export const getLocalPropAccounts = (): PropAccount[] => {
     if (!Array.isArray(parsed) || parsed.length === 0) {
       return DEFAULT_PROP_ACCOUNTS;
     }
-    // Ensure default Backtest account exists in the list
-    if (!parsed.some((a) => a.id === 'acc-backtest' || a.firm === 'Backtest')) {
-      const backtestAcc = DEFAULT_PROP_ACCOUNTS.find((a) => a.id === 'acc-backtest');
-      if (backtestAcc) {
-        parsed.push(backtestAcc);
-        localStorage.setItem(PROP_ACCOUNTS_STORAGE_KEY, JSON.stringify(parsed));
-      }
-    }
     return parsed;
   } catch (e) {
     console.error('Lokal prop hisoblarni o‘qishda xatolik:', e);
