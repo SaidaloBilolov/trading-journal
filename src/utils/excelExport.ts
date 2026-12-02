@@ -37,13 +37,30 @@ const escapeCsvCell = (value: string | number | boolean | null | undefined): str
   return str;
 };
 
+const ENGLISH_MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+export const buildExportFileName = (accountName: string | undefined, ext: 'csv' | 'pdf'): string => {
+  const cleanName = (accountName || 'Journal')
+    .trim()
+    .replace(/\s+/g, '_')
+    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '') || 'Journal';
+  const now = new Date();
+  const year = now.getFullYear();
+  const monthName = ENGLISH_MONTHS[now.getMonth()];
+  return `${cleanName}_${year}_${monthName}.${ext}`;
+};
+
 export const exportTradesToCSV = (
   trades: Trade[],
   settings: UserSettings,
   activeAccount?: PropAccount
 ): void => {
   const initialBalance = activeAccount?.initial_balance || settings.initial_balance || 50000;
-  const accountLabel = (activeAccount?.name || 'Notion').replace(/[^a-zA-Z0-9_-]+/g, '_');
 
   const rows = trades.map((t, idx) => {
     const isWin = t.net_pnl > 0;
@@ -93,10 +110,10 @@ export const exportTradesToCSV = (
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const fileName = buildExportFileName(activeAccount?.name, 'csv');
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', `Savdo_Jurnali_${accountLabel}_${todayStr}.csv`);
+  link.setAttribute('download', fileName);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

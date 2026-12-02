@@ -2,6 +2,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Trade, UserSettings, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from './disciplineGamification';
+import { buildExportFileName } from './excelExport';
 
 interface ChartLinkItem {
   label: string;
@@ -626,6 +627,6 @@ export const exportTradesToPDF = (
   });
 
   // Save the PDF file
-  const fileName = `Savdo_Jurnali_${accountName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+  const fileName = buildExportFileName(activeAccount?.name, 'pdf');
   doc.save(fileName);
 };
