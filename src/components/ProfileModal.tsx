@@ -83,9 +83,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setName(currentUser.name || '');
       setAvatarUrl(currentUser.avatar_url || '');
       setAvatarBadge(currentUser.avatar || 'TR');
@@ -99,6 +100,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       );
       setUploadError(null);
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, currentUser]);
 
   if (!isOpen) return null;

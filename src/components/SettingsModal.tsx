@@ -109,13 +109,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [backupMessage, setBackupMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const backupFileInputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
   const [newChecklistTitle, setNewChecklistTitle] = useState('');
   const [newChecklistDesc, setNewChecklistDesc] = useState('');
   const [newChecklistMandatory, setNewChecklistMandatory] = useState(false);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       setFormSettings({
         ...settings,
         strategy_type: settings.strategy_type || 'ict',
@@ -125,6 +126,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setEditingItemId(null);
       setBackupMessage(null);
     }
+    wasOpenRef.current = isOpen;
   }, [isOpen, settings, checklistItems]);
 
   if (!isOpen) return null;

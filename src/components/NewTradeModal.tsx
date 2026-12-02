@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { 
   X, 
@@ -82,6 +82,77 @@ export const SESSION_OPTIONS = [
 const getLocalDateStr = (): string => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const NEW_TRADE_DRAFT_KEY = 'traderank_new_trade_draft_v1';
+
+interface NewTradeDraft {
+  activeTab?: 'main' | 'checklist' | 'notion' | 'photos';
+  accountId?: string;
+  orderName?: string;
+  instrument?: string;
+  isCustomInstrument?: boolean;
+  date?: string;
+  time?: string;
+  direction?: TradeDirection;
+  quantity?: number;
+  entryPrice?: string;
+  stopLoss?: string;
+  exitPrice?: string;
+  grossPnl?: string;
+  commission?: string;
+  netPnl?: string;
+  duration?: string;
+  riskPercent?: number;
+  slPips?: string;
+  rrRatio?: string;
+  followedRules?: boolean;
+  pnlPercent?: string;
+  resultTag?: ResultTag;
+  mentalState?: MentalState;
+  asiaSweep?: boolean;
+  londonSweep?: boolean;
+  nySweep?: boolean;
+  sessionSweep?: boolean;
+  htfFvgOb?: boolean;
+  ltfConfirmation?: boolean;
+  clearTarget?: boolean;
+  riskShieldOk?: boolean;
+  entryReason?: string;
+  slReason?: string;
+  tradingSession?: string;
+  isCustomSession?: boolean;
+  news?: string;
+  mistakeCategory?: string;
+  htfTrend?: string;
+  smtDivergence?: string;
+  smtNq?: string;
+  smtEs?: string;
+  chartUrl?: string;
+  beforePhoto?: string;
+  inTradePhoto?: string;
+  afterPhoto?: string;
+  notes?: string;
+  customCheckMap?: Record<string, boolean>;
+}
+
+const loadNewTradeDraft = (): NewTradeDraft | null => {
+  try {
+    const raw = localStorage.getItem(NEW_TRADE_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as NewTradeDraft) : null;
+  } catch {
+    return null;
+  }
+};
+
+const clearNewTradeDraft = (): void => {
+  try {
+    localStorage.removeItem(NEW_TRADE_DRAFT_KEY);
+  } catch {
+    // ignore storage error
+  }
 };
 
 export const NewTradeModal: React.FC<NewTradeModalProps> = ({
@@ -206,9 +277,30 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
   const currentAccountBalance = currentAccountObj?.initial_balance || 50000;
 
-  // Sync state when editing or opening
+  const wasOpenRef = useRef(false);
+  const lastEditIdRef = useRef<string | null>(null);
+  const draftHydratedRef = useRef(false);
+
+  // Sync state ONLY when modal opens from closed state or switches edited trade — NEVER reset on background re-renders/tab focus
   useEffect(() => {
+    const editId = editTrade ? editTrade.id : null;
+    const openingJustNow = isOpen && !wasOpenRef.current;
+    const switchingTradeWhileOpen = isOpen && editId !== lastEditIdRef.current;
+    wasOpenRef.current = isOpen;
+
+    if (!isOpen) {
+      draftHydratedRef.current = false;
+      return;
+    }
+
+    if (!openingJustNow && !switchingTradeWhileOpen) {
+      return;
+    }
+
+    lastEditIdRef.current = editId;
+
     if (editTrade) {
+      draftHydratedRef.current = false;
       const targetAccId = editTrade.account_id || activeAccountId || 'acc-tradify';
       setAccountId(targetAccId);
       const targetAcc = accounts.find((a) => a.id === targetAccId);
@@ -281,56 +373,69 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
         setCustomCheckMap(initialMap);
       }
     } else {
-      setAccountId(accounts.find((a) => a.id === activeAccountId)?.id || accounts[0]?.id || 'acc-tradify');
-      setOrderName('Order');
-      setInstrument('MNQ');
-      setIsCustomInstrument(false);
-      setDate(getLocalDateStr());
-      setTime(new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false }));
-      setDirection('Long');
-      setQuantity(1);
-      setEntryPrice('');
-      setStopLoss('');
-      setExitPrice('');
-      setGrossPnl('');
-      setCommission('1.24');
-      setNetPnl('');
-      setDuration('12m 30s');
+      const savedDraft = loadNewTradeDraft();
+      setActiveTab(savedDraft?.activeTab || 'main');
+      setAccountId(
+        (savedDraft?.accountId && accounts.some((a) => a.id === savedDraft.accountId)
+          ? savedDraft.accountId
+          : accounts.find((a) => a.id === activeAccountId)?.id) ||
+          accounts[0]?.id ||
+          'acc-tradify'
+      );
+      setOrderName(savedDraft?.orderName ?? 'Order');
+      setInstrument(savedDraft?.instrument ?? 'MNQ');
+      setIsCustomInstrument(savedDraft?.isCustomInstrument ?? false);
+      setDate(savedDraft?.date ?? getLocalDateStr());
+      setTime(
+        savedDraft?.time ??
+          new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false })
+      );
+      setDirection(savedDraft?.direction ?? 'Long');
+      setQuantity(savedDraft?.quantity ?? 1);
+      setEntryPrice(savedDraft?.entryPrice ?? '');
+      setStopLoss(savedDraft?.stopLoss ?? '');
+      setExitPrice(savedDraft?.exitPrice ?? '');
+      setGrossPnl(savedDraft?.grossPnl ?? '');
+      setCommission(savedDraft?.commission ?? '1.24');
+      setNetPnl(savedDraft?.netPnl ?? '');
+      setDuration(savedDraft?.duration ?? '12m 30s');
 
-      setRiskPercent(0.2);
-      setSlPips('0');
-      setRrRatio('2.1');
-      setFollowedRules(true);
-      setPnlPercent('');
-      setResultTag('PROFIT');
-      setMentalState('NO');
+      setRiskPercent(savedDraft?.riskPercent ?? 0.2);
+      setSlPips(savedDraft?.slPips ?? '0');
+      setRrRatio(savedDraft?.rrRatio ?? '2.1');
+      setFollowedRules(savedDraft?.followedRules ?? true);
+      setPnlPercent(savedDraft?.pnlPercent ?? '');
+      setResultTag(savedDraft?.resultTag ?? 'PROFIT');
+      setMentalState(savedDraft?.mentalState ?? 'NO');
 
-      setAsiaSweep(false);
-      setLondonSweep(false);
-      setNySweep(false);
-      setSessionSweep(prefillSessionSweep || false);
-      setHtfFvgOb(false);
-      setLtfConfirmation(false);
-      setClearTarget(false);
-      setRiskShieldOk(false);
+      setAsiaSweep(savedDraft?.asiaSweep ?? false);
+      setLondonSweep(savedDraft?.londonSweep ?? false);
+      setNySweep(savedDraft?.nySweep ?? false);
+      setSessionSweep(savedDraft?.sessionSweep ?? (prefillSessionSweep || false));
+      setHtfFvgOb(savedDraft?.htfFvgOb ?? false);
+      setLtfConfirmation(savedDraft?.ltfConfirmation ?? false);
+      setClearTarget(savedDraft?.clearTarget ?? false);
+      setRiskShieldOk(savedDraft?.riskShieldOk ?? false);
 
-      setEntryReason('');
-      setSlReason('');
-      setTradingSession('После открытия рынка (9:30)');
-      setIsCustomSession(false);
-      setNews('');
-      setMistakeCategory('🟢 Нет ошибки (TP)');
-      setHtfTrend('🟢 Bullish');
-      setSmtDivergence('');
-      setSmtNq('');
-      setSmtEs('');
+      setEntryReason(savedDraft?.entryReason ?? '');
+      setSlReason(savedDraft?.slReason ?? '');
+      setTradingSession(savedDraft?.tradingSession ?? 'После открытия рынка (9:30)');
+      setIsCustomSession(savedDraft?.isCustomSession ?? false);
+      setNews(savedDraft?.news ?? '');
+      setMistakeCategory(savedDraft?.mistakeCategory ?? '🟢 Нет ошибки (TP)');
+      setHtfTrend(savedDraft?.htfTrend ?? '🟢 Bullish');
+      setSmtDivergence(savedDraft?.smtDivergence ?? '');
+      setSmtNq(savedDraft?.smtNq ?? '');
+      setSmtEs(savedDraft?.smtEs ?? '');
 
-      setChartUrl('');
-      setBeforePhoto('');
-      setInTradePhoto('');
-      setAfterPhoto('');
-      setNotes('');
-      if (isCustomStrategyMode) {
+      setChartUrl(savedDraft?.chartUrl ?? '');
+      setBeforePhoto(savedDraft?.beforePhoto ?? '');
+      setInTradePhoto(savedDraft?.inTradePhoto ?? '');
+      setAfterPhoto(savedDraft?.afterPhoto ?? '');
+      setNotes(savedDraft?.notes ?? '');
+      if (savedDraft?.customCheckMap) {
+        setCustomCheckMap(savedDraft.customCheckMap);
+      } else if (isCustomStrategyMode) {
         const preMap: Record<string, boolean> = {};
         activeStrategyItems.forEach((it, idx) => {
           preMap[it.id] = prefillChecklistScore > 0 && idx < prefillChecklistScore;
@@ -339,8 +444,118 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       } else {
         setCustomCheckMap({});
       }
+      draftHydratedRef.current = true;
     }
-  }, [editTrade, isOpen, activeAccountId, prefillSessionSweep, prefillChecklistScore, isCustomStrategyMode, activeStrategyItems]);
+  }, [editTrade, isOpen, activeAccountId, prefillSessionSweep, prefillChecklistScore, isCustomStrategyMode, activeStrategyItems, accounts]);
+
+  // Persist in-progress new trade draft automatically so switching screens/apps or tab reloads never lose typed text or links
+  useEffect(() => {
+    if (!isOpen || editTrade || !draftHydratedRef.current) return;
+    const draft: NewTradeDraft = {
+      activeTab,
+      accountId,
+      orderName,
+      instrument,
+      isCustomInstrument,
+      date,
+      time,
+      direction,
+      quantity,
+      entryPrice,
+      stopLoss,
+      exitPrice,
+      grossPnl,
+      commission,
+      netPnl,
+      duration,
+      riskPercent,
+      slPips,
+      rrRatio,
+      followedRules,
+      pnlPercent,
+      resultTag,
+      mentalState,
+      asiaSweep,
+      londonSweep,
+      nySweep,
+      sessionSweep,
+      htfFvgOb,
+      ltfConfirmation,
+      clearTarget,
+      riskShieldOk,
+      entryReason,
+      slReason,
+      tradingSession,
+      isCustomSession,
+      news,
+      mistakeCategory,
+      htfTrend,
+      smtDivergence,
+      smtNq,
+      smtEs,
+      chartUrl,
+      beforePhoto,
+      inTradePhoto,
+      afterPhoto,
+      notes,
+      customCheckMap,
+    };
+    try {
+      localStorage.setItem(NEW_TRADE_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [
+    isOpen,
+    editTrade,
+    activeTab,
+    accountId,
+    orderName,
+    instrument,
+    isCustomInstrument,
+    date,
+    time,
+    direction,
+    quantity,
+    entryPrice,
+    stopLoss,
+    exitPrice,
+    grossPnl,
+    commission,
+    netPnl,
+    duration,
+    riskPercent,
+    slPips,
+    rrRatio,
+    followedRules,
+    pnlPercent,
+    resultTag,
+    mentalState,
+    asiaSweep,
+    londonSweep,
+    nySweep,
+    sessionSweep,
+    htfFvgOb,
+    ltfConfirmation,
+    clearTarget,
+    riskShieldOk,
+    entryReason,
+    slReason,
+    tradingSession,
+    isCustomSession,
+    news,
+    mistakeCategory,
+    htfTrend,
+    smtDivergence,
+    smtNq,
+    smtEs,
+    chartUrl,
+    beforePhoto,
+    inTradePhoto,
+    afterPhoto,
+    notes,
+    customCheckMap,
+  ]);
 
   if (!isOpen) return null;
 
@@ -474,7 +689,17 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       risk_shield_ok: riskShieldOk,
     };
 
+    if (!editTrade) {
+      clearNewTradeDraft();
+    }
     onSave(newTrade);
+    onClose();
+  };
+
+  const handleDiscardAndClose = () => {
+    if (!editTrade) {
+      clearNewTradeDraft();
+    }
     onClose();
   };
 
@@ -501,7 +726,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
             </div>
           </div>
           <button 
-            onClick={onClose}
+            type="button"
+            onClick={handleDiscardAndClose}
             className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
           >
             <X className="w-5 h-5" />
@@ -1539,7 +1765,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleDiscardAndClose}
                 className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs transition"
               >
                 Bekor qilish

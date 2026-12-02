@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Header } from './components/Header';
 import { PreTradeChecklist } from './components/PreTradeChecklist';
 import { DailyShieldWidget } from './components/DailyShieldWidget';
@@ -79,6 +79,7 @@ export function App() {
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const lastHydratedUserIdRef = useRef<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -113,6 +114,12 @@ export function App() {
     }
 
     const applyGoogleUser = (sbUser: NonNullable<Awaited<ReturnType<typeof client.auth.getSession>>['data']['session']>['user']) => {
+      // Do NOT re-hydrate or replace React references on tab-focus SIGNED_IN / token refresh for the already-active user
+      if (lastHydratedUserIdRef.current === sbUser.id) {
+        return;
+      }
+      lastHydratedUserIdRef.current = sbUser.id;
+
       const mapped = mapSupabaseUserToAppUser(sbUser);
       setActiveUserSession(mapped);
       setCurrentUser(mapped);
@@ -151,6 +158,7 @@ export function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         applyGoogleUser(session.user);
       } else if (event === 'SIGNED_OUT') {
+        lastHydratedUserIdRef.current = null;
         setActiveUserSession(null);
         setCurrentUser((prev) => (prev?.auth_provider === 'google' ? null : prev));
       }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   X, 
   ArrowUpRight, 
@@ -164,12 +164,16 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
     setTimeout(() => setLinkSavedToast(false), 2500);
   };
 
+  const lastOpenedKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (trade) {
-      setChartLinkInput(trade.chart_url || trade.before_photo || '');
+    const key = isOpen && trade ? trade.id : null;
+    if (key && lastOpenedKeyRef.current !== key) {
+      setChartLinkInput(trade?.chart_url || trade?.before_photo || '');
       setIsEditingLink(false);
     }
-  }, [trade]);
+    lastOpenedKeyRef.current = key;
+  }, [trade, isOpen]);
 
   if (!isOpen || !trade) return null;
 
