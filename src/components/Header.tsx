@@ -159,9 +159,13 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Logo & Platform Info */}
           <div className="flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-2.5">
-              <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 p-0.5 shadow-lg shadow-emerald-500/20 flex items-center justify-center shrink-0">
-                <div className="h-full w-full bg-slate-950 rounded-[14px] flex items-center justify-center">
-                  <ShieldCheck className="h-4.5 w-4.5 text-emerald-400" />
+              <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-500/80 via-amber-400/60 to-teal-700/80 p-0.5 shadow-lg shadow-emerald-500/20 flex items-center justify-center shrink-0">
+                <div className="h-full w-full bg-[#161a1f] rounded-[14px] flex items-center justify-center overflow-hidden p-1">
+                  <img
+                    src="./traderank-logo.png"
+                    alt="TradeRank"
+                    className="h-full w-full object-contain"
+                  />
                 </div>
               </div>
               <div className="min-w-0">

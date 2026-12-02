@@ -129,9 +129,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             }}
             className="flex items-center gap-3 shrink-0 group"
           >
-            <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 p-0.5 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition">
-              <div className="h-full w-full bg-[#030712] rounded-[14px] flex items-center justify-center">
-                <ShieldCheck className="h-5 w-5 text-emerald-400" />
+            <div className="h-10 w-10 rounded-2xl bg-gradient-to-br from-emerald-500/80 via-amber-400/60 to-teal-600/80 p-0.5 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition">
+              <div className="h-full w-full bg-[#161a1f] rounded-[14px] flex items-center justify-center overflow-hidden p-1">
+                <img
+                  src="./traderank-logo.png"
+                  alt="TradeRank"
+                  className="h-full w-full object-contain"
+                />
               </div>
             </div>
             <div>
@@ -854,7 +858,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs text-slate-400">
           <div className="md:col-span-2 space-y-2.5">
             <div className="flex items-center gap-2.5">
-              <ShieldCheck className="w-5 h-5 text-emerald-400" />
+              <img src="./traderank-logo.png" alt="TradeRank" className="w-6 h-6 object-contain rounded-md" />
               <span className="text-sm font-extrabold text-white">TradeRank</span>
             </div>
             <p className="max-w-sm leading-relaxed text-slate-500">
