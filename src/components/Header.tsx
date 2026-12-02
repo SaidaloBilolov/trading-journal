@@ -4,8 +4,6 @@ import {
   Table, 
   BarChart3, 
   Settings, 
-  CloudCheck, 
-  CloudOff,
   Flame,
   Calendar,
   Building2,
@@ -25,7 +23,6 @@ interface HeaderProps {
   totalNetPnl: number;
   peakBalance?: number;
   settings: UserSettings;
-  isSupabaseConnected: boolean;
   activeAccount?: PropAccount;
   accounts: PropAccount[];
   currentUser?: AppUser | null;
@@ -46,7 +43,6 @@ export const Header: React.FC<HeaderProps> = ({
   totalNetPnl,
   peakBalance,
   settings,
-  isSupabaseConnected,
   activeAccount,
   accounts,
   currentUser,
@@ -264,31 +260,6 @@ export const Header: React.FC<HeaderProps> = ({
                 />
               </div>
             </div>
-
-            {/* Supabase Connection Status Pill (Owner only) */}
-            {showSupabaseMenu && (
-              <button
-                onClick={onOpenSettings}
-                className={`hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium border transition-colors shrink-0 whitespace-nowrap ${
-                  isSupabaseConnected
-                    ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/40'
-                    : 'bg-[#0b101b] border-slate-800 text-slate-400 hover:bg-slate-800/80'
-                }`}
-                title="Supabase ulanishi va sozlamalar"
-              >
-                {isSupabaseConnected ? (
-                  <>
-                    <CloudCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Supabase</span>
-                  </>
-                ) : (
-                  <>
-                    <CloudOff className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>Lokal</span>
-                  </>
-                )}
-              </button>
-            )}
           </div>
 
           {/* Settings Action Button */}

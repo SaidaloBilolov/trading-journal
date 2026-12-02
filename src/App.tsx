@@ -48,7 +48,6 @@ export function App() {
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>(() =>
     getLocalChecklistItems(getActiveUser()?.username)
   );
-  const [isSupabaseConnected, setIsSupabaseConnected] = useState(false);
 
   // Prop Accounts state
   const [accounts, setAccounts] = useState<PropAccount[]>(getLocalPropAccounts());
@@ -79,7 +78,6 @@ export function App() {
     const loadData = async () => {
       const res = await fetchAllTrades(settings);
       setTrades(res.trades);
-      setIsSupabaseConnected(res.isSupabase);
     };
     loadData();
 
@@ -376,7 +374,6 @@ export function App() {
         totalNetPnl={activeTotalNetPnl}
         peakBalance={activePeakBalance}
         settings={settings}
-        isSupabaseConnected={isSupabaseConnected}
         activeAccount={activeAccount}
         accounts={visibleAccounts}
         currentUser={currentUser}
