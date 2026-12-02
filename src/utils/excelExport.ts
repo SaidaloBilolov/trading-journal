@@ -42,13 +42,27 @@ const ENGLISH_MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
-export const buildExportFileName = (accountName: string | undefined, ext: 'csv' | 'pdf'): string => {
-  const cleanName = (accountName || 'Journal')
+const isBacktestAccount = (account?: PropAccount): boolean => Boolean(
+  account?.account_type === 'backtest' ||
+  account?.market_type === 'backtest' ||
+  account?.firm === 'Backtest' ||
+  account?.id?.toLowerCase().includes('backtest') ||
+  account?.name?.toLowerCase().includes('backtest')
+);
+
+export const buildExportFileName = (account: PropAccount | undefined, ext: 'csv' | 'pdf'): string => {
+  const cleanName = (account?.name || 'Journal')
     .trim()
     .replace(/\s+/g, '_')
-    .replace(/[^a-zA-Z0-9_-]/g, '')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '') || 'Journal';
+
+  // Backtest hisoblarida joriy oy va yil qo'shilmaydi — faqat foydalanuvchi bergan nom bilan yuklanadi
+  if (isBacktestAccount(account)) {
+    return `${cleanName}.${ext}`;
+  }
+
   const now = new Date();
   const year = now.getFullYear();
   const monthName = ENGLISH_MONTHS[now.getMonth()];
@@ -110,7 +124,7 @@ export const exportTradesToCSV = (
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
 
-  const fileName = buildExportFileName(activeAccount?.name, 'csv');
+  const fileName = buildExportFileName(activeAccount, 'csv');
   const link = document.createElement('a');
   link.href = url;
   link.setAttribute('download', fileName);

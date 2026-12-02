@@ -627,6 +627,6 @@ export const exportTradesToPDF = (
   });
 
   // Save the PDF file
-  const fileName = buildExportFileName(activeAccount?.name, 'pdf');
+  const fileName = buildExportFileName(activeAccount, 'pdf');
   doc.save(fileName);
 };
