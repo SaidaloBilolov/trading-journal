@@ -32,7 +32,7 @@ interface SettingsModalProps {
   canManageSupabase?: boolean;
 }
 
-const SUPABASE_SQL_SCRIPT = `-- SUPABASE SQL SCHEMA: Trading Journal & Intizom Qalqoni
+const SUPABASE_SQL_SCRIPT = `-- SUPABASE SQL SCHEMA: TradeRank & Intizom Qalqoni
 CREATE TABLE IF NOT EXISTS public.sdelkalar (
     id TEXT PRIMARY KEY,
     date DATE NOT NULL,

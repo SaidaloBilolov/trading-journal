@@ -99,12 +99,12 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="min-w-0">
                 <div className="flex items-center space-x-1.5 whitespace-nowrap">
                   <h1 className="text-sm sm:text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-                    <span>Trading Journal By Said</span>
+                    <span>TradeRank</span>
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono font-semibold">PRO</span>
                   </h1>
                 </div>
                 <p className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
-                  Savdo Jurnali & Intizom Nazorati
+                  Trading Journal & Intizom Nazorati
                 </p>
               </div>
             </div>

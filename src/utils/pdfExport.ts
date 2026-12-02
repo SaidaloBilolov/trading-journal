@@ -168,7 +168,7 @@ export const exportTradesToPDF = (
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(16);
   doc.setFont('helvetica', 'bold');
-  doc.text('SAVDO JURNALI VA INTIZOM HISOBOTI (BY SAID)', 36, 28);
+  doc.text('TRADERANK — SAVDO JURNALI VA INTIZOM HISOBOTI', 36, 28);
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
@@ -469,7 +469,7 @@ export const exportTradesToPDF = (
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
-  doc.text(`SAVDO JURNALI — SDELKALAR RO‘YXATI (${accountName})`, 36, 26);
+  doc.text(`TRADERANK — SDELKALAR RO‘YXATI (${accountName})`, 36, 26);
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');

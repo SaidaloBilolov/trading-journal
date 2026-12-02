@@ -1,4 +1,4 @@
-name: CI/CD - Build & Deploy Trading Journal
+name: CI/CD - Build & Deploy TradeRank
 
 on:
   push:

@@ -137,14 +137,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-sm sm:text-base font-extrabold tracking-tight text-white">
-                  Trading Journal
+                  TradeRank
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono font-bold">
-                  BY SAID
+                  PRO
                 </span>
               </div>
               <p className="text-[10px] text-slate-400 hidden sm:block">
-                Intizomli Savdo Jurnali & Prop Tahlil
+                Intizomli Trading Journal & Prop Tahlil
               </p>
             </div>
           </a>
@@ -822,7 +822,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <Target className="w-3.5 h-3.5" /> Intizom — Sizning Eng Katta Ustunligingiz
           </div>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-white max-w-2xl mx-auto">
-            Savdo Jurnalingizga Hoziroq Kiring va Har Bir Sdelkani Nazorat Qiling
+            TradeRank Jurnalingizga Hoziroq Kiring va Har Bir Sdelkani Nazorat Qiling
           </h2>
           <p className="text-sm text-slate-400 max-w-xl mx-auto">
             Barcha ma’lumotlar bulutda (Supabase) sinxronlanadi — telefon va kompyuterdan birdek foydalaning.
@@ -855,7 +855,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="md:col-span-2 space-y-2.5">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="w-5 h-5 text-emerald-400" />
-              <span className="text-sm font-extrabold text-white">Trading Journal By Said</span>
+              <span className="text-sm font-extrabold text-white">TradeRank</span>
             </div>
             <p className="max-w-sm leading-relaxed text-slate-500">
               Futures Prop, FX Prop va Real hisoblar uchun yaratilgan intizom nazorati, P&L
@@ -886,7 +886,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-600">
-          <span>© 2026 Trading Journal By Said. Barcha huquqlar himoyalangan.</span>
+          <span>© 2026 TradeRank. Barcha huquqlar himoyalangan.</span>
           <span className="flex items-center gap-1.5">
             <BarChart3 className="w-3.5 h-3.5 text-emerald-500" />
             <span>Intizomli treyding platformasi</span>

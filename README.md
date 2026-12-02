@@ -1,4 +1,4 @@
-# Savdo Jurnali va Intizom Qalqoni (Trading Journal & Discipline)
+# TradeRank — Intizomli Trading Journal & Prop Tahlil
 
 Ushbu veb-ilova **100% o‘zbek tilida** ishlab chiqilgan bo‘lib, treyderlarga hissiyotlarni chetga surib, qat’iy intizom va **Session Sweep & FVG** strategiyasi asosida savdo qilishga yordam beradi.
 
