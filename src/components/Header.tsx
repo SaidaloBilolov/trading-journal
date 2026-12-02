@@ -12,7 +12,6 @@ import {
   LogOut,
   Sparkles,
   Trophy,
-  Calculator,
   Pencil
 } from 'lucide-react';
 import { UserSettings, PropAccount, AppUser } from '../types/journal';
@@ -32,7 +31,6 @@ interface HeaderProps {
   onOpenNewTrade: () => void;
   onOpenSettings: () => void;
   onOpenProfile?: () => void;
-  onOpenRiskCalc?: () => void;
   onLogout?: () => void;
   onExportExcel: () => void;
   onExportPDF: () => void;
@@ -54,7 +52,6 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenNewTrade,
   onOpenSettings,
   onOpenProfile,
-  onOpenRiskCalc,
   onLogout,
   onExportExcel,
   onExportPDF,
@@ -83,6 +80,77 @@ export const Header: React.FC<HeaderProps> = ({
   const isBufferCritical = remainingBuffer <= 300;
   const isBufferWarning = remainingBuffer <= 600;
 
+  const isCyanUser = currentUser?.username === 'shaxzod';
+
+  const renderUserControls = (compact = false) => (
+    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button
+        onClick={onOpenSettings}
+        className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-all shrink-0 cursor-pointer"
+        title={showSupabaseMenu ? 'Sozlamalar va Supabase' : 'Sozlamalar'}
+      >
+        <Settings className="w-4 h-4" />
+      </button>
+
+      <button
+        type="button"
+        onClick={onOpenProfile}
+        className={`group flex items-center gap-2 rounded-2xl border transition shadow-sm text-left cursor-pointer ${
+          compact ? 'px-2 py-1 rounded-xl' : 'px-2.5 py-1.5'
+        } ${
+          isCyanUser
+            ? 'bg-cyan-950/40 hover:bg-cyan-900/40 border-cyan-500/50 text-cyan-200'
+            : 'bg-emerald-950/30 hover:bg-emerald-900/40 border-emerald-500/40 hover:border-emerald-400/70 text-emerald-200'
+        }`}
+        title="Profil rasmi, ism va maqsadni tahrirlash"
+      >
+        <div
+          className={`rounded-lg flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0 ${
+            compact ? 'w-6 h-6' : 'w-7 h-7'
+          } ${
+            isCyanUser
+              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+          }`}
+        >
+          {currentUser?.avatar_url ? (
+            <img
+              src={currentUser.avatar_url}
+              alt={currentUser.name}
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <span>{currentUser?.avatar || 'TR'}</span>
+          )}
+        </div>
+        <div className={compact ? 'min-w-0 max-w-[90px]' : 'min-w-0 max-w-[130px]'}>
+          {!compact && (
+            <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-semibold leading-none truncate">
+              {currentUser?.email ? currentUser.email : 'Treyder'}
+            </span>
+          )}
+          <span className="text-xs font-bold text-white flex items-center gap-1 leading-tight truncate">
+            <span className="truncate">{currentUser?.name || 'Treyder'}</span>
+            {!compact && (
+              <Pencil className="w-2.5 h-2.5 text-emerald-400 opacity-75 group-hover:opacity-100 transition shrink-0" />
+            )}
+          </span>
+        </div>
+      </button>
+
+      {onLogout && (
+        <button
+          onClick={onLogout}
+          className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/50 border border-slate-800 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition shrink-0 cursor-pointer"
+          title="Hisobdan chiqish (Logout)"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 shadow-2xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -109,71 +177,12 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
 
-            {/* Mobile quick actions */}
-            <div className="flex items-center space-x-2 lg:hidden">
-              <button
-                onClick={onOpenSettings}
-                className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
-                title="Sozlamalar"
-              >
-                <Settings className="w-4 h-4" />
-              </button>
-            </div>
+            {/* Mobile quick actions (top-right corner on mobile) */}
+            <div className="lg:hidden">{renderUserControls(true)}</div>
           </div>
 
-          {/* Quick Balance & Drawdown Buffer Monitor */}
+          {/* Quick Balance & Drawdown Buffer Monitor (Center) */}
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 py-0.5">
-            {/* Active User Profile Pill (Clickable to edit profile) with Logout */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={onOpenProfile}
-                className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border transition shadow-sm text-left cursor-pointer ${
-                  currentUser?.username === 'shaxzod'
-                    ? 'bg-cyan-950/40 hover:bg-cyan-900/40 border-cyan-500/50 text-cyan-200'
-                    : 'bg-emerald-950/30 hover:bg-emerald-900/40 border-emerald-500/40 hover:border-emerald-400/70 text-emerald-200'
-                }`}
-                title="Profil rasmi, ism va maqsadni tahrirlash"
-              >
-                <div className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0 ${
-                  currentUser?.username === 'shaxzod'
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                }`}>
-                  {currentUser?.avatar_url ? (
-                    <img
-                      src={currentUser.avatar_url}
-                      alt={currentUser.name}
-                      className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <span>{currentUser?.avatar || 'TR'}</span>
-                  )}
-                </div>
-                <div className="min-w-0 max-w-[115px]">
-                  <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-semibold leading-none truncate">
-                    {currentUser?.email ? currentUser.email : 'Treydir'}
-                  </span>
-                  <span className="text-xs font-bold text-white flex items-center gap-1 leading-tight mt-0.5 truncate">
-                    <span className="truncate">{currentUser?.name || 'Treyder'}</span>
-                    <Pencil className="w-2.5 h-2.5 text-emerald-400 opacity-75 group-hover:opacity-100 transition shrink-0" />
-                  </span>
-                </div>
-              </button>
-
-              {/* Explicit Logout Button */}
-              {onLogout && (
-                <button
-                  onClick={onLogout}
-                  className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/50 border border-slate-800 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition shrink-0"
-                  title="Hisobdan chiqish (Logout)"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
             {/* Account Switcher Pill (Prop / Real / Backtest) */}
             <button
               onClick={onOpenPropModal}
@@ -271,16 +280,8 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Settings Action Button */}
-          <div className="hidden lg:flex items-center space-x-2 shrink-0">
-            <button
-              onClick={onOpenSettings}
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-all shrink-0"
-              title={showSupabaseMenu ? 'Sozlamalar va Supabase' : 'Sozlamalar'}
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-          </div>
+          {/* Top-Right Corner: Settings, Profile (Name/Avatar) & Logout */}
+          <div className="hidden lg:flex">{renderUserControls(false)}</div>
         </div>
 
         {/* Navigation Tabs in Uzbek */}
@@ -345,18 +346,6 @@ export const Header: React.FC<HeaderProps> = ({
             <BarChart3 className="w-4 h-4" />
             <span>Statistika & Drawdown</span>
           </button>
-
-          {onOpenRiskCalc && (
-            <button
-              type="button"
-              onClick={onOpenRiskCalc}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all text-cyan-300 border border-cyan-500/30 hover:bg-cyan-950/40 hover:border-cyan-400/60 ml-auto cursor-pointer"
-              title="Savdo oldidan Lot / Kontrakt hajmini hisoblash"
-            >
-              <Calculator className="w-4 h-4 text-cyan-400" />
-              <span>Risk Kalkulyator</span>
-            </button>
-          )}
         </div>
 
       </div>

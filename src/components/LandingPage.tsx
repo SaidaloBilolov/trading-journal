@@ -755,7 +755,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Har bir foydalanuvchi uchun shaxsiy profil, rasm, oylik maqsad va Risk Kalkulyator</span>
+                <span>Har bir foydalanuvchi uchun shaxsiy profil, rasm, trading uslubi va oylik maqsad</span>
               </li>
             </ul>
           </div>

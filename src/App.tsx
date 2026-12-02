@@ -48,7 +48,6 @@ import { getUserFilteredAccounts } from './services/storage';
 import { LandingPage } from './components/LandingPage';
 import { AccountOnboardingModal } from './components/AccountOnboardingModal';
 import { ProfileModal } from './components/ProfileModal';
-import { RiskCalculatorModal } from './components/RiskCalculatorModal';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
@@ -72,7 +71,6 @@ export function App() {
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isRiskCalcModalOpen, setIsRiskCalcModalOpen] = useState(false);
   
   // Prefill state from checklist
   const [prefillChecklistScore, setPrefillChecklistScore] = useState(0);
@@ -519,7 +517,6 @@ export function App() {
         onOpenNewTrade={handleOpenNewTrade}
         onOpenSettings={() => setIsSettingsModalOpen(true)}
         onOpenProfile={() => setIsProfileModalOpen(true)}
-        onOpenRiskCalc={() => setIsRiskCalcModalOpen(true)}
         onLogout={handleLogout}
         onExportExcel={handleExportExcel}
         onExportPDF={handleExportPDF}
@@ -713,15 +710,6 @@ export function App() {
         onClose={() => setIsProfileModalOpen(false)}
         currentUser={currentUser}
         onSaveProfile={handleSaveProfile}
-      />
-
-      {/* Position Size & Risk Calculator Modal */}
-      <RiskCalculatorModal
-        isOpen={isRiskCalcModalOpen}
-        onClose={() => setIsRiskCalcModalOpen(false)}
-        accountBalance={activeCurrentBalance}
-        accountName={activeAccount.name}
-        dailyLossLimit={activeAccount.daily_loss_limit || 500}
       />
 
       {/* Settings & Supabase Modal */}
