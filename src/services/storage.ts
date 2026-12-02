@@ -3,11 +3,15 @@ import { DEFAULT_CHECKLIST_ITEMS, DEFAULT_SETTINGS, INITIAL_TRADES } from '../co
 import { getSupabaseClient } from './supabase';
 
 const TRADES_STORAGE_KEY = 'trading_journal_sdelkalar_v2_tradovate';
+const TRADES_BACKUP_KEY = 'trading_journal_sdelkalar_backup_v1';
 const PENDING_SYNC_TRADES_KEY = 'trading_journal_pending_sync_v1';
+const PENDING_DELETE_TRADES_KEY = 'trading_journal_pending_delete_v1';
 const SETTINGS_STORAGE_KEY = 'trading_journal_sozlamalar_v2_tradovate';
 const CHECKLIST_STORAGE_KEY = 'trading_journal_tekshiruv_v2_tradovate';
 const PROP_ACCOUNTS_STORAGE_KEY = 'trading_journal_prop_accounts_v1';
+const PROP_ACCOUNTS_BACKUP_KEY = 'trading_journal_prop_accounts_backup_v1';
 const ACTIVE_ACCOUNT_STORAGE_KEY = 'trading_journal_active_account_id_v1';
+const SAFETY_SNAPSHOT_KEY = 'trading_journal_safety_snapshot_v1';
 
 export const DEFAULT_PROP_ACCOUNTS: PropAccount[] = [
   {
@@ -89,19 +93,34 @@ export const getUserFilteredAccounts = (allAccounts: PropAccount[], username: st
   });
 };
 
-// Helper: Prop Accounts
+// Helper: Prop Accounts (dual local backup so accounts never disappear)
 export const getLocalPropAccounts = (): PropAccount[] => {
+  const tryParse = (raw: string | null): PropAccount[] | null => {
+    if (!raw) return null;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed as PropAccount[];
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
   try {
-    const raw = localStorage.getItem(PROP_ACCOUNTS_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(PROP_ACCOUNTS_STORAGE_KEY, JSON.stringify(DEFAULT_PROP_ACCOUNTS));
-      return DEFAULT_PROP_ACCOUNTS;
+    const primary = tryParse(localStorage.getItem(PROP_ACCOUNTS_STORAGE_KEY));
+    if (primary) return primary;
+
+    const backup = tryParse(localStorage.getItem(PROP_ACCOUNTS_BACKUP_KEY));
+    if (backup) {
+      localStorage.setItem(PROP_ACCOUNTS_STORAGE_KEY, JSON.stringify(backup));
+      return backup;
     }
-    const parsed: PropAccount[] = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      return DEFAULT_PROP_ACCOUNTS;
-    }
-    return parsed;
+
+    localStorage.setItem(PROP_ACCOUNTS_STORAGE_KEY, JSON.stringify(DEFAULT_PROP_ACCOUNTS));
+    localStorage.setItem(PROP_ACCOUNTS_BACKUP_KEY, JSON.stringify(DEFAULT_PROP_ACCOUNTS));
+    return DEFAULT_PROP_ACCOUNTS;
   } catch (e) {
     console.error('Lokal prop hisoblarni o‘qishda xatolik:', e);
     return DEFAULT_PROP_ACCOUNTS;
@@ -109,8 +128,13 @@ export const getLocalPropAccounts = (): PropAccount[] => {
 };
 
 export const setLocalPropAccounts = (accounts: PropAccount[]): void => {
+  if (!Array.isArray(accounts)) return;
   try {
-    localStorage.setItem(PROP_ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+    const serialized = JSON.stringify(accounts);
+    localStorage.setItem(PROP_ACCOUNTS_STORAGE_KEY, serialized);
+    if (accounts.length > 0) {
+      localStorage.setItem(PROP_ACCOUNTS_BACKUP_KEY, serialized);
+    }
   } catch (e) {
     console.error('Lokal prop hisoblarni saqlashda xatolik:', e);
   }
@@ -225,22 +249,50 @@ export const setActiveAccountId = (id: string): void => {
   }
 };
 
-// Helper: LocalStorage
+const normalizeTradesList = (parsed: Trade[]): Trade[] =>
+  parsed.map((t) => ({
+    ...t,
+    account_id: t.account_id || 'acc-tradify',
+    account_name: t.account_name || 'Tradify 50K',
+  }));
+
+// Helper: LocalStorage with dual backup + quota protection
 export const getLocalTrades = (): Trade[] => {
+  const tryParseTrades = (raw: string | null): Trade[] | null => {
+    if (!raw) return null;
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return normalizeTradesList(parsed as Trade[]);
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
   try {
-    const raw = localStorage.getItem(TRADES_STORAGE_KEY);
-    if (!raw) {
+    const primary = tryParseTrades(localStorage.getItem(TRADES_STORAGE_KEY));
+    if (primary) return primary;
+
+    const backup = tryParseTrades(localStorage.getItem(TRADES_BACKUP_KEY));
+    if (backup) {
+      try {
+        localStorage.setItem(TRADES_STORAGE_KEY, JSON.stringify(backup));
+      } catch {
+        // ignore quota error during recovery
+      }
+      return backup;
+    }
+
+    // Seed initial demo trades only if neither primary nor backup exists at all
+    if (!localStorage.getItem(TRADES_STORAGE_KEY) && !localStorage.getItem(TRADES_BACKUP_KEY)) {
       localStorage.setItem(TRADES_STORAGE_KEY, JSON.stringify(INITIAL_TRADES));
+      localStorage.setItem(TRADES_BACKUP_KEY, JSON.stringify(INITIAL_TRADES));
       return INITIAL_TRADES;
     }
-    const parsed: Trade[] = JSON.parse(raw);
-    // Ensure all trades have account_id
-    const normalized = parsed.map((t) => ({
-      ...t,
-      account_id: t.account_id || 'acc-tradify',
-      account_name: t.account_name || 'Tradify 50K',
-    }));
-    return normalized;
+
+    return INITIAL_TRADES;
   } catch (e) {
     console.error('Lokal sdelkalarni o‘qishda xatolik:', e);
     return INITIAL_TRADES;
@@ -248,10 +300,28 @@ export const getLocalTrades = (): Trade[] => {
 };
 
 export const setLocalTrades = (trades: Trade[]): void => {
+  if (!Array.isArray(trades)) return;
   try {
-    localStorage.setItem(TRADES_STORAGE_KEY, JSON.stringify(trades));
+    const serialized = JSON.stringify(trades);
+    localStorage.setItem(TRADES_STORAGE_KEY, serialized);
+    if (trades.length > 0) {
+      localStorage.setItem(TRADES_BACKUP_KEY, serialized);
+    }
   } catch (e) {
-    console.error('Lokal sdelkalarni saqlashda xatolik:', e);
+    // QuotaExceededError protection: strip oversized inline base64 images from local cache only so core trade records survive
+    console.warn('LocalStorage hajmi to‘ldi, yengillashtirilgan kesh saqlanmoqda:', e);
+    try {
+      const lightweight = trades.map((t) => ({
+        ...t,
+        before_photo: t.before_photo?.startsWith('data:') ? '' : t.before_photo,
+        in_trade_photo: t.in_trade_photo?.startsWith('data:') ? '' : t.in_trade_photo,
+        after_photo: t.after_photo?.startsWith('data:') ? '' : t.after_photo,
+        chart_url: t.chart_url?.startsWith('data:') ? '' : t.chart_url,
+      }));
+      localStorage.setItem(TRADES_STORAGE_KEY, JSON.stringify(lightweight));
+    } catch (innerErr) {
+      console.error('Lokal sdelkalarni saqlashda xatolik:', innerErr);
+    }
   }
 };
 
@@ -315,7 +385,7 @@ export const setLocalChecklistItems = (items: ChecklistItem[], username?: string
   }
 };
 
-const getPendingSyncIds = (): string[] => {
+export const getPendingSyncIds = (): string[] => {
   try {
     const raw = localStorage.getItem(PENDING_SYNC_TRADES_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
@@ -342,6 +412,56 @@ const removePendingSyncIds = (ids: string[]): void => {
     localStorage.setItem(PENDING_SYNC_TRADES_KEY, JSON.stringify(next));
   } catch {
     // ignore storage errors
+  }
+};
+
+const getPendingDeleteIds = (): string[] => {
+  try {
+    const raw = localStorage.getItem(PENDING_DELETE_TRADES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
+
+const addPendingDeleteIds = (ids: string[]): void => {
+  if (ids.length === 0) return;
+  try {
+    const set = new Set(getPendingDeleteIds());
+    ids.forEach((id) => set.add(id));
+    localStorage.setItem(PENDING_DELETE_TRADES_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+const removePendingDeleteIds = (ids: string[]): void => {
+  if (ids.length === 0) return;
+  try {
+    const removeSet = new Set(ids);
+    const next = getPendingDeleteIds().filter((id) => !removeSet.has(id));
+    localStorage.setItem(PENDING_DELETE_TRADES_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+};
+
+export const getPendingSyncCount = (): number => {
+  return getPendingSyncIds().length + getPendingDeleteIds().length;
+};
+
+export const saveSafetySnapshot = (reason: string): void => {
+  try {
+    const snapshot = {
+      reason,
+      created_at: new Date().toISOString(),
+      trades: getLocalTrades(),
+      accounts: getLocalPropAccounts(),
+    };
+    localStorage.setItem(SAFETY_SNAPSHOT_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore quota error for optional safety snapshot
   }
 };
 
@@ -396,88 +516,144 @@ const mapTradeToSupabaseRow = (t: Trade) => ({
   created_at: t.created_at || new Date().toISOString(),
 });
 
-// Async Unified Operations with Supabase Sync
+const mapSupabaseRowToTrade = (row: any): Trade => ({
+  id: row.id,
+  account_id: row.account_id || 'acc-tradify',
+  account_name: row.account_name || 'Tradify 50K',
+  date: row.date,
+  time: row.time || '',
+  instrument: row.instrument,
+  direction: row.direction,
+  quantity: Number(row.quantity) || 1,
+  entry_price: Number(row.entry_price) || 0,
+  stop_loss: Number(row.stop_loss) || 0,
+  exit_price: Number(row.exit_price) || 0,
+  gross_pnl: Number(row.gross_pnl) || 0,
+  commission: Number(row.commission) || 0,
+  net_pnl: Number(row.net_pnl) || 0,
+  duration: row.duration || '0m',
+  checklist_score: Number(row.checklist_score) || 0,
+  checklist_total: Number(row.checklist_total) || 5,
+  discipline: row.discipline || 'PARTIAL',
+  session_sweep: Boolean(row.session_sweep),
+  asia_sweep: row.asia_sweep !== undefined ? Boolean(row.asia_sweep) : false,
+  london_sweep: row.london_sweep !== undefined ? Boolean(row.london_sweep) : false,
+  ny_sweep: row.ny_sweep !== undefined ? Boolean(row.ny_sweep) : false,
+  htf_fvg_ob: row.htf_fvg_ob !== undefined ? Boolean(row.htf_fvg_ob) : false,
+  ltf_confirmation: row.ltf_confirmation !== undefined ? Boolean(row.ltf_confirmation) : false,
+  clear_target: row.clear_target !== undefined ? Boolean(row.clear_target) : false,
+  risk_shield_ok: row.risk_shield_ok !== undefined ? Boolean(row.risk_shield_ok) : false,
+  mental_state: row.mental_state || 'NO',
+  risk_percent: Number(row.risk_percent) || 0.2,
+  sl_pips: Number(row.sl_pips) || 0,
+  rr_ratio: Number(row.rr_ratio) || 0,
+  followed_rules: row.followed_rules !== undefined ? Boolean(row.followed_rules) : true,
+  pnl_percent: Number(row.pnl_percent) || 0,
+  result_tag: row.result_tag || 'PROFIT',
+  before_photo: row.before_photo || '',
+  in_trade_photo: row.in_trade_photo || '',
+  after_photo: row.after_photo || '',
+  entry_reason: row.entry_reason || '',
+  sl_reason: row.sl_reason || '',
+  trading_session: row.trading_session || '',
+  news: row.news || '',
+  mistake_category: row.mistake_category || '',
+  htf_trend: row.htf_trend || '',
+  smt_divergence: row.smt_divergence || '',
+  smt_nq: row.smt_nq || '',
+  smt_es: row.smt_es || '',
+  notes: row.notes || '',
+  chart_url: row.chart_url || '',
+  created_at: row.created_at || new Date().toISOString(),
+});
+
+const fetchAllCloudRows = async (
+  client: NonNullable<ReturnType<typeof getSupabaseClient>>
+): Promise<{ rows: any[] | null; error: unknown }> => {
+  const pageSize = 1000;
+  const allRows: any[] = [];
+  let offset = 0;
+
+  while (true) {
+    const { data, error } = await client
+      .from('sdelkalar')
+      .select('*')
+      .order('date', { ascending: false })
+      .order('time', { ascending: false })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      return { rows: null, error };
+    }
+    if (!data || data.length === 0) {
+      break;
+    }
+    allRows.push(...data);
+    if (data.length < pageSize) {
+      break;
+    }
+    offset += pageSize;
+  }
+
+  return { rows: allRows, error: null };
+};
+
+// Async Unified Operations with Supabase Sync (paginated + conflict-safe + zero data loss)
 export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades: Trade[]; isSupabase: boolean }> => {
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
   const localBeforeSync = getLocalTrades();
   const pendingIds = new Set(getPendingSyncIds());
+  const pendingDeleteIds = new Set(getPendingDeleteIds());
 
   if (client) {
     try {
-      const { data, error } = await client
-        .from('sdelkalar')
-        .select('*')
-        .order('date', { ascending: false })
-        .order('time', { ascending: false });
+      // Flush pending deletes first so deleted trades never come back from cloud
+      if (pendingDeleteIds.size > 0) {
+        const idsToDelete = Array.from(pendingDeleteIds);
+        const { error: delErr } = await client.from('sdelkalar').delete().in('id', idsToDelete);
+        if (!delErr) {
+          removePendingDeleteIds(idsToDelete);
+          pendingDeleteIds.clear();
+        }
+      }
+
+      const { rows: data, error } = await fetchAllCloudRows(client);
 
       if (!error && data) {
         if (data.length === 0) {
-          // Cloud table is newly created and empty: auto-seed trades to Supabase
-          const initialTrades = localBeforeSync.length > 0 ? localBeforeSync : INITIAL_TRADES;
-          const rows = initialTrades.map(mapTradeToSupabaseRow);
-          const { error: seedErr } = await client.from('sdelkalar').upsert(rows, { onConflict: 'id' });
-          if (!seedErr) {
-            removePendingSyncIds(initialTrades.map((t) => t.id));
+          // Only seed INITIAL_TRADES when local is genuinely empty and no pending deletes emptied it
+          const preservedLocal = localBeforeSync.filter((t) => !pendingDeleteIds.has(t.id));
+          if (preservedLocal.length > 0) {
+            const rowsToPush = preservedLocal.map(mapTradeToSupabaseRow);
+            const { error: seedErr } = await client.from('sdelkalar').upsert(rowsToPush, { onConflict: 'id' });
+            if (!seedErr) {
+              removePendingSyncIds(preservedLocal.map((t) => t.id));
+            }
+            setLocalTrades(preservedLocal);
+            return { trades: preservedLocal, isSupabase: true };
           }
-          setLocalTrades(initialTrades);
-          return { trades: initialTrades, isSupabase: true };
+
+          if (pendingDeleteIds.size === 0 && !localStorage.getItem(TRADES_STORAGE_KEY)) {
+            const seedRows = INITIAL_TRADES.map(mapTradeToSupabaseRow);
+            await client.from('sdelkalar').upsert(seedRows, { onConflict: 'id' });
+            setLocalTrades(INITIAL_TRADES);
+            return { trades: INITIAL_TRADES, isSupabase: true };
+          }
+
+          setLocalTrades([]);
+          return { trades: [], isSupabase: true };
         }
 
-        // Map snake_case to Trade object
-        const mapped: Trade[] = data.map((row: any) => ({
-          id: row.id,
-          account_id: row.account_id || 'acc-tradify',
-          account_name: row.account_name || 'Tradify 50K',
-          date: row.date,
-          time: row.time || '',
-          instrument: row.instrument,
-          direction: row.direction,
-          quantity: Number(row.quantity) || 1,
-          entry_price: Number(row.entry_price) || 0,
-          stop_loss: Number(row.stop_loss) || 0,
-          exit_price: Number(row.exit_price) || 0,
-          gross_pnl: Number(row.gross_pnl) || 0,
-          commission: Number(row.commission) || 0,
-          net_pnl: Number(row.net_pnl) || 0,
-          duration: row.duration || '0m',
-          checklist_score: Number(row.checklist_score) || 0,
-          checklist_total: Number(row.checklist_total) || 5,
-          discipline: row.discipline || 'PARTIAL',
-          session_sweep: Boolean(row.session_sweep),
-          asia_sweep: row.asia_sweep !== undefined ? Boolean(row.asia_sweep) : false,
-          london_sweep: row.london_sweep !== undefined ? Boolean(row.london_sweep) : false,
-          ny_sweep: row.ny_sweep !== undefined ? Boolean(row.ny_sweep) : false,
-          htf_fvg_ob: row.htf_fvg_ob !== undefined ? Boolean(row.htf_fvg_ob) : false,
-          ltf_confirmation: row.ltf_confirmation !== undefined ? Boolean(row.ltf_confirmation) : false,
-          clear_target: row.clear_target !== undefined ? Boolean(row.clear_target) : false,
-          risk_shield_ok: row.risk_shield_ok !== undefined ? Boolean(row.risk_shield_ok) : false,
-          mental_state: row.mental_state || 'NO',
-          risk_percent: Number(row.risk_percent) || 0.2,
-          sl_pips: Number(row.sl_pips) || 0,
-          rr_ratio: Number(row.rr_ratio) || 0,
-          followed_rules: row.followed_rules !== undefined ? Boolean(row.followed_rules) : true,
-          pnl_percent: Number(row.pnl_percent) || 0,
-          result_tag: row.result_tag || 'PROFIT',
-          before_photo: row.before_photo || '',
-          in_trade_photo: row.in_trade_photo || '',
-          after_photo: row.after_photo || '',
-          entry_reason: row.entry_reason || '',
-          sl_reason: row.sl_reason || '',
-          trading_session: row.trading_session || '',
-          news: row.news || '',
-          mistake_category: row.mistake_category || '',
-          htf_trend: row.htf_trend || '',
-          smt_divergence: row.smt_divergence || '',
-          smt_nq: row.smt_nq || '',
-          smt_es: row.smt_es || '',
-          notes: row.notes || '',
-          chart_url: row.chart_url || '',
-          created_at: row.created_at || new Date().toISOString(),
-        }));
+        // Map cloud rows while excluding any trades awaiting offline deletion
+        const mapped: Trade[] = data
+          .map(mapSupabaseRowToTrade)
+          .filter((t) => !pendingDeleteIds.has(t.id));
 
-        // Preserve any locally created/updated trades that haven't synced to Supabase yet
-        const pendingLocalTrades = localBeforeSync.filter((t) => pendingIds.has(t.id));
+        // Preserve ALL locally created/updated trades that haven't synced to Supabase yet
+        const pendingLocalTrades = localBeforeSync.filter(
+          (t) => pendingIds.has(t.id) && !pendingDeleteIds.has(t.id)
+        );
         let finalTrades = mapped;
 
         if (pendingLocalTrades.length > 0) {
@@ -494,7 +670,7 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
           }
         }
 
-        setLocalTrades(finalTrades); // Cache locally without ever dropping pending trades
+        setLocalTrades(finalTrades);
         return { trades: finalTrades, isSupabase: true };
       }
     } catch (err) {
@@ -502,15 +678,17 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
     }
   }
 
-  // Fallback to local
-  return { trades: localBeforeSync, isSupabase: false };
+  // Fallback safely to local storage without losing any trade
+  const safeLocal = localBeforeSync.filter((t) => !pendingDeleteIds.has(t.id));
+  return { trades: safeLocal, isSupabase: false };
 };
 
 export const createTradeRecord = async (trade: Trade, settings?: UserSettings): Promise<{ success: boolean; isSupabase: boolean }> => {
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
 
-  // Update local storage and pending-sync queue first
+  // Update local storage and pending-sync queue first so data is never lost on network drop
+  removePendingDeleteIds([trade.id]);
   addPendingSyncId(trade.id);
   const currentLocal = getLocalTrades();
   const updatedLocal = [trade, ...currentLocal.filter((t) => t.id !== trade.id)];
@@ -539,9 +717,13 @@ export const updateTradeRecord = async (trade: Trade, settings?: UserSettings): 
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
 
+  removePendingDeleteIds([trade.id]);
   addPendingSyncId(trade.id);
   const currentLocal = getLocalTrades();
-  const updatedLocal = currentLocal.map((t) => (t.id === trade.id ? trade : t));
+  const existsLocally = currentLocal.some((t) => t.id === trade.id);
+  const updatedLocal = existsLocally
+    ? currentLocal.map((t) => (t.id === trade.id ? trade : t))
+    : [trade, ...currentLocal];
   setLocalTrades(updatedLocal);
 
   if (client) {
@@ -567,7 +749,9 @@ export const deleteTradeRecord = async (id: string, settings?: UserSettings): Pr
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
 
+  saveSafetySnapshot(`delete_trade_${id}`);
   removePendingSyncIds([id]);
+  addPendingDeleteIds([id]);
   const currentLocal = getLocalTrades();
   const updatedLocal = currentLocal.filter((t) => t.id !== id);
   setLocalTrades(updatedLocal);
@@ -576,6 +760,7 @@ export const deleteTradeRecord = async (id: string, settings?: UserSettings): Pr
     try {
       const { error } = await client.from('sdelkalar').delete().eq('id', id);
       if (!error) {
+        removePendingDeleteIds([id]);
         return { success: true, isSupabase: true };
       }
     } catch (err) {
@@ -588,19 +773,262 @@ export const deleteTradeRecord = async (id: string, settings?: UserSettings): Pr
 
 export const deleteTradesByIds = async (ids: string[], settings?: UserSettings): Promise<void> => {
   if (ids.length === 0) return;
+  saveSafetySnapshot(`bulk_delete_${ids.length}`);
   removePendingSyncIds(ids);
+  addPendingDeleteIds(ids);
   const currentSettings = settings || getLocalSettings();
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
   if (client) {
     try {
-      await client.from('sdelkalar').delete().in('id', ids);
+      const { error } = await client.from('sdelkalar').delete().in('id', ids);
+      if (!error) {
+        removePendingDeleteIds(ids);
+      }
     } catch (err) {
       console.warn('Supabase bulk delete xatosi:', err);
     }
   }
 };
 
+export const flushPendingSync = async (
+  settings?: UserSettings
+): Promise<{ syncedCount: number; remainingCount: number; isSupabase: boolean }> => {
+  const currentSettings = settings || getLocalSettings();
+  const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
+  if (!client) {
+    return { syncedCount: 0, remainingCount: getPendingSyncCount(), isSupabase: false };
+  }
+
+  let syncedCount = 0;
+  const pendingDeletes = getPendingDeleteIds();
+  if (pendingDeletes.length > 0) {
+    try {
+      const { error } = await client.from('sdelkalar').delete().in('id', pendingDeletes);
+      if (!error) {
+        removePendingDeleteIds(pendingDeletes);
+        syncedCount += pendingDeletes.length;
+      }
+    } catch {
+      // keep queued
+    }
+  }
+
+  const pendingUpserts = getPendingSyncIds();
+  if (pendingUpserts.length > 0) {
+    const localMap = new Map(getLocalTrades().map((t) => [t.id, t]));
+    const tradesToPush = pendingUpserts
+      .map((id) => localMap.get(id))
+      .filter((t): t is Trade => Boolean(t));
+
+    if (tradesToPush.length > 0) {
+      try {
+        const { error } = await client
+          .from('sdelkalar')
+          .upsert(tradesToPush.map(mapTradeToSupabaseRow), { onConflict: 'id' });
+        if (!error) {
+          removePendingSyncIds(tradesToPush.map((t) => t.id));
+          syncedCount += tradesToPush.length;
+        }
+      } catch {
+        // keep queued
+      }
+    } else {
+      removePendingSyncIds(pendingUpserts);
+    }
+  }
+
+  return { syncedCount, remainingCount: getPendingSyncCount(), isSupabase: true };
+};
+
+// Cloud backup for user's own accounts, risk settings & custom strategy checklist (survives cache clears & device switches)
+export const syncUserWorkspaceToCloud = async (
+  username: string | undefined,
+  userAccounts: PropAccount[],
+  userSettings: UserSettings,
+  userChecklist: ChecklistItem[]
+): Promise<boolean> => {
+  const client = getSupabaseClient(userSettings.supabase_url, userSettings.supabase_anon_key);
+  if (!client || !username) return false;
+
+  try {
+    const { data: sessionData } = await client.auth.getSession();
+    if (!sessionData.session?.user) return false;
+
+    const { supabase_url: _u, supabase_anon_key: _k, ...safeSettings } = userSettings;
+    const { error } = await client.auth.updateUser({
+      data: {
+        traderank_accounts: userAccounts,
+        traderank_settings: safeSettings,
+        traderank_checklist: userChecklist,
+      },
+    });
+    return !error;
+  } catch (err) {
+    console.warn('Workspace bulut zaxirasi saqlanmadi:', err);
+    return false;
+  }
+};
+
+export const hydrateUserWorkspaceFromCloud = (
+  cloudMeta: Record<string, unknown> | undefined,
+  username: string
+): {
+  accountsMerged: PropAccount[];
+  settingsMerged: UserSettings;
+  checklistMerged: ChecklistItem[];
+} => {
+  const currentAllAccounts = getLocalPropAccounts();
+  let accountsMerged = currentAllAccounts;
+
+  const cloudAccounts = Array.isArray(cloudMeta?.traderank_accounts)
+    ? (cloudMeta.traderank_accounts as PropAccount[])
+    : [];
+
+  if (cloudAccounts.length > 0) {
+    const existingIds = new Set(currentAllAccounts.map((a) => a.id));
+    const missingFromLocal = cloudAccounts.filter((ca) => ca && ca.id && !existingIds.has(ca.id));
+    if (missingFromLocal.length > 0) {
+      accountsMerged = [...currentAllAccounts, ...missingFromLocal];
+      setLocalPropAccounts(accountsMerged);
+    }
+  }
+
+  const localSettings = getLocalSettings(username);
+  let settingsMerged = localSettings;
+  if (cloudMeta?.traderank_settings && typeof cloudMeta.traderank_settings === 'object') {
+    const hasLocalCustom = localStorage.getItem(getSettingsStorageKey(username)) !== null;
+    const cloudSettingsObj = cloudMeta.traderank_settings as Partial<UserSettings>;
+    settingsMerged = hasLocalCustom
+      ? { ...cloudSettingsObj, ...localSettings }
+      : { ...DEFAULT_SETTINGS, ...cloudSettingsObj, supabase_url: localSettings.supabase_url, supabase_anon_key: localSettings.supabase_anon_key };
+    setLocalSettings(settingsMerged, username);
+  }
+
+  const localChecklist = getLocalChecklistItems(username);
+  let checklistMerged = localChecklist;
+  if (Array.isArray(cloudMeta?.traderank_checklist) && cloudMeta.traderank_checklist.length > 0) {
+    const hasLocalChecklist = localStorage.getItem(getChecklistStorageKey(username)) !== null;
+    if (!hasLocalChecklist) {
+      checklistMerged = cloudMeta.traderank_checklist as ChecklistItem[];
+      setLocalChecklistItems(checklistMerged, username);
+    }
+  }
+
+  return { accountsMerged, settingsMerged, checklistMerged };
+};
+
+export interface WorkspaceBackupPayload {
+  app: 'TradeRank';
+  version: number;
+  exported_at: string;
+  username: string;
+  accounts: PropAccount[];
+  trades: Trade[];
+  settings: UserSettings;
+  checklist_items: ChecklistItem[];
+}
+
+export const buildFullBackupPayload = (
+  username: string,
+  userAccounts: PropAccount[],
+  userTrades: Trade[],
+  userSettings: UserSettings,
+  userChecklist: ChecklistItem[]
+): WorkspaceBackupPayload => {
+  const { supabase_url: _u, supabase_anon_key: _k, ...restSettings } = userSettings;
+  return {
+    app: 'TradeRank',
+    version: 1,
+    exported_at: new Date().toISOString(),
+    username,
+    accounts: userAccounts,
+    trades: userTrades,
+    settings: { ...DEFAULT_SETTINGS, ...restSettings, supabase_url: '', supabase_anon_key: '' },
+    checklist_items: userChecklist,
+  };
+};
+
+export const restoreWorkspaceBackup = async (
+  payload: WorkspaceBackupPayload,
+  currentUsername: string,
+  currentSettings: UserSettings
+): Promise<{
+  accounts: PropAccount[];
+  trades: Trade[];
+  settings: UserSettings;
+  checklistItems: ChecklistItem[];
+}> => {
+  saveSafetySnapshot(`restore_backup_${currentUsername}`);
+
+  // 1. Merge accounts safely without deleting existing ones
+  const existingAccounts = getLocalPropAccounts();
+  const accountMap = new Map(existingAccounts.map((a) => [a.id, a]));
+  const importedAccounts = Array.isArray(payload.accounts) ? payload.accounts : [];
+  importedAccounts.forEach((acc) => {
+    if (acc && acc.id) {
+      accountMap.set(acc.id, acc);
+    }
+  });
+  const mergedAccounts = Array.from(accountMap.values());
+  setLocalPropAccounts(mergedAccounts);
+
+  // 2. Merge trades safely without dropping existing ones & sync to Supabase
+  const existingTrades = getLocalTrades();
+  const tradeMap = new Map(existingTrades.map((t) => [t.id, t]));
+  const importedTrades = Array.isArray(payload.trades) ? payload.trades : [];
+  importedTrades.forEach((t) => {
+    if (t && t.id) {
+      tradeMap.set(t.id, { ...t, account_id: t.account_id || 'acc-tradify', account_name: t.account_name || 'Tradify 50K' });
+      addPendingSyncId(t.id);
+    }
+  });
+  const mergedTrades = Array.from(tradeMap.values());
+  setLocalTrades(mergedTrades);
+
+  // Sync restored trades to Supabase
+  const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
+  if (client && importedTrades.length > 0) {
+    try {
+      const { error } = await client
+        .from('sdelkalar')
+        .upsert(importedTrades.map(mapTradeToSupabaseRow), { onConflict: 'id' });
+      if (!error) {
+        removePendingSyncIds(importedTrades.map((t) => t.id));
+      }
+    } catch {
+      // queued via addPendingSyncId
+    }
+  }
+
+  // 3. Restore settings & checklist
+  const mergedSettings: UserSettings = {
+    ...currentSettings,
+    ...(payload.settings || {}),
+    supabase_url: currentSettings.supabase_url,
+    supabase_anon_key: currentSettings.supabase_anon_key,
+  };
+  setLocalSettings(mergedSettings, currentUsername);
+
+  const restoredChecklist =
+    Array.isArray(payload.checklist_items) && payload.checklist_items.length > 0
+      ? payload.checklist_items
+      : getLocalChecklistItems(currentUsername);
+  setLocalChecklistItems(restoredChecklist, currentUsername);
+
+  // 4. Sync user workspace metadata backup
+  const userAccounts = getUserFilteredAccounts(mergedAccounts, currentUsername);
+  await syncUserWorkspaceToCloud(currentUsername, userAccounts, mergedSettings, restoredChecklist);
+
+  return {
+    accounts: mergedAccounts,
+    trades: mergedTrades,
+    settings: mergedSettings,
+    checklistItems: restoredChecklist,
+  };
+};
+
 export const resetAllToDemo = (): void => {
+  saveSafetySnapshot('reset_all_to_demo');
   localStorage.setItem(TRADES_STORAGE_KEY, JSON.stringify(INITIAL_TRADES));
   localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
   localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(DEFAULT_CHECKLIST_ITEMS));

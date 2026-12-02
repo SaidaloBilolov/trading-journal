@@ -26,8 +26,17 @@ import {
   recoverAccountsFromTrades,
   getActiveAccountId,
   setActiveAccountId,
+  getLocalTrades,
   setLocalTrades,
-  resetAllToDemo
+  resetAllToDemo,
+  flushPendingSync,
+  getPendingSyncCount,
+  saveSafetySnapshot,
+  syncUserWorkspaceToCloud,
+  hydrateUserWorkspaceFromCloud,
+  buildFullBackupPayload,
+  restoreWorkspaceBackup,
+  WorkspaceBackupPayload,
 } from './services/storage';
 import { exportTradesToCSV } from './utils/excelExport';
 import { exportTradesToPDF } from './utils/pdfExport';
@@ -45,7 +54,8 @@ export function App() {
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
   // Auth state (Google OAuth only)
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => getActiveUser());
-  const [trades, setTrades] = useState<Trade[]>([]);
+  const [trades, setTrades] = useState<Trade[]>(() => getLocalTrades());
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(() => getPendingSyncCount());
   const [settings, setSettings] = useState<UserSettings>(() => getLocalSettings(getActiveUser()?.username));
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>(() =>
     getLocalChecklistItems(getActiveUser()?.username)
@@ -77,28 +87,53 @@ export function App() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Initial load & Supabase Google OAuth session sync
+  // Initial load & Supabase Google OAuth session sync + auto-reconnect flush
   useEffect(() => {
     const loadData = async () => {
       const res = await fetchAllTrades(settings);
       setTrades(res.trades);
+      setPendingSyncCount(getPendingSyncCount());
     };
     loadData();
 
+    const handleOnline = async () => {
+      const syncRes = await flushPendingSync(settings);
+      setPendingSyncCount(syncRes.remainingCount);
+      if (syncRes.syncedCount > 0) {
+        const refreshed = await fetchAllTrades(settings);
+        setTrades(refreshed.trades);
+        showToast(`${syncRes.syncedCount} ta oflayn o‘zgarish bulutga saqlandi!`);
+      }
+    };
+    window.addEventListener('online', handleOnline);
+
     const client = getSupabaseClient(settings.supabase_url, settings.supabase_anon_key);
-    if (!client) return;
+    if (!client) {
+      return () => {
+        window.removeEventListener('online', handleOnline);
+      };
+    }
 
     const applyGoogleUser = (sbUser: NonNullable<Awaited<ReturnType<typeof client.auth.getSession>>['data']['session']>['user']) => {
       const mapped = mapSupabaseUserToAppUser(sbUser);
       setActiveUserSession(mapped);
       setCurrentUser(mapped);
-      const userAccs = getUserFilteredAccounts(getLocalPropAccounts(), mapped.username);
+
+      const hydrated = hydrateUserWorkspaceFromCloud(
+        sbUser.user_metadata as Record<string, unknown> | undefined,
+        mapped.username
+      );
+      setAccounts(hydrated.accountsMerged);
+      setSettings(hydrated.settingsMerged);
+      setChecklistItems(hydrated.checklistMerged);
+
+      const userAccs = getUserFilteredAccounts(hydrated.accountsMerged, mapped.username);
       if (userAccs.length > 0) {
         const savedAccountId = getActiveAccountId();
         const matched = userAccs.find((a) => a.id === savedAccountId);
         if (matched) {
           setActiveAccountIdState(matched.id);
-        } else if (!savedAccountId) {
+        } else {
           setActiveAccountIdState(userAccs[0].id);
           setActiveAccountId(userAccs[0].id);
         }
@@ -124,6 +159,7 @@ export function App() {
     });
 
     return () => {
+      window.removeEventListener('online', handleOnline);
       authListener.subscription.unsubscribe();
     };
   }, []);
@@ -221,13 +257,20 @@ export function App() {
     setAccounts(updated);
     setLocalPropAccounts(updated);
     handleSelectAccount(acc.id);
+    if (currentUser?.username) {
+      const userAccs = getUserFilteredAccounts(updated, currentUser.username);
+      void syncUserWorkspaceToCloud(currentUser.username, userAccs, settings, checklistItems);
+    }
     showToast(`"${acc.name}" prop hisobi muvaffaqiyatli qo‘shildi!`);
   };
 
   const handleDeleteAccount = async (id: string) => {
+    saveSafetySnapshot(`delete_account_${id}`);
     const deletedAcc = accounts.find((a) => a.id === id);
-    const tradesToDelete = trades.filter((t) => (t.account_id || 'acc-tradify') === id);
-    const remainingTrades = trades.filter((t) => (t.account_id || 'acc-tradify') !== id);
+    const belongsToAccount = (t: Trade) =>
+      t.account_id === id || (id === 'acc-tradify' && !t.account_id);
+    const tradesToDelete = trades.filter(belongsToAccount);
+    const remainingTrades = trades.filter((t) => !belongsToAccount(t));
     setTrades(remainingTrades);
     setLocalTrades(remainingTrades);
 
@@ -243,6 +286,11 @@ export function App() {
     }
 
     await deleteTradesByIds(tradesToDelete.map((t) => t.id), settings);
+    if (currentUser?.username) {
+      const userAccs = getUserFilteredAccounts(updated, currentUser.username);
+      void syncUserWorkspaceToCloud(currentUser.username, userAccs, settings, checklistItems);
+    }
+    setPendingSyncCount(getPendingSyncCount());
     showToast(`"${deletedAcc?.name || 'Hisob'}" muvaffaqiyatli o‘chirildi`);
   };
 
@@ -275,6 +323,7 @@ export function App() {
     if (editingTrade) {
       setTrades((prev) => prev.map((t) => (t.id === trade.id ? trade : t)));
       const res = await updateTradeRecord(trade, settings);
+      setPendingSyncCount(getPendingSyncCount());
       showToast(
         res.isSupabase
           ? 'Sdelka muvaffaqiyatli tahrirlandi va bulutga saqlandi!'
@@ -283,6 +332,7 @@ export function App() {
     } else {
       setTrades((prev) => [trade, ...prev]);
       const res = await createTradeRecord(trade, settings);
+      setPendingSyncCount(getPendingSyncCount());
       showToast(
         res.isSupabase
           ? 'Yangi sdelka jurnallandi va Supabase’ga saqlandi!'
@@ -294,12 +344,16 @@ export function App() {
   const handleDeleteTrade = async (id: string) => {
     await deleteTradeRecord(id, settings);
     setTrades((prev) => prev.filter((t) => t.id !== id));
+    setPendingSyncCount(getPendingSyncCount());
     showToast('Sdelka o‘chirildi');
   };
 
   const handleSaveSettings = (newSettings: UserSettings) => {
     setSettings(newSettings);
     setLocalSettings(newSettings, currentUser?.username);
+    if (currentUser?.username) {
+      void syncUserWorkspaceToCloud(currentUser.username, visibleAccounts, newSettings, checklistItems);
+    }
     showToast('Sozlamalar va strategiya saqlandi!');
   };
 
@@ -308,6 +362,7 @@ export function App() {
     if (!trade) return;
     const updated = { ...trade, chart_url: newUrl, before_photo: newUrl };
     await updateTradeRecord(updated, settings);
+    setPendingSyncCount(getPendingSyncCount());
     setTrades((prev) => prev.map((t) => (t.id === tradeId ? updated : t)));
     if (selectedTradeForDetail && selectedTradeForDetail.id === tradeId) {
       setSelectedTradeForDetail(updated);
@@ -318,7 +373,59 @@ export function App() {
   const handleSaveChecklistItems = (newItems: ChecklistItem[]) => {
     setChecklistItems(newItems);
     setLocalChecklistItems(newItems, currentUser?.username);
+    if (currentUser?.username) {
+      void syncUserWorkspaceToCloud(currentUser.username, visibleAccounts, settings, newItems);
+    }
     showToast('Strategiya shartlari yangilandi!');
+  };
+
+  const handleExportFullBackup = () => {
+    if (!currentUser) return;
+    const payload = buildFullBackupPayload(
+      currentUser.username,
+      visibleAccounts,
+      userTrades,
+      settings,
+      checklistItems
+    );
+    const json = JSON.stringify(payload, null, 2);
+    const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const dateStr = new Date().toISOString().split('T')[0];
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `TradeRank_Backup_${dateStr}.json`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('To‘liq zaxira nusxa (.json) yuklab olindi!');
+  };
+
+  const handleRestoreFullBackup = async (payload: WorkspaceBackupPayload) => {
+    if (!currentUser) return;
+    const restored = await restoreWorkspaceBackup(payload, currentUser.username, settings);
+    setAccounts(restored.accounts);
+    setTrades(restored.trades);
+    setSettings(restored.settings);
+    setChecklistItems(restored.checklistItems);
+    setPendingSyncCount(getPendingSyncCount());
+    showToast('Zaxira nusxa muvaffaqiyatli tiklandi va bulutga saqlandi!');
+  };
+
+  const handleManualSyncNow = async () => {
+    const syncRes = await flushPendingSync(settings);
+    const refreshed = await fetchAllTrades(settings);
+    setTrades(refreshed.trades);
+    setPendingSyncCount(getPendingSyncCount());
+    if (currentUser?.username) {
+      await syncUserWorkspaceToCloud(currentUser.username, visibleAccounts, settings, checklistItems);
+    }
+    showToast(
+      syncRes.remainingCount === 0
+        ? 'Barcha ma’lumotlar bulut bilan 100% sinxronlandi!'
+        : `${syncRes.syncedCount} ta saqlandi, ${syncRes.remainingCount} ta kutilmoqda`
+    );
   };
 
   const handleExportExcel = () => {
@@ -627,6 +734,10 @@ export function App() {
         onSaveChecklistItems={handleSaveChecklistItems}
         onResetDemo={handleResetDemo}
         canManageSupabase={isOwnerAccount}
+        pendingSyncCount={pendingSyncCount}
+        onExportBackup={handleExportFullBackup}
+        onRestoreBackup={handleRestoreFullBackup}
+        onSyncNow={handleManualSyncNow}
       />
 
       {/* Footer in Uzbek */}
