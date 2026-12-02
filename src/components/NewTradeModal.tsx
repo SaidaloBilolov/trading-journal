@@ -29,7 +29,8 @@ import {
   DisciplineLevel, 
   MentalState, 
   ResultTag, 
-  PropAccount 
+  PropAccount,
+  ChecklistItem
 } from '../types/journal';
 
 interface NewTradeModalProps {
@@ -42,6 +43,9 @@ interface NewTradeModalProps {
   prefillChecklistScore?: number;
   prefillChecklistTotal?: number;
   prefillSessionSweep?: boolean;
+  checklistItems?: ChecklistItem[];
+  strategyType?: 'ict' | 'classic' | 'custom';
+  strategyName?: string;
 }
 
 export const POPULAR_INSTRUMENTS = [
@@ -90,6 +94,9 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   prefillChecklistScore = 0,
   prefillChecklistTotal = 7,
   prefillSessionSweep = false,
+  checklistItems = [],
+  strategyType = 'ict',
+  strategyName = 'ICT Smart Money',
 }) => {
   // Active Tab inside modal
   const [activeTab, setActiveTab] = useState<'main' | 'checklist' | 'notion' | 'photos'>('main');
@@ -163,18 +170,34 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const [inTradePhoto, setInTradePhoto] = useState('');
   const [afterPhoto, setAfterPhoto] = useState('');
   const [notes, setNotes] = useState('');
+  const [customCheckMap, setCustomCheckMap] = useState<Record<string, boolean>>({});
 
-  // Auto calculate checklist score (1 ta sessiya sweepi bo'lsa ham likvidlik to'liq qondiriladi!)
+  const activeStrategyItems = useMemo(
+    () => checklistItems.filter((it) => it.enabled),
+    [checklistItems]
+  );
+  const isCustomStrategyMode = strategyType !== 'ict' && activeStrategyItems.length > 0;
+
+  // Auto calculate checklist score (ICT vs Custom/Classic)
   const hasLiquiditySweep = Boolean(asiaSweep || londonSweep || nySweep || sessionSweep);
-  
-  const currentCheckScore = [
+  const ictCheckScore = [
     hasLiquiditySweep,
     htfFvgOb,
     ltfConfirmation,
     clearTarget,
     riskShieldOk,
   ].filter(Boolean).length;
-  const currentCheckTotal = 5;
+
+  const customMandatoryItems = activeStrategyItems.filter((it) => it.is_mandatory);
+  const customMandatoryPassed =
+    customMandatoryItems.length > 0
+      ? customMandatoryItems.every((it) => Boolean(customCheckMap[it.id]))
+      : true;
+  const customCheckScore = activeStrategyItems.filter((it) => Boolean(customCheckMap[it.id])).length;
+
+  const currentCheckScore = isCustomStrategyMode ? customCheckScore : ictCheckScore;
+  const currentCheckTotal = isCustomStrategyMode ? activeStrategyItems.length : 5;
+  const effectiveMandatoryPassed = isCustomStrategyMode ? customMandatoryPassed : hasLiquiditySweep;
 
   // Selected Account details for dynamic % calculation
   const currentAccountObj = useMemo(() => {
@@ -249,6 +272,14 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setInTradePhoto(editTrade.in_trade_photo || '');
       setAfterPhoto(editTrade.after_photo || '');
       setNotes(editTrade.notes || '');
+      if (isCustomStrategyMode) {
+        const initialMap: Record<string, boolean> = {};
+        const passedAll = editTrade.checklist_score >= activeStrategyItems.length || editTrade.discipline === 'A_PLUS';
+        activeStrategyItems.forEach((it, idx) => {
+          initialMap[it.id] = passedAll || idx < (editTrade.checklist_score || 0);
+        });
+        setCustomCheckMap(initialMap);
+      }
     } else {
       setAccountId(accounts.find((a) => a.id === activeAccountId)?.id || accounts[0]?.id || 'acc-tradify');
       setOrderName('Order');
@@ -299,8 +330,17 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setInTradePhoto('');
       setAfterPhoto('');
       setNotes('');
+      if (isCustomStrategyMode) {
+        const preMap: Record<string, boolean> = {};
+        activeStrategyItems.forEach((it, idx) => {
+          preMap[it.id] = prefillChecklistScore > 0 && idx < prefillChecklistScore;
+        });
+        setCustomCheckMap(preMap);
+      } else {
+        setCustomCheckMap({});
+      }
     }
-  }, [editTrade, isOpen, activeAccountId, prefillSessionSweep]);
+  }, [editTrade, isOpen, activeAccountId, prefillSessionSweep, prefillChecklistScore, isCustomStrategyMode, activeStrategyItems]);
 
   if (!isOpen) return null;
 
@@ -360,7 +400,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     const activeAccObj = accounts.find((a) => a.id === accountId);
 
     // 100% checklist mukofot animatsiyasi (Confetti)
-    if (hasLiquiditySweep && currentCheckScore >= 5) {
+    if (effectiveMandatoryPassed && currentCheckScore >= currentCheckTotal) {
       try {
         confetti({
           particleCount: 90,
@@ -392,8 +432,13 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       duration: duration.trim() || '10m',
       checklist_score: currentCheckScore,
       checklist_total: currentCheckTotal,
-      discipline: hasLiquiditySweep && currentCheckScore >= 5 ? 'A_PLUS' : hasLiquiditySweep ? 'PARTIAL' : 'RULE_VIOLATION',
-      session_sweep: hasLiquiditySweep,
+      discipline:
+        effectiveMandatoryPassed && currentCheckScore >= currentCheckTotal
+          ? 'A_PLUS'
+          : effectiveMandatoryPassed
+          ? 'PARTIAL'
+          : 'RULE_VIOLATION',
+      session_sweep: effectiveMandatoryPassed,
       mental_state: mentalState,
       notes: notes.trim(),
       chart_url: chartUrl.trim() || beforePhoto.trim() || '',
@@ -486,7 +531,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <CheckSquare className="w-3.5 h-3.5" /> Strategiya Galochkalari ({currentCheckScore}/7)
+            <CheckSquare className="w-3.5 h-3.5" /> Strategiya Galochkalari ({currentCheckScore}/{currentCheckTotal})
           </button>
 
           <button
@@ -871,22 +916,73 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-white text-sm flex items-center gap-2">
-                      <CheckSquare className="w-4 h-4 text-emerald-400" /> Savdodan Oldingi Shartlar (Galochkalar)
+                      <CheckSquare className="w-4 h-4 text-emerald-400" />
+                      {isCustomStrategyMode ? `${strategyName} — Strategiya Shartlari` : 'Savdodan Oldingi Shartlar (Galochkalar)'}
                     </span>
                     <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded border ${
-                      currentCheckScore === 5
+                      currentCheckScore === currentCheckTotal
                         ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                        : currentCheckScore >= 4
+                        : currentCheckScore >= Math.max(1, currentCheckTotal - 1)
                           ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30'
                           : 'bg-slate-800 text-slate-400 border-slate-700'
                     }`}>
-                      {currentCheckScore} / {currentCheckTotal} {currentCheckScore === 5 ? '✨ IDEAL SETUP (100%)' : 'bajarildi'}
+                      {currentCheckScore} / {currentCheckTotal} {currentCheckScore === currentCheckTotal ? '✨ IDEAL SETUP (100%)' : 'bajarildi'}
                     </span>
                   </div>
 
-                  <p className="text-slate-400 text-xs mb-3">
-                    Har bir shartni tekshirib galochka qo‘ying. <strong>Asia yoki London sessiyalaridan kamida 1 tasida likvidlik (sweep) olinsa yetarli</strong> — to‘liq 5/5 Ideal Setup hisoblanadi!
-                  </p>
+                  {isCustomStrategyMode ? (
+                    <div className="space-y-2.5">
+                      <p className="text-slate-400 text-xs mb-3">
+                        Sozlamalarda yaratgan <strong>{strategyName}</strong> strategiyangiz bo‘yicha bajarilgan shartlarni belgilang:
+                      </p>
+                      {activeStrategyItems.map((item, idx) => {
+                        const checked = Boolean(customCheckMap[item.id]);
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() =>
+                              setCustomCheckMap((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
+                            }
+                            className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
+                              checked
+                                ? 'bg-emerald-950/20 border-emerald-500/40 text-white'
+                                : 'bg-slate-900/40 border-slate-800 text-slate-400'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              {checked ? (
+                                <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                              ) : (
+                                <Square className="w-4 h-4 text-slate-600 shrink-0" />
+                              )}
+                              <div>
+                                <strong className="block text-xs flex items-center gap-1.5">
+                                  <span>{idx + 1}. {item.title}</span>
+                                  {item.is_mandatory && (
+                                    <span className="text-[10px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-mono">
+                                      Majburiy
+                                    </span>
+                                  )}
+                                </strong>
+                                <span className="text-[11px] text-slate-400">{item.description}</span>
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[10px] font-mono px-2 py-0.5 rounded shrink-0 ${
+                                checked ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'
+                              }`}
+                            >
+                              {checked ? 'HA' : 'YO‘Q'}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-slate-400 text-xs mb-3">
+                        Har bir shartni tekshirib galochka qo‘ying. <strong>Asia yoki London sessiyalaridan kamida 1 tasida likvidlik (sweep) olinsa yetarli</strong> — to‘liq 5/5 Ideal Setup hisoblanadi!
+                      </p>
 
                   {/* Liquidity Sweep Status Banner */}
                   <div className={`mb-3 p-2.5 rounded-xl border flex items-center justify-between transition ${
@@ -1105,6 +1201,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                     </div>
 
                   </div>
+                    </>
+                  )}
                 </div>
 
                 {/* Followed Rules Switcher (Соблюдал ли ты правила?) */}
@@ -1424,11 +1522,17 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
           <div className="p-4 px-6 border-t border-slate-800 bg-[#070b14] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-lg border ${
-                sessionSweep 
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' 
+                effectiveMandatoryPassed
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
                   : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
               }`}>
-                {sessionSweep ? '✓ Sweep Tasdiqlangan' : '⚠ Diqqat: Sweep bo‘lmagan!'}
+                {isCustomStrategyMode
+                  ? effectiveMandatoryPassed
+                    ? '✓ Asosiy Shartlar Tasdiqlangan'
+                    : '⚠ Diqqat: Majburiy shart bajarilmagan!'
+                  : effectiveMandatoryPassed
+                  ? '✓ Sweep Tasdiqlangan'
+                  : '⚠ Diqqat: Sweep bo‘lmagan!'}
               </span>
             </div>
 

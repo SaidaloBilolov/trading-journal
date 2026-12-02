@@ -104,6 +104,8 @@ export interface UserSettings {
   require_session_sweep: boolean;
   supabase_url: string;
   supabase_anon_key: string;
+  strategy_type?: 'ict' | 'classic' | 'custom';
+  strategy_name?: string;
 }
 
 export interface DailySummary {

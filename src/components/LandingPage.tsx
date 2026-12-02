@@ -53,9 +53,9 @@ const HERO_TOOLS: { id: PreviewToolId; label: string; title: string; desc: strin
   },
   {
     id: 'checklist',
-    label: 'Pre-Trade Checklist',
-    title: 'Savdodan Oldingi Temir Filtr',
-    desc: 'Asia/London Sweep, H4/H1 zona, M1/M3/M5 tasdiq va kunlik risk qalqonini tekshiring.',
+    label: 'ICT & Classic Strategiya',
+    title: 'Individual Strategiya Konstruktori',
+    desc: 'Sozlamalarda o‘zingizga mos ICT, Classic (Texnik Tahlil) yoki Maxsus shartlarni tuzing.',
   },
   {
     id: 'export',
@@ -465,10 +465,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="space-y-1">
             <div className="text-lg sm:text-xl font-extrabold text-white flex items-center justify-center sm:justify-start gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-400" />
-              <span>Pre-Trade Filtr</span>
+              <span>ICT & Classic Strategiya</span>
             </div>
             <p className="text-xs text-slate-400">
-              Sweep, HTF FVG/OB, LTF tasdiq va kunlik risk qalqonisiz savdo yo‘q
+              Har bir treyder o‘z shaxsiy strategiyasi va majburiy shartlarini erkin tuzadi
             </p>
           </div>
           <div className="space-y-1">
@@ -692,6 +692,74 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
         </div>
+        {/* BLOCK 4: INDIVIDUAL STRATEGIYA KONSTRUKTORI (ICT / CLASSIC / CUSTOM) */}
+        <div id="strategies" className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center scroll-mt-24">
+          <div className="lg:col-span-6 order-2 lg:order-1">
+            <div className="rounded-3xl bg-[#0b101b] border border-emerald-500/30 p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                <span className="text-xs font-bold text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-emerald-400" />
+                  Individual Strategiya Shablonlari
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  Har kimga alohida
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/30 space-y-2">
+                  <span className="text-xs font-bold text-emerald-400 block">⚡ ICT Smart Money</span>
+                  <ul className="text-[11px] text-slate-400 space-y-1">
+                    <li>• Asia / London Sweep</li>
+                    <li>• H4 / H1 FVG yoki OB</li>
+                    <li>• M1 / M3 / M5 MSS & iFVG</li>
+                  </ul>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-2">
+                  <span className="text-xs font-bold text-cyan-400 block">📊 Classic Texnik Tahlil</span>
+                  <ul className="text-[11px] text-slate-400 space-y-1">
+                    <li>• D1 / H4 Trend Yo‘nalishi</li>
+                    <li>• Support / Resistance & Trendline</li>
+                    <li>• Breakout/Retest + Volume & 1:2 R:R</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-950/25 border border-amber-500/30 text-[11px] text-amber-200">
+                🛠️ <strong>Maxsus rejim:</strong> Sozlamalar → <em>Strategiya & Shartlar</em> orqali istalgan shartni tahrirlang, majburiy belgilang yoki yangi qoida qo‘shing!
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 order-1 lg:order-2 space-y-5">
+            <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">
+              04 • Individual Strategiya Konstruktori
+            </span>
+            <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
+              ICT, Classic yoki o‘z shaxsiy strategiyangizni yozing
+            </h3>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              Siz ICT Smart Money bo‘yicha savdo qilasizmi yoki klassik Support/Resistance,
+              Breakout va Price Action bilan ishlaysizmi? Sozlamalar orqali har bir foydalanuvchi
+              o‘zi uchun alohida strategiya va majburiy tekshiruv shartlarini tuzib oladi.
+            </p>
+            <ul className="space-y-2.5 text-xs sm:text-sm text-slate-300">
+              <li className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Tayyor ICT va Classic shablonlarni 1 klikda yuklash</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Har bir shartni tahrirlash, majburiy qilish yoki yangi qoida qo‘shish</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Pre-Trade Checklist va XP mukofotlari sizning strategiyangizga moslashadi</span>
+              </li>
+            </ul>
+          </div>
+        </div>
       </section>
 
       {/* ==========================================
@@ -726,8 +794,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <h3 className="text-lg font-bold text-white">Checklist & Sdelkani Yozing</h3>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Savdodan oldin 5 ta shartni tekshiring, sdelkani Before/In/After linklari va
-                emotsiya izohi bilan saqlang.
+                Sozlamalarda ICT, Classic yoki o‘z shaxsiy strategiya shartlaringizni tuzing, keyin
+                har bir sdelkani Before/In/After linklari bilan saqlang.
               </p>
             </div>
 

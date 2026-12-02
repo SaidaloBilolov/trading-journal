@@ -255,11 +255,24 @@ export const setLocalTrades = (trades: Trade[]): void => {
   }
 };
 
-export const getLocalSettings = (): UserSettings => {
+const getSettingsStorageKey = (username?: string): string => {
+  const cleanUser = (username || 'said').toLowerCase();
+  if (cleanUser === 'said') return SETTINGS_STORAGE_KEY;
+  return `${SETTINGS_STORAGE_KEY}_u_${getUserSlug(cleanUser) || 'user'}`;
+};
+
+const getChecklistStorageKey = (username?: string): string => {
+  const cleanUser = (username || 'said').toLowerCase();
+  if (cleanUser === 'said') return CHECKLIST_STORAGE_KEY;
+  return `${CHECKLIST_STORAGE_KEY}_u_${getUserSlug(cleanUser) || 'user'}`;
+};
+
+export const getLocalSettings = (username?: string): UserSettings => {
   try {
-    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    const key = getSettingsStorageKey(username);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(DEFAULT_SETTINGS));
+      localStorage.setItem(key, JSON.stringify(DEFAULT_SETTINGS));
       return DEFAULT_SETTINGS;
     }
     return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
@@ -269,19 +282,21 @@ export const getLocalSettings = (): UserSettings => {
   }
 };
 
-export const setLocalSettings = (settings: UserSettings): void => {
+export const setLocalSettings = (settings: UserSettings, username?: string): void => {
   try {
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    const key = getSettingsStorageKey(username);
+    localStorage.setItem(key, JSON.stringify(settings));
   } catch (e) {
     console.error('Lokal sozlamalarni saqlashda xatolik:', e);
   }
 };
 
-export const getLocalChecklistItems = (): ChecklistItem[] => {
+export const getLocalChecklistItems = (username?: string): ChecklistItem[] => {
   try {
-    const raw = localStorage.getItem(CHECKLIST_STORAGE_KEY);
+    const key = getChecklistStorageKey(username);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(DEFAULT_CHECKLIST_ITEMS));
+      localStorage.setItem(key, JSON.stringify(DEFAULT_CHECKLIST_ITEMS));
       return DEFAULT_CHECKLIST_ITEMS;
     }
     return JSON.parse(raw);
@@ -291,9 +306,10 @@ export const getLocalChecklistItems = (): ChecklistItem[] => {
   }
 };
 
-export const setLocalChecklistItems = (items: ChecklistItem[]): void => {
+export const setLocalChecklistItems = (items: ChecklistItem[], username?: string): void => {
   try {
-    localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(items));
+    const key = getChecklistStorageKey(username);
+    localStorage.setItem(key, JSON.stringify(items));
   } catch (e) {
     console.error('Lokal checklist shartlarini saqlashda xatolik:', e);
   }

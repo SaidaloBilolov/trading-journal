@@ -38,6 +38,44 @@ export const DEFAULT_CHECKLIST_ITEMS: ChecklistItem[] = [
   },
 ];
 
+export const CLASSIC_CHECKLIST_ITEMS: ChecklistItem[] = [
+  {
+    id: 'classic-trend',
+    title: 'HTF Trend Yo‘nalishi (D1 / H4)',
+    description: 'Bozorning asosiy yo‘nalishi va strukturasi aniqlandimi (Uptrend / Downtrend)?',
+    is_mandatory: true,
+    enabled: true,
+  },
+  {
+    id: 'classic-sr',
+    title: 'Kuchli Support / Resistance yoki Trendline',
+    description: 'Narx muhim texnik daraja, Supply/Demand yoki trend chizig‘iga keldimi?',
+    is_mandatory: false,
+    enabled: true,
+  },
+  {
+    id: 'classic-pattern',
+    title: 'Breakout / Retest yoki Candlestick Pattern',
+    description: 'Daraja sinishi va retesti yoki Pin Bar / Engulfing tasdiq shakllandimi?',
+    is_mandatory: false,
+    enabled: true,
+  },
+  {
+    id: 'classic-confirm',
+    title: 'Volume / Indikator Tasdiq (EMA / RSI)',
+    description: 'Savdo hajmi (Volume) yoki indikator signali yo‘nalishni tasdiqladimi?',
+    is_mandatory: false,
+    enabled: true,
+  },
+  {
+    id: 'classic-risk',
+    title: 'Qat’iy Stop Loss & Minimal 1:2 R:R',
+    description: 'Stop Loss texnik daraja ortiga qo‘yildimi va foyda/risk nisbati kamida 1:2 mi?',
+    is_mandatory: false,
+    enabled: true,
+  },
+];
+
 export const DEFAULT_SETTINGS: UserSettings = {
   initial_balance: 50000,
   max_drawdown_limit: 48000,
@@ -48,6 +86,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
   require_session_sweep: true,
   supabase_url: 'https://hmhfppjzxxpsgevccdaf.supabase.co',
   supabase_anon_key: 'sb_publishable_8j74r89WjIpzexSU_YcGTA_9eD2sUpj',
+  strategy_type: 'ict',
+  strategy_name: 'ICT Smart Money',
 };
 
 export const INITIAL_TRADES: Trade[] = [

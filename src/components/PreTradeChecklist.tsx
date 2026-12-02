@@ -30,26 +30,26 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
   onOpenTradeWithChecklist,
 }) => {
   // Checkbox states stored by item id
-  const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({
-    'session-sweep': false,
-    'htf-zone': false,
-    'ltf-confirmation': false,
-    'clear-target': false,
-    'risk-and-shield': false,
-  });
+  const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
 
   const activeItems = items.filter((item) => item.enabled);
   const totalCount = activeItems.length;
-  
+  const strategyType = settings.strategy_type || 'ict';
+  const strategyName = settings.strategy_name || (strategyType === 'classic' ? 'Classic Texnik Tahlil' : 'ICT Smart Money');
+
   // Calculate score
   const currentScore = activeItems.filter((item) => checkedMap[item.id]).length;
-  
-  // Check mandatory session sweep
-  const sessionSweepItem = activeItems.find((it) => it.id === 'session-sweep');
-  const isSessionSweepChecked = sessionSweepItem ? Boolean(checkedMap['session-sweep']) : true;
 
-  // Rules: Green pass ONLY IF minimum score achieved AND session sweep is checked
-  const isGreenLight = currentScore >= settings.min_checklist_score && isSessionSweepChecked;
+  // Check all mandatory rules dynamically (works for ICT, Classic, and Custom)
+  const mandatoryItems = activeItems.filter((it) => it.is_mandatory);
+  const isMandatoryPassed =
+    mandatoryItems.length > 0
+      ? mandatoryItems.every((it) => Boolean(checkedMap[it.id]))
+      : true;
+  const effectiveMinScore = Math.min(settings.min_checklist_score, Math.max(1, totalCount));
+
+  // Rules: Green pass ONLY IF minimum score achieved AND all mandatory rules are checked
+  const isGreenLight = totalCount > 0 && currentScore >= effectiveMinScore && isMandatoryPassed;
 
   // Shield checks
   const isTradeLimitReached = todayTradeCount >= settings.max_daily_trades;
@@ -62,8 +62,9 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
       
       // If newly became green light, trigger celebration
       const newScore = activeItems.filter((item) => next[item.id]).length;
-      const sweepNow = next['session-sweep'];
-      if (newScore >= settings.min_checklist_score && sweepNow && !isGreenLight) {
+      const mandatoryNow =
+        mandatoryItems.length > 0 ? mandatoryItems.every((it) => Boolean(next[it.id])) : true;
+      if (newScore >= effectiveMinScore && mandatoryNow && !isGreenLight) {
         try {
           confetti({
             particleCount: 50,
@@ -89,7 +90,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
   };
 
   const handleCreateTrade = () => {
-    onOpenTradeWithChecklist(currentScore, totalCount, isSessionSweepChecked);
+    onOpenTradeWithChecklist(currentScore, totalCount, isMandatoryPassed);
   };
 
   return (
@@ -128,10 +129,10 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
           <div>
             <div className="flex items-center space-x-2">
               <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20 uppercase tracking-wider flex items-center gap-1">
-                <Zap className="w-3.5 h-3.5" /> 1-Bosqich: Intizom Nazorati
+                <Zap className="w-3.5 h-3.5" /> {strategyName}
               </span>
               <span className="text-xs text-slate-400 font-mono">
-                Min. ruxsat: {settings.min_checklist_score}/{totalCount}
+                Min. ruxsat: {effectiveMinScore}/{totalCount}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-white mt-1.5 tracking-tight">
@@ -178,7 +179,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                       SAVDO QILISH MUMKIN — SETUP TASDIQLANDI
                     </h3>
                     <p className="text-xs text-emerald-200/80 mt-0.5">
-                      Sessiya Sweep va barcha asosiy shartlar to‘liq bajarildi. Xotirjamlik bilan reja asosida kiring.
+                      {strategyName} strategiyangizning barcha majburiy shartlari bajarildi. Xotirjamlik bilan reja asosida kiring.
                     </p>
                   </div>
                 </div>
@@ -200,18 +201,18 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
             </div>
           ) : (
             <div className={`p-5 sm:p-6 rounded-2xl border-2 transition-all duration-300 ${
-              !isSessionSweepChecked
+              !isMandatoryPassed
                 ? 'bg-rose-950/70 border-rose-500/80 shadow-2xl shadow-rose-950/60'
                 : 'bg-amber-950/50 border-amber-500/70 shadow-xl shadow-amber-950/40'
             }`}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-4">
                   <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-lg ${
-                    !isSessionSweepChecked 
+                    !isMandatoryPassed 
                       ? 'bg-rose-500/20 border border-rose-500/50 text-rose-400 shadow-rose-500/20 animate-pulse'
                       : 'bg-amber-500/20 border border-amber-500/50 text-amber-400 shadow-amber-500/20'
                   }`}>
-                    {!isSessionSweepChecked ? (
+                    {!isMandatoryPassed ? (
                       <XCircle className="w-7 h-7" />
                     ) : (
                       <AlertTriangle className="w-7 h-7" />
@@ -220,25 +221,29 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                        !isSessionSweepChecked
+                        !isMandatoryPassed
                           ? 'bg-rose-500 text-white'
                           : 'bg-amber-400 text-slate-950'
                       }`}>
-                        {!isSessionSweepChecked ? 'QIZIL TAQIQ' : 'KUTISH REJIMI'}
+                        {!isMandatoryPassed ? 'QIZIL TAQIQ' : 'KUTISH REJIMI'}
                       </span>
                       <span className="text-xs font-mono text-slate-300">
-                        Hozirgi ball: {currentScore} / {totalCount} (Kamida {settings.min_checklist_score} ta shart kerak)
+                        Hozirgi ball: {currentScore} / {totalCount} (Kamida {effectiveMinScore} ta shart kerak)
                       </span>
                     </div>
                     <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white mt-1">
-                      {!isSessionSweepChecked
-                        ? 'DIQQAT: SWEEP BO‘LMAGAN — KIRMA, SWEEP BO‘LGUNCHA KUT!'
-                        : 'KUTING — SHARTLAR TO‘LIQ EMAS (SWEEP BO‘LMASA KIRMA)'}
+                      {!isMandatoryPassed
+                        ? strategyType === 'ict'
+                          ? 'DIQQAT: SWEEP BO‘LMAGAN — KIRMA, SWEEP BO‘LGUNCHA KUT!'
+                          : 'DIQQAT: MAJBURIY SHART BAJARILMAGAN — KIRISH TAQIQLANADI!'
+                        : 'KUTING — STRATEGIYA SHARTLARI TO‘LIQ EMAS'}
                     </h3>
                     <p className="text-xs text-slate-300 mt-0.5">
-                      {!isSessionSweepChecked
-                        ? 'Osiyo, London yoki New York sessiyasi likvidligi olinmasdan savdoga kirish — depozitni xavf ostiga qo‘yadi!'
-                        : 'Shartlarni to‘liq bajarilmaguncha sabr bilan kuting. Bozor orqasidan quvishingiz shart emas.'}
+                      {!isMandatoryPassed
+                        ? strategyType === 'ict'
+                          ? 'Osiyo, London yoki New York sessiyasi likvidligi olinmasdan savdoga kirish — depozitni xavf ostiga qo‘yadi!'
+                          : `"${strategyName}" bo‘yicha majburiy belgilangan shartlar bajarilmaguncha savdoga kirmang!`
+                        : 'Shartlar to‘liq bajarilmaguncha sabr bilan kuting. Bozor orqasidan quvishingiz shart emas.'}
                     </p>
                   </div>
                 </div>
@@ -256,7 +261,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
         <div className="space-y-3.5">
           {activeItems.map((item, index) => {
             const isChecked = Boolean(checkedMap[item.id]);
-            const isSweep = item.id === 'session-sweep';
+            const isSweep = item.is_mandatory;
 
             return (
               <div

@@ -41,13 +41,14 @@ import { AccountOnboardingModal } from './components/AccountOnboardingModal';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [settings, setSettings] = useState<UserSettings>(getLocalSettings());
-  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>(getLocalChecklistItems());
-  const [isSupabaseConnected, setIsSupabaseConnected] = useState(false);
-
   // Auth state (Google OAuth only)
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => getActiveUser());
+  const [trades, setTrades] = useState<Trade[]>([]);
+  const [settings, setSettings] = useState<UserSettings>(() => getLocalSettings(getActiveUser()?.username));
+  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>(() =>
+    getLocalChecklistItems(getActiveUser()?.username)
+  );
+  const [isSupabaseConnected, setIsSupabaseConnected] = useState(false);
 
   // Prop Accounts state
   const [accounts, setAccounts] = useState<PropAccount[]>(getLocalPropAccounts());
@@ -124,6 +125,13 @@ export function App() {
       authListener.subscription.unsubscribe();
     };
   }, []);
+
+  // Load per-user individual settings & strategy rules whenever currentUser changes
+  useEffect(() => {
+    const uname = currentUser?.username;
+    setSettings(getLocalSettings(uname));
+    setChecklistItems(getLocalChecklistItems(uname));
+  }, [currentUser?.username]);
 
   // Recover only the currently logged-in user's own accounts from cloud trades
   useEffect(() => {
@@ -282,8 +290,8 @@ export function App() {
 
   const handleSaveSettings = (newSettings: UserSettings) => {
     setSettings(newSettings);
-    setLocalSettings(newSettings);
-    showToast('Sozlamalar saqlandi!');
+    setLocalSettings(newSettings, currentUser?.username);
+    showToast('Sozlamalar va strategiya saqlandi!');
   };
 
   const handleUpdateLink = async (tradeId: string, newUrl: string) => {
@@ -300,8 +308,8 @@ export function App() {
 
   const handleSaveChecklistItems = (newItems: ChecklistItem[]) => {
     setChecklistItems(newItems);
-    setLocalChecklistItems(newItems);
-    showToast('Checklist shartlari yangilandi!');
+    setLocalChecklistItems(newItems, currentUser?.username);
+    showToast('Strategiya shartlari yangilandi!');
   };
 
   const handleExportExcel = () => {
@@ -536,6 +544,9 @@ export function App() {
         prefillChecklistScore={prefillChecklistScore}
         prefillChecklistTotal={prefillChecklistTotal}
         prefillSessionSweep={prefillSessionSweep}
+        checklistItems={checklistItems}
+        strategyType={settings.strategy_type}
+        strategyName={settings.strategy_name}
       />
 
       {/* First-time Account Setup Wizard for new Google / registered users */}
