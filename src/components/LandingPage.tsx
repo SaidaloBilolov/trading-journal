@@ -19,7 +19,6 @@ import {
   X,
   AlertCircle,
 } from 'lucide-react';
-import { MarketTickerBar } from './MarketTickerBar';
 
 interface LandingPageProps {
   onGoogleLogin: () => Promise<{ success: boolean; message?: string }>;
@@ -109,9 +108,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
   return (
     <div className="min-h-screen bg-[#030712] text-slate-100 font-sans selection:bg-emerald-500/25 selection:text-emerald-300 overflow-x-hidden">
-      {/* Live Market Ticker Tape (Indices, Gold, Forex, Stocks) */}
-      <MarketTickerBar />
-
       {/* Ambient Background Glows */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-48 -left-32 w-[520px] h-[520px] bg-emerald-500/10 rounded-full blur-[120px]" />
