@@ -48,6 +48,7 @@ import { getUserFilteredAccounts } from './services/storage';
 import { LandingPage } from './components/LandingPage';
 import { AccountOnboardingModal } from './components/AccountOnboardingModal';
 import { ProfileModal } from './components/ProfileModal';
+import { MarketTickerBar } from './components/MarketTickerBar';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
@@ -492,7 +493,9 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[#030712] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/20 selection:text-emerald-300">
-      
+      {/* Live Market Ticker Tape (Indices, Gold, Forex, Stocks) */}
+      <MarketTickerBar />
+
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 bg-emerald-500 text-slate-950 font-bold px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-mono">
