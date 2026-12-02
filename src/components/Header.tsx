@@ -33,7 +33,6 @@ interface HeaderProps {
   onOpenPropModal: () => void;
   onOpenNewTrade: () => void;
   onOpenSettings: () => void;
-  onOpenLogin: () => void;
   onLogout?: () => void;
   onExportExcel: () => void;
   onExportPDF: () => void;
@@ -55,7 +54,6 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenPropModal,
   onOpenNewTrade,
   onOpenSettings,
-  onOpenLogin,
   onLogout,
   onExportExcel,
   onExportPDF,

@@ -33,10 +33,9 @@ import { exportTradesToCSV } from './utils/excelExport';
 import { exportTradesToPDF } from './utils/pdfExport';
 import { Download, FileText, Check } from 'lucide-react';
 import { AppUser } from './types/journal';
-import { getActiveUser, logoutUser, setActiveUserSession, mapSupabaseUserToAppUser, signInWithGoogle } from './services/auth';
+import { getActiveUser, logoutUser, setActiveUserSession, mapSupabaseUserToAppUser, signInWithGoogle, OWNER_GOOGLE_EMAIL } from './services/auth';
 import { getSupabaseClient } from './services/supabase';
 import { getUserFilteredAccounts } from './services/storage';
-import { LoginModal } from './components/LoginModal';
 import { LandingPage } from './components/LandingPage';
 import { AccountOnboardingModal } from './components/AccountOnboardingModal';
 
@@ -47,9 +46,8 @@ export function App() {
   const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>(getLocalChecklistItems());
   const [isSupabaseConnected, setIsSupabaseConnected] = useState(false);
 
-  // Auth state
+  // Auth state (Google OAuth only)
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => getActiveUser());
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   // Prop Accounts state
   const [accounts, setAccounts] = useState<PropAccount[]>(getLocalPropAccounts());
@@ -331,49 +329,23 @@ export function App() {
     window.location.reload();
   };
 
-  const handleLoginSuccess = (user: AppUser) => {
-    setCurrentUser(user);
-    setIsLoginModalOpen(false);
-    const userAccs = getUserFilteredAccounts(accounts, user.username);
-    if (userAccs.length > 0) {
-      const savedAccountId = getActiveAccountId();
-      const matched = userAccs.find((a) => a.id === savedAccountId);
-      const targetId = matched ? matched.id : userAccs[0].id;
-      setActiveAccountIdState(targetId);
-      setActiveAccountId(targetId);
-    }
-    showToast(`Xush kelibsiz, ${user.name}!`);
-  };
-
   const handleLogout = async () => {
     await logoutUser(settings.supabase_url, settings.supabase_anon_key);
     setCurrentUser(null);
-    setIsLoginModalOpen(false);
     showToast('Tizimdan chiqildi');
   };
 
   const isOwnerAccount = Boolean(
-    currentUser &&
-      (currentUser.email?.toLowerCase() === 'saidalobilolov6@gmail.com' ||
-        (currentUser.username === 'said' && !currentUser.email))
+    currentUser?.auth_provider === 'google' &&
+      currentUser?.email?.toLowerCase() === OWNER_GOOGLE_EMAIL
   );
 
-  // Agar foydalanuvchi tizimga kirmagan bo'lsa, boshlang'ich Landing sahifasini ko'rsatamiz
+  // Agar foydalanuvchi tizimga kirmagan bo'lsa, faqat Google kirishli Landing sahifasini ko'rsatamiz
   if (!currentUser) {
     return (
-      <>
-        <LandingPage
-          onOpenLogin={() => setIsLoginModalOpen(true)}
-          onGoogleLogin={() => signInWithGoogle(settings.supabase_url, settings.supabase_anon_key)}
-        />
-        <LoginModal
-          isOpen={isLoginModalOpen}
-          onClose={() => setIsLoginModalOpen(false)}
-          onSuccess={handleLoginSuccess}
-          supabaseUrl={settings.supabase_url}
-          supabaseAnonKey={settings.supabase_anon_key}
-        />
-      </>
+      <LandingPage
+        onGoogleLogin={() => signInWithGoogle(settings.supabase_url, settings.supabase_anon_key)}
+      />
     );
   }
 
@@ -404,7 +376,6 @@ export function App() {
         onOpenPropModal={() => setIsPropModalOpen(true)}
         onOpenNewTrade={handleOpenNewTrade}
         onOpenSettings={() => setIsSettingsModalOpen(true)}
-        onOpenLogin={() => setIsLoginModalOpen(true)}
         onLogout={handleLogout}
         onExportExcel={handleExportExcel}
         onExportPDF={handleExportPDF}
@@ -598,15 +569,6 @@ export function App() {
         onSaveChecklistItems={handleSaveChecklistItems}
         onResetDemo={handleResetDemo}
         canManageSupabase={isOwnerAccount}
-      />
-
-      {/* Login & User Auth Modal */}
-      <LoginModal
-        isOpen={isLoginModalOpen || !currentUser}
-        onClose={() => setIsLoginModalOpen(false)}
-        onSuccess={handleLoginSuccess}
-        supabaseUrl={settings.supabase_url}
-        supabaseAnonKey={settings.supabase_anon_key}
       />
 
       {/* Footer in Uzbek */}

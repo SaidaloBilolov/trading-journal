@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 
 interface LandingPageProps {
-  onOpenLogin: () => void;
   onGoogleLogin: () => Promise<{ success: boolean; message?: string }>;
 }
 
@@ -80,7 +79,6 @@ const CALENDAR_DAYS = [
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({
-  onOpenLogin,
   onGoogleLogin,
 }) => {
   const [selectedTool, setSelectedTool] = useState<PreviewToolId>('calendar');
@@ -185,30 +183,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </button>
           </nav>
 
-          {/* Desktop Right Login Buttons */}
+          {/* Desktop Right Google Sign-In Button */}
           <div className="hidden md:flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={handleGoogleClick}
               disabled={isGoogleLoading}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs shadow-md transition cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs shadow-lg shadow-emerald-500/15 transition cursor-pointer disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98]"
             >
-              <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
                 <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
                 <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
                 <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
               </svg>
               <span>{isGoogleLoading ? 'Kutilmoqda...' : 'Google bilan kirish'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenLogin}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/25 transition cursor-pointer"
-            >
-              <span>Tizimga Kirish</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 text-slate-700" />
             </button>
           </div>
 
@@ -239,17 +229,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 disabled={isGoogleLoading}
                 className="w-full py-2.5 px-4 rounded-xl bg-white text-slate-900 font-bold text-xs flex items-center justify-center gap-2"
               >
-                <span>Google bilan kirish</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onOpenLogin();
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs"
-              >
-                Login & Parol bilan Kirish →
+                <span>{isGoogleLoading ? 'Kutilmoqda...' : 'Google bilan kirish →'}</span>
               </button>
             </div>
           </div>
@@ -299,22 +279,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               temir intizomni odatga aylantiring.
             </p>
 
-            {/* Primary CTA Buttons (NO Trustpilot) */}
+            {/* Primary CTA Button (Google OAuth only, NO Trustpilot) */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onOpenLogin}
-                className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm shadow-xl shadow-emerald-500/25 transition flex items-center gap-2 hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-              >
-                <span>Jurnalga Kirish</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
               <button
                 type="button"
                 onClick={handleGoogleClick}
                 disabled={isGoogleLoading}
-                className="px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm shadow-xl transition flex items-center gap-2.5 hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50"
+                className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm shadow-2xl shadow-emerald-500/15 transition flex items-center gap-3 hover:scale-[1.02] active:scale-[0.98] cursor-pointer disabled:opacity-50"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
@@ -323,6 +294,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
                 </svg>
                 <span>{isGoogleLoading ? 'Google’ga yo‘naltirilmoqda...' : 'Google bilan kirish'}</span>
+                <ArrowRight className="w-4 h-4 text-slate-700" />
               </button>
             </div>
 
@@ -743,8 +715,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <h3 className="text-lg font-bold text-white">Hisobingizga Kiring</h3>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Google akkaunt yoki login/parol bilan kiring va Prop, FX yoki Real hisobingizni
-                kerakli balans bilan qo‘shing.
+                Google akkauntingiz bilan 1 klikda kiring va Prop, FX yoki Real hisobingizni
+                kerakli balans bilan oching.
               </p>
             </div>
 
@@ -790,19 +762,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={onOpenLogin}
-              className="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm shadow-xl shadow-emerald-500/20 transition flex items-center gap-2 cursor-pointer"
-            >
-              <span>Tizimga Kirish</span>
-              <ChevronRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
               onClick={handleGoogleClick}
               disabled={isGoogleLoading}
-              className="px-6 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-sm shadow-xl transition flex items-center gap-2.5 cursor-pointer disabled:opacity-50"
+              className="px-7 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-sm shadow-xl transition flex items-center gap-2.5 cursor-pointer disabled:opacity-50"
             >
+              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+              </svg>
               <span>{isGoogleLoading ? 'Kutilmoqda...' : 'Google bilan kirish'}</span>
+              <ChevronRight className="w-4 h-4 text-slate-700" />
             </button>
           </div>
         </div>
@@ -837,7 +808,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="space-y-2">
             <h4 className="text-white font-bold uppercase tracking-wider text-[11px]">Kirish</h4>
             <ul className="space-y-1.5">
-              <li><button onClick={onOpenLogin} className="hover:text-emerald-400 transition">Login & Parol bilan</button></li>
               <li><button onClick={handleGoogleClick} className="hover:text-emerald-400 transition">Google bilan kirish</button></li>
               <li className="flex items-center gap-1.5 text-slate-500 pt-1">
                 <Lock className="w-3.5 h-3.5 text-emerald-500" />
