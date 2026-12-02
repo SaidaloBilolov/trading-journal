@@ -33,11 +33,13 @@ import { exportTradesToCSV } from './utils/excelExport';
 import { exportTradesToPDF } from './utils/pdfExport';
 import { Download, FileText, Check } from 'lucide-react';
 import { AppUser } from './types/journal';
-import { getActiveUser, logoutUser, setActiveUserSession, mapSupabaseUserToAppUser, signInWithGoogle, OWNER_GOOGLE_EMAIL } from './services/auth';
+import { getActiveUser, logoutUser, setActiveUserSession, mapSupabaseUserToAppUser, signInWithGoogle, saveUserProfileOverride, OWNER_GOOGLE_EMAIL } from './services/auth';
 import { getSupabaseClient } from './services/supabase';
 import { getUserFilteredAccounts } from './services/storage';
 import { LandingPage } from './components/LandingPage';
 import { AccountOnboardingModal } from './components/AccountOnboardingModal';
+import { ProfileModal } from './components/ProfileModal';
+import { RiskCalculatorModal } from './components/RiskCalculatorModal';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
@@ -59,6 +61,8 @@ export function App() {
   const [selectedTradeForDetail, setSelectedTradeForDetail] = useState<Trade | null>(null);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isRiskCalcModalOpen, setIsRiskCalcModalOpen] = useState(false);
   
   // Prefill state from checklist
   const [prefillChecklistScore, setPrefillChecklistScore] = useState(0);
@@ -146,6 +150,13 @@ export function App() {
     return getUserFilteredAccounts(accounts, currentUser.username);
   }, [accounts, currentUser]);
 
+  // User-scoped trades (ensures new public users never touch or view another user's trades)
+  const userTrades = useMemo(() => {
+    if (!currentUser || visibleAccounts.length === 0) return [];
+    const allowedIds = new Set(visibleAccounts.map((a) => a.id));
+    return trades.filter((t) => allowedIds.has(t.account_id || 'acc-tradify'));
+  }, [trades, visibleAccounts, currentUser]);
+
   // Active Prop Account
   const activeAccount = useMemo(() => {
     return visibleAccounts.find((a) => a.id === activeAccountId) || visibleAccounts[0] || {
@@ -163,8 +174,8 @@ export function App() {
   // Active Account Trades (Strictly isolated: 0 trades until user has created an account)
   const activeTrades = useMemo(() => {
     if (visibleAccounts.length === 0) return [];
-    return trades.filter((t) => (t.account_id || 'acc-tradify') === activeAccount.id);
-  }, [trades, activeAccount.id, visibleAccounts.length]);
+    return userTrades.filter((t) => (t.account_id || 'acc-tradify') === activeAccount.id);
+  }, [userTrades, activeAccount.id, visibleAccounts.length]);
 
   // Today's summary calculations for active account
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -335,6 +346,25 @@ export function App() {
     window.location.reload();
   };
 
+  const handleSaveProfile = async (updates: {
+    name: string;
+    avatar: string;
+    avatar_url: string;
+    bio: string;
+    trading_style: string;
+    monthly_goal: number;
+  }) => {
+    if (!currentUser) return;
+    const updatedUser = await saveUserProfileOverride(
+      currentUser,
+      updates,
+      settings.supabase_url,
+      settings.supabase_anon_key
+    );
+    setCurrentUser(updatedUser);
+    showToast('Profil muvaffaqiyatli yangilandi!');
+  };
+
   const handleLogout = async () => {
     await logoutUser(settings.supabase_url, settings.supabase_anon_key);
     setCurrentUser(null);
@@ -381,6 +411,8 @@ export function App() {
         onOpenPropModal={() => setIsPropModalOpen(true)}
         onOpenNewTrade={handleOpenNewTrade}
         onOpenSettings={() => setIsSettingsModalOpen(true)}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
+        onOpenRiskCalc={() => setIsRiskCalcModalOpen(true)}
         onLogout={handleLogout}
         onExportExcel={handleExportExcel}
         onExportPDF={handleExportPDF}
@@ -401,6 +433,7 @@ export function App() {
             onExportPDF={handleExportPDF}
             onExportExcel={handleExportExcel}
             onNavigateToGamification={() => setActiveTab('gamification')}
+            monthlyGoal={currentUser.monthly_goal}
           />
         )}
 
@@ -564,7 +597,24 @@ export function App() {
         onSelectAccount={handleSelectAccount}
         onAddAccount={handleAddAccount}
         onDeleteAccount={handleDeleteAccount}
-        allTrades={trades}
+        allTrades={userTrades}
+      />
+
+      {/* User Profile Editor Modal */}
+      <ProfileModal
+        isOpen={isProfileModalOpen}
+        onClose={() => setIsProfileModalOpen(false)}
+        currentUser={currentUser}
+        onSaveProfile={handleSaveProfile}
+      />
+
+      {/* Position Size & Risk Calculator Modal */}
+      <RiskCalculatorModal
+        isOpen={isRiskCalcModalOpen}
+        onClose={() => setIsRiskCalcModalOpen(false)}
+        accountBalance={activeCurrentBalance}
+        accountName={activeAccount.name}
+        dailyLossLimit={activeAccount.daily_loss_limit || 500}
       />
 
       {/* Settings & Supabase Modal */}

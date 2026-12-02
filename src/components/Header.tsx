@@ -9,10 +9,11 @@ import {
   Building2,
   ChevronDown,
   FlaskConical,
-  User,
   LogOut,
   Sparkles,
-  Trophy
+  Trophy,
+  Calculator,
+  Pencil
 } from 'lucide-react';
 import { UserSettings, PropAccount, AppUser } from '../types/journal';
 
@@ -30,6 +31,8 @@ interface HeaderProps {
   onOpenPropModal: () => void;
   onOpenNewTrade: () => void;
   onOpenSettings: () => void;
+  onOpenProfile?: () => void;
+  onOpenRiskCalc?: () => void;
   onLogout?: () => void;
   onExportExcel: () => void;
   onExportPDF: () => void;
@@ -50,6 +53,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenPropModal,
   onOpenNewTrade,
   onOpenSettings,
+  onOpenProfile,
+  onOpenRiskCalc,
   onLogout,
   onExportExcel,
   onExportPDF,
@@ -118,14 +123,17 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Quick Balance & Drawdown Buffer Monitor */}
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 py-0.5">
-            {/* Active User Profile Pill with Logout */}
+            {/* Active User Profile Pill (Clickable to edit profile) with Logout */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <div
-                className={`flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border transition shadow-sm text-left ${
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className={`group flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border transition shadow-sm text-left cursor-pointer ${
                   currentUser?.username === 'shaxzod'
-                    ? 'bg-cyan-950/40 border-cyan-500/50 text-cyan-200'
-                    : 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                    ? 'bg-cyan-950/40 hover:bg-cyan-900/40 border-cyan-500/50 text-cyan-200'
+                    : 'bg-emerald-950/30 hover:bg-emerald-900/40 border-emerald-500/40 hover:border-emerald-400/70 text-emerald-200'
                 }`}
+                title="Profil rasmi, ism va maqsadni tahrirlash"
               >
                 <div className={`w-6 h-6 rounded-lg flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0 ${
                   currentUser?.username === 'shaxzod'
@@ -140,18 +148,19 @@ export const Header: React.FC<HeaderProps> = ({
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    currentUser?.avatar || 'SB'
+                    <span>{currentUser?.avatar || 'TR'}</span>
                   )}
                 </div>
                 <div className="min-w-0 max-w-[115px]">
                   <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-semibold leading-none truncate">
                     {currentUser?.email ? currentUser.email : 'Treydir'}
                   </span>
-                  <span className="text-xs font-bold text-white block leading-tight mt-0.5 truncate">
-                    {currentUser?.name || "Saida'lo (Said)"}
+                  <span className="text-xs font-bold text-white flex items-center gap-1 leading-tight mt-0.5 truncate">
+                    <span className="truncate">{currentUser?.name || 'Treyder'}</span>
+                    <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
                   </span>
                 </div>
-              </div>
+              </button>
 
               {/* Explicit Logout Button */}
               {onLogout && (
@@ -334,8 +343,20 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>Statistika & 2K Drawdown</span>
+            <span>Statistika & Drawdown</span>
           </button>
+
+          {onOpenRiskCalc && (
+            <button
+              type="button"
+              onClick={onOpenRiskCalc}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all text-cyan-300 border border-cyan-500/30 hover:bg-cyan-950/40 hover:border-cyan-400/60 ml-auto cursor-pointer"
+              title="Savdo oldidan Lot / Kontrakt hajmini hisoblash"
+            >
+              <Calculator className="w-4 h-4 text-cyan-400" />
+              <span>Risk Kalkulyator</span>
+            </button>
+          )}
         </div>
 
       </div>

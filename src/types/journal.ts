@@ -124,6 +124,10 @@ export interface AppUser {
   role: 'admin' | 'trader';
   avatar?: string;
   avatar_url?: string;
+  google_avatar_url?: string;
+  bio?: string;
+  trading_style?: string;
+  monthly_goal?: number;
   email?: string;
   auth_provider?: 'local' | 'google';
   default_account_id?: string;
