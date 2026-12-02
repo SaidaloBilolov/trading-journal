@@ -66,6 +66,13 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
     return gamification.evaluatedTrades.filter((item) => item.reward.type === 'RULE_BREACH');
   }, [gamification.evaluatedTrades, tradeFilter]);
 
+  const isNegativeXp = gamification.totalXp < 0;
+  const formattedTotalXp = `${gamification.totalXp > 0 ? '+' : ''}${gamification.totalXp.toLocaleString()} XP`;
+  const recentTenTrades = useMemo(
+    () => [...gamification.evaluatedTrades].slice(0, 10).reverse(),
+    [gamification.evaluatedTrades]
+  );
+
   const rankColorStyles = {
     amber: {
       badgeBg: 'bg-amber-500/15',
@@ -107,29 +114,42 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
     <div className="space-y-8 animate-fadeIn">
       
       {/* 1. HERO SPOTLIGHT BANNER: RANK, XP PROGRESS & HIGH-IMPACT METRICS */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#070e1b] via-[#0d182b] to-[#071324] border border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+      <div className={`relative overflow-hidden bg-gradient-to-br from-[#070e1b] via-[#0d182b] to-[#071324] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 border ${
+        isNegativeXp ? 'border-rose-500/40' : 'border-emerald-500/40'
+      }`}>
         
         {/* Decorative background glow */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className={`absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full blur-3xl pointer-events-none ${
+          isNegativeXp ? 'bg-rose-500/10' : 'bg-emerald-500/10'
+        }`} />
         <div className="absolute bottom-0 left-1/4 -mb-20 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-slate-800/80">
           
           {/* Rank Title & Level Info */}
           <div className="flex items-center gap-4 sm:gap-5">
-            <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl ${rankColorStyles.badgeBg} border-2 ${rankColorStyles.badgeBorder} flex items-center justify-center text-3xl sm:text-4xl shadow-xl shadow-emerald-950/50 shrink-0 transform hover:scale-105 transition-transform duration-300`}>
-              {gamification.currentRank.badgeIcon}
+            <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl border-2 flex items-center justify-center text-3xl sm:text-4xl shadow-xl shrink-0 transform hover:scale-105 transition-transform duration-300 ${
+              isNegativeXp
+                ? 'bg-rose-500/15 border-rose-500/40 shadow-rose-950/40'
+                : `${rankColorStyles.badgeBg} ${rankColorStyles.badgeBorder} shadow-emerald-950/50`
+            }`}>
+              {isNegativeXp ? '⚠️' : gamification.currentRank.badgeIcon}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full ${rankColorStyles.badgeBg} ${rankColorStyles.badgeText} border ${rankColorStyles.badgeBorder} font-bold shadow-sm`}>
                   LEVEL {gamification.currentRank.level}
                 </span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 font-medium">
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-200 border border-slate-700/70 font-medium">
                   {accountName}
                 </span>
+                {isNegativeXp && (
+                  <span className="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/35 font-bold">
+                    Intizom Qarzi • Recovery
+                  </span>
+                )}
               </div>
-              <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight mt-1">
+              <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight mt-1.5">
                 {gamification.currentRank.titleUz}
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
@@ -166,15 +186,32 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
           </div>
         </div>
 
-        {/* XP Progress Bar to Next Level */}
-        <div className="space-y-2 bg-slate-950/60 border border-slate-800/80 p-4 rounded-2xl">
-          <div className="flex flex-wrap items-center justify-between text-xs gap-2">
-            <div className="flex items-center gap-2">
-              <span className="text-slate-400">Jami Ballar:</span>
-              <span className="text-base font-extrabold font-mono text-emerald-400">
-                {gamification.totalXp.toLocaleString()} XP
+        {/* XP Progress Bar & Formula Ledger */}
+        <div className={`relative z-10 space-y-3 bg-slate-950/70 border p-4 sm:p-5 rounded-2xl ${
+          isNegativeXp ? 'border-rose-500/35' : 'border-slate-800/80'
+        }`}>
+          <div className="flex flex-wrap items-center justify-between text-xs gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-slate-400 font-medium">Jami Sof Ballar:</span>
+              <span className={`text-lg sm:text-xl font-extrabold font-mono px-2.5 py-0.5 rounded-xl border ${
+                isNegativeXp
+                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
+                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+              }`}>
+                {formattedTotalXp}
               </span>
+              {/* Transparent Formula Breakdown */}
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                  +{gamification.earnedXp.toLocaleString()} XP yutuq
+                </span>
+                <span className="text-slate-600">/</span>
+                <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-300 border border-rose-500/20">
+                  -{gamification.lostXp.toLocaleString()} XP jarima
+                </span>
+              </div>
             </div>
+
             <div className="flex items-center gap-2 text-slate-400">
               {gamification.nextRank ? (
                 <>
@@ -183,8 +220,8 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                     <span>{gamification.nextRank.badgeIcon}</span>
                     <span>{gamification.nextRank.titleUz}</span>
                   </span>
-                  <span className="text-emerald-400 font-mono font-semibold">
-                    ({gamification.nextRank.minXp - gamification.totalXp} XP qoldi)
+                  <span className={`font-mono font-semibold ${isNegativeXp ? 'text-amber-400' : 'text-emerald-400'}`}>
+                    ({(gamification.nextRank.minXp - gamification.totalXp).toLocaleString()} XP qoldi)
                   </span>
                 </>
               ) : (
@@ -195,11 +232,56 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
               )}
             </div>
           </div>
-          <div className="w-full bg-slate-800/80 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-700/50">
-            <div 
-              className={`h-full rounded-full bg-gradient-to-r ${rankColorStyles.progressFill} transition-all duration-700 shadow-md`}
-              style={{ width: `${Math.max(5, gamification.levelProgressPct)}%` }}
-            />
+
+          <div className="w-full bg-slate-900 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-700/60">
+            {isNegativeXp ? (
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 transition-all duration-700 shadow-md"
+                style={{ width: `${Math.min(100, Math.max(8, Math.round((Math.abs(gamification.totalXp) / 1000) * 100)))}%` }}
+              />
+            ) : (
+              <div
+                className={`h-full rounded-full bg-gradient-to-r ${rankColorStyles.progressFill} transition-all duration-700 shadow-md`}
+                style={{ width: `${gamification.totalXp === 0 ? 0 : Math.max(3, gamification.levelProgressPct)}%` }}
+              />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            {isNegativeXp ? (
+              <span className="text-rose-300 font-medium">
+                ⚠️ Manfiy balansni <strong className="text-white font-mono">0 XP</strong> ga tiklash uchun yana <strong className="text-emerald-400 font-mono">+{Math.abs(gamification.totalXp).toLocaleString()} XP</strong> ({Math.ceil(Math.abs(gamification.totalXp) / 100)} ta mukammal sdelka) kerak.
+              </span>
+            ) : (
+              <span className="text-slate-400">
+                Daraja progressi: <strong className="text-white font-mono">{gamification.levelProgressPct}%</strong>
+              </span>
+            )}
+
+            {recentTenTrades.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-slate-500 text-[10px] uppercase tracking-wider font-semibold">Oxirgi sdelkalar:</span>
+                <div className="flex items-center gap-1">
+                  {recentTenTrades.map(({ trade, reward }) => (
+                    <button
+                      key={trade.id}
+                      type="button"
+                      onClick={() => onSelectTrade(trade)}
+                      title={`${trade.instrument} (${trade.date}): ${reward.xp > 0 ? `+${reward.xp}` : reward.xp} XP`}
+                      className={`w-5 h-5 rounded-md text-[10px] font-bold flex items-center justify-center border transition hover:scale-110 cursor-pointer ${
+                        reward.type === 'ONE_GOOD_TRADE'
+                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                          : reward.type === 'GOOD_LOSS'
+                          ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
+                          : 'bg-rose-500/20 border-rose-500/40 text-rose-300'
+                      }`}
+                    >
+                      {reward.type === 'ONE_GOOD_TRADE' ? '✓' : reward.type === 'GOOD_LOSS' ? '🛡' : '✕'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -286,7 +368,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 Qoida Buzilishlari
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">
-                -200 XP
+                -{gamification.lostXp.toLocaleString()} XP
               </span>
             </div>
             <div className="mt-3">
@@ -390,8 +472,8 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
               </div>
             </div>
             <div className="mt-4 pt-3 border-t border-rose-900/40 flex items-center justify-between text-xs text-rose-400 font-semibold">
-              <span>Buzilishlar: {gamification.breachCount} ta</span>
-              <span className="text-rose-400">Streak: 0 ga tushadi</span>
+              <span>Sizda: {gamification.breachCount} ta</span>
+              <span className="font-mono">Jami: -{gamification.lostXp.toLocaleString()} XP</span>
             </div>
           </div>
 
@@ -560,8 +642,8 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
               </h3>
               <p className="text-xs text-slate-400">XP to‘plab yangi professional pog‘onalarni oching</p>
             </div>
-            <span className="text-xs font-mono text-emerald-400 font-bold">
-              {gamification.totalXp} XP
+            <span className={`text-xs font-mono font-bold ${isNegativeXp ? 'text-rose-400' : 'text-emerald-400'}`}>
+              {formattedTotalXp}
             </span>
           </div>
 
@@ -569,30 +651,37 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             {TRADER_RANKS.map((rank) => {
               const isCurrent = rank.level === gamification.currentRank.level;
               const isUnlocked = gamification.totalXp >= rank.minXp;
+              const neededXp = rank.minXp - gamification.totalXp;
 
               return (
                 <div 
                   key={rank.level}
                   className={`p-4 rounded-2xl border transition-all ${
                     isCurrent
-                      ? 'bg-emerald-950/25 border-emerald-500/50 shadow-lg shadow-emerald-950/40 ring-1 ring-emerald-500/30'
+                      ? isNegativeXp
+                        ? 'bg-rose-950/20 border-rose-500/40 shadow-lg shadow-rose-950/30 ring-1 ring-rose-500/25'
+                        : 'bg-emerald-950/25 border-emerald-500/50 shadow-lg shadow-emerald-950/40 ring-1 ring-emerald-500/30'
                       : isUnlocked
                       ? 'bg-slate-900/40 border-slate-800 text-slate-300'
-                      : 'bg-slate-950/40 border-slate-800/50 opacity-60'
+                      : 'bg-slate-950/40 border-slate-800/50 opacity-65'
                   }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="text-2xl">{rank.badgeIcon}</div>
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold">
                             Level {rank.level}
                           </span>
                           <h4 className="text-sm font-bold text-white">{rank.titleUz}</h4>
                           {isCurrent && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-bold">
-                              HOZIRGI FAOL
+                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${
+                              isNegativeXp
+                                ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                                : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                            }`}>
+                              {isNegativeXp ? 'RECOVERY' : 'HOZIRGI FAOL'}
                             </span>
                           )}
                         </div>
@@ -614,8 +703,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                           <Unlock className="w-3 h-3" /> Ochiq
                         </span>
                       ) : (
-                        <span className="text-[10px] text-slate-500 flex items-center gap-1 justify-end mt-0.5">
-                          <Lock className="w-3 h-3" /> {rank.minXp - gamification.totalXp} XP kerak
+                        <span className={`text-[10px] flex items-center gap-1 justify-end mt-0.5 font-mono ${
+                          rank.level === 1 ? 'text-rose-400' : 'text-slate-500'
+                        }`}>
+                          <Lock className="w-3 h-3" /> {neededXp.toLocaleString()} XP kerak
                         </span>
                       )}
                     </div>

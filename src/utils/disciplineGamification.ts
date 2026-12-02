@@ -32,11 +32,19 @@ export const TRADER_RANKS: TraderRank[] = [
  * Har bir alohida sdelkani intizom va qoidalar asosida baholaydi
  */
 export const evaluateTradeReward = (trade: Trade): TradeReward => {
-  // Qoidalarga to'liq amal qilinganmi?
-  // 1. followed_rules false bo'lmasligi kerak
-  // 2. checklist_score >= 5 yoki discipline 'A_PLUS' yoki session_sweep true bo'lishi lozim
-  const isCompliant = (trade.followed_rules !== false) && 
-                      (trade.discipline === 'A_PLUS' || trade.checklist_score >= 5 || trade.session_sweep === true);
+  // Qoidalar buzilgan bo'lsa (followed_rules = false yoki RULE_VIOLATION) to'g'ridan-to'g'ri -200 XP jarima
+  const hasBreachFlag =
+    trade.followed_rules === false ||
+    trade.discipline === 'RULE_VIOLATION';
+
+  const hasFullChecklist =
+    trade.checklist_total > 0
+      ? trade.checklist_score >= trade.checklist_total
+      : trade.checklist_score >= 5;
+
+  const isCompliant =
+    !hasBreachFlag &&
+    (trade.discipline === 'A_PLUS' || hasFullChecklist || trade.session_sweep === true);
 
   if (isCompliant) {
     if (trade.net_pnl < 0) {
@@ -84,6 +92,8 @@ export interface MistakeStat {
 
 export interface DisciplineGamificationStats {
   totalXp: number;
+  earnedXp: number;
+  lostXp: number;
   disciplineScore: number; // 0 - 100%
   streakNoBreach: number;
   bestStreakNoBreach: number;
@@ -104,6 +114,8 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
   if (!trades || trades.length === 0) {
     return {
       totalXp: 0,
+      earnedXp: 0,
+      lostXp: 0,
       disciplineScore: 100,
       streakNoBreach: 0,
       bestStreakNoBreach: 0,
@@ -119,15 +131,17 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
   }
 
   let totalXp = 0;
+  let earnedXp = 0;
+  let lostXp = 0;
   let compliantCount = 0;
   let perfectTradesCount = 0;
   let goodLossCount = 0;
   let breachCount = 0;
 
-  // Xronologik tartibda hisoblash (sanalari bo'yicha)
+  // Xronologik tartibda hisoblash (sana, vaqt va yaratilgan vaqti bo'yicha)
   const sorted = [...trades].sort((a, b) => {
-    const da = `${a.date} ${a.time || '00:00'}`;
-    const db = `${b.date} ${b.time || '00:00'}`;
+    const da = `${a.date} ${a.time || '00:00'} ${a.created_at || ''}`;
+    const db = `${b.date} ${b.time || '00:00'} ${b.created_at || ''}`;
     return da.localeCompare(db);
   });
 
@@ -142,6 +156,11 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
   sorted.forEach((trade) => {
     const reward = evaluateTradeReward(trade);
     totalXp += reward.xp;
+    if (reward.xp >= 0) {
+      earnedXp += reward.xp;
+    } else {
+      lostXp += Math.abs(reward.xp);
+    }
     evaluatedTrades.push({ trade, reward });
 
     if (reward.isCompliant) {
@@ -176,8 +195,7 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
     }
   });
 
-  // XP 0 dan kam bo'lmaydi
-  totalXp = Math.max(0, totalXp);
+  // Manfiy XP ham haqqoniy ko'rsatiladi (masalan: -200 XP, -400 XP)
   const disciplineScore = Number(((compliantCount / trades.length) * 100).toFixed(1));
 
   // Oxirgi sdelkalardan boshlab ketma-ket qoidali seriya (streak)
@@ -205,9 +223,13 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
 
   let levelProgressPct = 100;
   if (nextRank) {
-    const range = nextRank.minXp - currentRank.minXp;
-    const currentInRange = totalXp - currentRank.minXp;
-    levelProgressPct = Math.min(100, Math.max(0, Math.round((currentInRange / range) * 100)));
+    if (totalXp < 0) {
+      levelProgressPct = 0;
+    } else {
+      const range = nextRank.minXp - currentRank.minXp;
+      const currentInRange = totalXp - currentRank.minXp;
+      levelProgressPct = Math.min(100, Math.max(0, Math.round((currentInRange / range) * 100)));
+    }
   }
 
   // Xatolar statistikasi
@@ -235,6 +257,8 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
 
   return {
     totalXp,
+    earnedXp,
+    lostXp,
     disciplineScore,
     streakNoBreach,
     bestStreakNoBreach,

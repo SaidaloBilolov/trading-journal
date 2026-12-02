@@ -541,10 +541,16 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             {(() => {
               const gamification = calculateDisciplineGamification(filteredTrades);
               return (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-emerald-300 font-bold">
+                <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-bold ${
+                  gamification.totalXp < 0
+                    ? 'bg-rose-950/30 border-rose-500/30 text-rose-300'
+                    : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
+                }`}>
                   <span className="text-[11px] text-slate-400 font-normal">Intizom:</span>
                   <span>🏆 {gamification.disciplineScore}%</span>
-                  <span className="text-[10px] text-emerald-400 font-mono">({gamification.totalXp} XP • {gamification.currentRank.badgeIcon})</span>
+                  <span className={`text-[10px] font-mono ${gamification.totalXp < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
+                    ({gamification.totalXp > 0 ? `+${gamification.totalXp}` : gamification.totalXp} XP • {gamification.totalXp < 0 ? '⚠️' : gamification.currentRank.badgeIcon})
+                  </span>
                 </div>
               );
             })()}

@@ -422,28 +422,45 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-400 text-xs">
               <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-cyan-400" /> TRADER RANK & XP
+                <Sparkles className={`w-4 h-4 ${gamification.totalXp < 0 ? 'text-rose-400' : 'text-cyan-400'}`} /> TRADER RANK & XP
               </span>
-              <span className="text-[10px] font-mono text-cyan-400 font-bold bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20">
-                {gamification.totalXp} XP
+              <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                gamification.totalXp < 0
+                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                  : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+              }`}>
+                {gamification.totalXp > 0 ? `+${gamification.totalXp}` : gamification.totalXp} XP
               </span>
             </div>
             <div className="my-2">
               <div className="flex items-center justify-between text-xs font-mono mb-1">
-                <span className="text-white font-bold">{gamification.currentRank.titleUz}</span>
-                <span className="text-slate-400 text-[10px]">{gamification.levelProgressPct}%</span>
+                <span className="text-white font-bold">
+                  {gamification.totalXp < 0 ? '⚠️ Intizom Qarzi' : gamification.currentRank.titleUz}
+                </span>
+                <span className={`text-[10px] ${gamification.totalXp < 0 ? 'text-rose-400' : 'text-slate-400'}`}>
+                  {gamification.totalXp < 0 ? `${Math.abs(gamification.totalXp)} XP qarz` : `${gamification.levelProgressPct}%`}
+                </span>
               </div>
               {/* Progress Bar */}
               <div className="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
-                <div 
-                  className="h-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-emerald-500 rounded-full transition-all duration-500" 
-                  style={{ width: `${gamification.levelProgressPct}%` }}
-                />
+                {gamification.totalXp < 0 ? (
+                  <div
+                    className="h-full bg-gradient-to-r from-rose-600 to-amber-500 rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min(100, Math.max(10, Math.round((Math.abs(gamification.totalXp) / 1000) * 100)))}%` }}
+                  />
+                ) : (
+                  <div 
+                    className="h-full bg-gradient-to-r from-cyan-500 via-emerald-400 to-emerald-500 rounded-full transition-all duration-500" 
+                    style={{ width: `${gamification.levelProgressPct}%` }}
+                  />
+                )}
               </div>
             </div>
             <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
               <span>{gamification.nextRank ? `Keyingi: ${gamification.nextRank.badgeIcon} ${gamification.nextRank.titleUz}` : 'Maksimal daraja!'}</span>
-              <span className="text-cyan-400 font-semibold">{gamification.nextRank ? `${gamification.nextRank.minXp - gamification.totalXp} XP qoldi` : '💎 Master'}</span>
+              <span className={`font-semibold ${gamification.totalXp < 0 ? 'text-amber-400' : 'text-cyan-400'}`}>
+                {gamification.nextRank ? `${gamification.nextRank.minXp - gamification.totalXp} XP qoldi` : '💎 Master'}
+              </span>
             </div>
           </div>
 
