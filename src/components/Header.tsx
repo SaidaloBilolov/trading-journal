@@ -157,7 +157,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </span>
                   <span className="text-xs font-bold text-white flex items-center gap-1 leading-tight mt-0.5 truncate">
                     <span className="truncate">{currentUser?.name || 'Treyder'}</span>
-                    <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
+                    <Pencil className="w-2.5 h-2.5 text-emerald-400 opacity-75 group-hover:opacity-100 transition shrink-0" />
                   </span>
                 </div>
               </button>
