@@ -17,6 +17,7 @@ import {
   Wallet
 } from 'lucide-react';
 import { PropAccount, Trade, AppUser } from '../types/journal';
+import { buildAccountIdForUser } from '../services/storage';
 
 interface PropAccountModalProps {
   isOpen: boolean;
@@ -179,11 +180,12 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
     e.preventDefault();
     if (!name.trim()) return;
 
-    const ownerTag = `owner:${currentUser?.username || 'said'}`;
+    const cleanOwner = (currentUser?.username || 'said').toLowerCase();
+    const ownerTag = `owner:${cleanOwner}`;
     const fullDesc = description.trim() ? `${ownerTag} | ${description.trim()}` : ownerTag;
 
     const newAcc: PropAccount = {
-      id: `acc-${Date.now()}`,
+      id: buildAccountIdForUser(cleanOwner),
       name: name.trim(),
       firm: firm.trim(),
       market_type: marketType,

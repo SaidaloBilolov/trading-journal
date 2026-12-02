@@ -38,6 +38,7 @@ import { getSupabaseClient } from './services/supabase';
 import { getUserFilteredAccounts } from './services/storage';
 import { LoginModal } from './components/LoginModal';
 import { LandingPage } from './components/LandingPage';
+import { AccountOnboardingModal } from './components/AccountOnboardingModal';
 
 export function App() {
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
@@ -80,8 +81,6 @@ export function App() {
       const res = await fetchAllTrades(settings);
       setTrades(res.trades);
       setIsSupabaseConnected(res.isSupabase);
-      const mergedAccounts = recoverAccountsFromTrades(getLocalPropAccounts(), res.trades);
-      setAccounts(mergedAccounts);
     };
     loadData();
 
@@ -128,29 +127,40 @@ export function App() {
     };
   }, []);
 
+  // Recover only the currently logged-in user's own accounts from cloud trades
+  useEffect(() => {
+    if (!currentUser || trades.length === 0) return;
+    setAccounts((prev) => {
+      const merged = recoverAccountsFromTrades(prev, trades, currentUser.username);
+      return merged.length !== prev.length ? merged : prev;
+    });
+  }, [currentUser, trades]);
+
   // Visible Prop Accounts for current user
   const visibleAccounts = useMemo(() => {
-    return getUserFilteredAccounts(accounts, currentUser?.username || 'said');
+    if (!currentUser) return [];
+    return getUserFilteredAccounts(accounts, currentUser.username);
   }, [accounts, currentUser]);
 
   // Active Prop Account
   const activeAccount = useMemo(() => {
     return visibleAccounts.find((a) => a.id === activeAccountId) || visibleAccounts[0] || {
-      id: currentUser?.username === 'shaxzod' ? 'acc-shaxzod-prop' : 'acc-tradify',
-      name: currentUser?.username === 'shaxzod' ? 'Shaxzod Prop 50K' : 'Tradify 50K',
-      firm: 'Tradify',
-      initial_balance: 50000,
-      trailing_drawdown_amount: 2000,
-      daily_loss_limit: 1000,
+      id: 'pending-onboarding',
+      name: 'Yangi Hisob',
+      firm: 'Tanlanmagan',
+      initial_balance: 10000,
+      trailing_drawdown_amount: 1000,
+      daily_loss_limit: 500,
       max_contracts: 5,
       created_at: new Date().toISOString(),
     };
-  }, [visibleAccounts, activeAccountId, currentUser]);
+  }, [visibleAccounts, activeAccountId]);
 
-  // Active Account Trades (Filter only trades of this account)
+  // Active Account Trades (Strictly isolated: 0 trades until user has created an account)
   const activeTrades = useMemo(() => {
+    if (visibleAccounts.length === 0) return [];
     return trades.filter((t) => (t.account_id || 'acc-tradify') === activeAccount.id);
-  }, [trades, activeAccount.id]);
+  }, [trades, activeAccount.id, visibleAccounts.length]);
 
   // Today's summary calculations for active account
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -548,6 +558,14 @@ export function App() {
         prefillChecklistScore={prefillChecklistScore}
         prefillChecklistTotal={prefillChecklistTotal}
         prefillSessionSweep={prefillSessionSweep}
+      />
+
+      {/* First-time Account Setup Wizard for new Google / registered users */}
+      <AccountOnboardingModal
+        isOpen={visibleAccounts.length === 0}
+        currentUser={currentUser}
+        onCreateAccount={handleAddAccount}
+        onLogout={handleLogout}
       />
 
       {/* Prop Account Manager Modal */}

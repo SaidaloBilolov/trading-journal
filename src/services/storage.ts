@@ -43,20 +43,50 @@ export const SHAXZOD_DEFAULT_ACCOUNTS: PropAccount[] = [
   },
 ];
 
+const getUserSlug = (username?: string): string => {
+  return (username || 'said').toLowerCase().replace(/[^a-z0-9]/g, '');
+};
+
+export const buildAccountIdForUser = (username?: string): string => {
+  const cleanUser = (username || 'said').toLowerCase();
+  if (cleanUser === 'said') return `acc-${Date.now()}`;
+  if (cleanUser === 'shaxzod') return `acc-shaxzod-${Date.now()}`;
+  const slug = getUserSlug(cleanUser) || 'user';
+  return `acc-u-${slug}-${Date.now()}`;
+};
+
 export const getUserFilteredAccounts = (allAccounts: PropAccount[], username: string): PropAccount[] => {
   const cleanUser = (username || 'said').toLowerCase();
   if (cleanUser === 'shaxzod') {
     const shaxzodAccs = allAccounts.filter(
-      (a) => (a.description && a.description.includes('owner:shaxzod')) || a.id.includes('shaxzod')
+      (a) => (a.description && a.description.toLowerCase().includes('owner:shaxzod')) || a.id.includes('shaxzod')
     );
     if (shaxzodAccs.length > 0) return shaxzodAccs;
     return SHAXZOD_DEFAULT_ACCOUNTS;
   }
 
-  // Saida'lo (Said) accounts
-  return allAccounts.filter(
-    (a) => !a.id.includes('shaxzod') && (!a.description || !a.description.includes('owner:shaxzod'))
-  );
+  if (cleanUser === 'said') {
+    // Saida'lo (Said) accounts: legacy accounts without owner tag or explicitly owner:said
+    return allAccounts.filter((a) => {
+      const desc = (a.description || '').toLowerCase();
+      if (a.id.includes('shaxzod') || a.id.startsWith('acc-u-') || desc.includes('owner:shaxzod')) {
+        return false;
+      }
+      const ownerMatch = desc.match(/owner:([^\s|]+)/);
+      if (ownerMatch && ownerMatch[1] !== 'said') return false;
+      return true;
+    });
+  }
+
+  // Any new Google or registered user: strictly isolated to their own accounts
+  const userSlug = getUserSlug(cleanUser);
+  return allAccounts.filter((a) => {
+    const desc = (a.description || '').toLowerCase();
+    return (
+      desc.includes(`owner:${cleanUser}`) ||
+      (userSlug.length > 0 && a.id.startsWith(`acc-u-${userSlug}-`))
+    );
+  });
 };
 
 // Helper: Prop Accounts
@@ -88,18 +118,30 @@ export const setLocalPropAccounts = (accounts: PropAccount[]): void => {
 
 export const recoverAccountsFromTrades = (
   existingAccounts: PropAccount[],
-  trades: Trade[]
+  trades: Trade[],
+  username?: string
 ): PropAccount[] => {
+  const cleanUser = (username || 'said').toLowerCase();
+  const userSlug = getUserSlug(cleanUser);
   const knownIds = new Set(existingAccounts.map((a) => a.id));
   const missingByAcc = new Map<string, Trade[]>();
 
   for (const t of trades) {
     const accId = t.account_id || 'acc-tradify';
-    if (!knownIds.has(accId)) {
-      const list = missingByAcc.get(accId) || [];
-      list.push(t);
-      missingByAcc.set(accId, list);
+    if (knownIds.has(accId)) continue;
+
+    // Only recover accounts belonging to the active user
+    if (cleanUser === 'said') {
+      if (accId.includes('shaxzod') || accId.startsWith('acc-u-')) continue;
+    } else if (cleanUser === 'shaxzod') {
+      if (!accId.includes('shaxzod')) continue;
+    } else {
+      if (!userSlug || !accId.startsWith(`acc-u-${userSlug}-`)) continue;
     }
+
+    const list = missingByAcc.get(accId) || [];
+    list.push(t);
+    missingByAcc.set(accId, list);
   }
 
   if (missingByAcc.size === 0) return existingAccounts;
@@ -141,6 +183,7 @@ export const recoverAccountsFromTrades = (
     }
 
     const isShaxzod = accId.includes('shaxzod') || lowerName.includes('shaxzod');
+    const ownerPrefix = isShaxzod ? 'owner:shaxzod' : `owner:${cleanUser}`;
 
     recovered.push({
       id: accId,
@@ -155,7 +198,7 @@ export const recoverAccountsFromTrades = (
       max_contracts: 5,
       created_at: sample.created_at || new Date().toISOString(),
       is_active: false,
-      description: isShaxzod ? 'owner:shaxzod | Bulutdan tiklangan hisob' : 'owner:said | Bulutdan tiklangan hisob',
+      description: `${ownerPrefix} | Bulutdan tiklangan hisob`,
     });
   });
 
