@@ -37,6 +37,7 @@ interface HeaderProps {
   onLogout?: () => void;
   onExportExcel: () => void;
   onExportPDF: () => void;
+  showSupabaseMenu?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -58,6 +59,7 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   onExportExcel,
   onExportPDF,
+  showSupabaseMenu = false,
 }) => {
   const isStaticDD = activeAccount?.drawdown_type === 'static' ||
                      activeAccount?.market_type === 'forex' ||
@@ -264,28 +266,30 @@ export const Header: React.FC<HeaderProps> = ({
               </div>
             </div>
 
-            {/* Supabase Connection Status Pill */}
-            <button
-              onClick={onOpenSettings}
-              className={`hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
-                isSupabaseConnected
-                  ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/40'
-                  : 'bg-[#0b101b] border-slate-800 text-slate-400 hover:bg-slate-800/80'
-              }`}
-              title="Supabase ulanishi va sozlamalar"
-            >
-              {isSupabaseConnected ? (
-                <>
-                  <CloudCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Supabase Ulandi</span>
-                </>
-              ) : (
-                <>
-                  <CloudOff className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Mahalliy Rejim (Demo)</span>
-                </>
-              )}
-            </button>
+            {/* Supabase Connection Status Pill (Owner only) */}
+            {showSupabaseMenu && (
+              <button
+                onClick={onOpenSettings}
+                className={`hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-colors ${
+                  isSupabaseConnected
+                    ? 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300 hover:bg-emerald-900/40'
+                    : 'bg-[#0b101b] border-slate-800 text-slate-400 hover:bg-slate-800/80'
+                }`}
+                title="Supabase ulanishi va sozlamalar"
+              >
+                {isSupabaseConnected ? (
+                  <>
+                    <CloudCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Supabase Ulandi</span>
+                  </>
+                ) : (
+                  <>
+                    <CloudOff className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Mahalliy Rejim (Demo)</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
 
           {/* Settings Action Button */}
@@ -293,7 +297,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onOpenSettings}
               className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-all shrink-0"
-              title="Sozlamalar va Supabase"
+              title={showSupabaseMenu ? 'Sozlamalar va Supabase' : 'Sozlamalar'}
             >
               <Settings className="w-4 h-4" />
             </button>

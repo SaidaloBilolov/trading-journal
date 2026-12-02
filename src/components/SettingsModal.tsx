@@ -24,6 +24,7 @@ interface SettingsModalProps {
   onSaveSettings: (newSettings: UserSettings) => void;
   onSaveChecklistItems: (newItems: ChecklistItem[]) => void;
   onResetDemo: () => void;
+  canManageSupabase?: boolean;
 }
 
 const SUPABASE_SQL_SCRIPT = `-- SUPABASE SQL SCHEMA: Trading Journal & Intizom Qalqoni
@@ -78,8 +79,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSaveSettings,
   onSaveChecklistItems,
   onResetDemo,
+  canManageSupabase = false,
 }) => {
   const [activeTab, setActiveTab] = useState<'risk' | 'checklist' | 'supabase'>('risk');
+  const effectiveTab = !canManageSupabase && activeTab === 'supabase' ? 'risk' : activeTab;
   const [formSettings, setFormSettings] = useState<UserSettings>({ ...settings });
   const [items, setItems] = useState<ChecklistItem[]>([...checklistItems]);
   const [copiedSql, setCopiedSql] = useState(false);
@@ -154,7 +157,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <span>Dastur va Hisob Sozlamalari</span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Risk parametrlari, Pre-Trade checklist va Supabase ulanishi
+              {canManageSupabase
+                ? 'Risk parametrlari, Pre-Trade checklist va Supabase ulanishi'
+                : 'Risk parametrlari va Pre-Trade checklist sozlamalari'}
             </p>
           </div>
 
@@ -192,24 +197,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <span>Checklist Shartlari</span>
           </button>
 
-          <button
-            onClick={() => setActiveTab('supabase')}
-            className={`py-3 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 ${
-              activeTab === 'supabase'
-                ? 'border-emerald-500 text-emerald-400'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Database className="w-4 h-4" />
-            <span>Supabase Ulanishi</span>
-          </button>
+          {canManageSupabase && (
+            <button
+              onClick={() => setActiveTab('supabase')}
+              className={`py-3 px-4 text-xs font-bold border-b-2 transition-all flex items-center gap-1.5 ${
+                effectiveTab === 'supabase'
+                  ? 'border-emerald-500 text-emerald-400'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Database className="w-4 h-4" />
+              <span>Supabase Ulanishi</span>
+            </button>
+          )}
         </div>
 
         {/* Tab Content */}
         <div className="p-6 max-h-[65vh] overflow-y-auto space-y-6">
           
           {/* TAB 1: Balans va Risk */}
-          {activeTab === 'risk' && (
+          {effectiveTab === 'risk' && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -370,8 +377,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           )}
 
-          {/* TAB 3: Supabase Ulanishi */}
-          {activeTab === 'supabase' && (
+          {/* TAB 3: Supabase Ulanishi (Owner only) */}
+          {canManageSupabase && effectiveTab === 'supabase' && (
             <div className="space-y-4">
               <div className="p-4 rounded-2xl bg-emerald-950/20 border border-emerald-500/30 text-xs text-emerald-300 space-y-1">
                 <strong>Supabase Bulut Bazasi:</strong>
@@ -452,18 +459,22 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* Footer */}
         <div className="p-5 border-t border-slate-800 bg-slate-900/90 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <button
-            onClick={() => {
-              if (window.confirm('Barcha ma’lumotlarni standart demo holatiga qaytarmoqchimisiz?')) {
-                onResetDemo();
-                onClose();
-              }
-            }}
-            className="flex items-center gap-1.5 text-xs text-rose-400 hover:underline"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Demo Ma’lumotlarni Qaytarish</span>
-          </button>
+          {canManageSupabase ? (
+            <button
+              onClick={() => {
+                if (window.confirm('Barcha ma’lumotlarni standart demo holatiga qaytarmoqchimisiz?')) {
+                  onResetDemo();
+                  onClose();
+                }
+              }}
+              className="flex items-center gap-1.5 text-xs text-rose-400 hover:underline"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Demo Ma’lumotlarni Qaytarish</span>
+            </button>
+          ) : (
+            <span className="text-[11px] text-slate-500">Shaxsiy risk va checklist sozlamalari</span>
+          )}
 
           <div className="flex items-center gap-2">
             <button

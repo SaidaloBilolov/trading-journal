@@ -352,6 +352,12 @@ export function App() {
     showToast('Tizimdan chiqildi');
   };
 
+  const isOwnerAccount = Boolean(
+    currentUser &&
+      (currentUser.email?.toLowerCase() === 'saidalobilolov6@gmail.com' ||
+        (currentUser.username === 'said' && !currentUser.email))
+  );
+
   // Agar foydalanuvchi tizimga kirmagan bo'lsa, boshlang'ich Landing sahifasini ko'rsatamiz
   if (!currentUser) {
     return (
@@ -402,6 +408,7 @@ export function App() {
         onLogout={handleLogout}
         onExportExcel={handleExportExcel}
         onExportPDF={handleExportPDF}
+        showSupabaseMenu={isOwnerAccount}
       />
 
       {/* Main Content Area */}
@@ -590,6 +597,7 @@ export function App() {
         onSaveSettings={handleSaveSettings}
         onSaveChecklistItems={handleSaveChecklistItems}
         onResetDemo={handleResetDemo}
+        canManageSupabase={isOwnerAccount}
       />
 
       {/* Login & User Auth Modal */}
@@ -615,9 +623,11 @@ export function App() {
             <button onClick={() => setIsPropModalOpen(true)} className="hover:text-cyan-400">
               Prop Hisoblar
             </button>
-            <button onClick={() => setIsSettingsModalOpen(true)} className="hover:text-slate-300">
-              Supabase Sozlamalari
-            </button>
+            {isOwnerAccount && (
+              <button onClick={() => setIsSettingsModalOpen(true)} className="hover:text-slate-300">
+                Supabase Sozlamalari
+              </button>
+            )}
           </div>
         </div>
       </footer>
