@@ -213,8 +213,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   const handleSave = () => {
+    let finalItems = items;
+    if (newChecklistTitle.trim()) {
+      finalItems = [
+        ...items,
+        {
+          id: `custom-${Date.now()}`,
+          title: newChecklistTitle.trim(),
+          description: newChecklistDesc.trim() || 'Foydalanuvchi strategiya sharti',
+          is_mandatory: newChecklistMandatory,
+          enabled: true,
+        },
+      ];
+      setItems(finalItems);
+      setNewChecklistTitle('');
+      setNewChecklistDesc('');
+      setNewChecklistMandatory(false);
+    }
     onSaveSettings(formSettings);
-    onSaveChecklistItems(items);
+    onSaveChecklistItems(finalItems);
     onClose();
   };
 

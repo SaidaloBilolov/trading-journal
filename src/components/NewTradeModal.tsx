@@ -84,6 +84,14 @@ const getLocalDateStr = (): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const BUILTIN_ICT_IDS = new Set([
+  'session-sweep',
+  'htf-zone',
+  'ltf-confirmation',
+  'clear-target',
+  'risk-and-shield',
+]);
+
 const NEW_TRADE_DRAFT_KEY = 'traderank_new_trade_draft_v1';
 
 interface NewTradeDraft {
@@ -249,15 +257,57 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   );
   const isCustomStrategyMode = strategyType !== 'ict' && activeStrategyItems.length > 0;
 
-  // Auto calculate checklist score (ICT vs Custom/Classic)
+  // Map any active checklist item to its checked state (supports BOTH built-in ICT controls & any user-added custom rules)
   const hasLiquiditySweep = Boolean(asiaSweep || londonSweep || nySweep || sessionSweep);
-  const ictCheckScore = [
-    hasLiquiditySweep,
-    htfFvgOb,
-    ltfConfirmation,
-    clearTarget,
-    riskShieldOk,
-  ].filter(Boolean).length;
+  const isChecklistItemChecked = (item: ChecklistItem): boolean => {
+    if (!isCustomStrategyMode) {
+      if (item.id === 'session-sweep') return hasLiquiditySweep;
+      if (item.id === 'htf-zone') return htfFvgOb;
+      if (item.id === 'ltf-confirmation') return ltfConfirmation;
+      if (item.id === 'clear-target') return clearTarget;
+      if (item.id === 'risk-and-shield') return riskShieldOk;
+    }
+    return Boolean(customCheckMap[item.id]);
+  };
+
+  const toggleChecklistItemById = (item: ChecklistItem) => {
+    if (!isCustomStrategyMode) {
+      if (item.id === 'htf-zone') {
+        setHtfFvgOb((prev) => !prev);
+        return;
+      }
+      if (item.id === 'ltf-confirmation') {
+        setLtfConfirmation((prev) => !prev);
+        return;
+      }
+      if (item.id === 'clear-target') {
+        setClearTarget((prev) => !prev);
+        return;
+      }
+      if (item.id === 'risk-and-shield') {
+        setRiskShieldOk((prev) => !prev);
+        return;
+      }
+    }
+    setCustomCheckMap((prev) => ({ ...prev, [item.id]: !prev[item.id] }));
+  };
+
+  const extraIctCustomItems = useMemo(
+    () => activeStrategyItems.filter((it) => !BUILTIN_ICT_IDS.has(it.id)),
+    [activeStrategyItems]
+  );
+
+  // Unified score & mandatory calculation across ICT + user-added custom rules, Classic, and Custom modes
+  const ictDynamicScore =
+    activeStrategyItems.length > 0
+      ? activeStrategyItems.filter((it) => isChecklistItemChecked(it)).length
+      : [hasLiquiditySweep, htfFvgOb, ltfConfirmation, clearTarget, riskShieldOk].filter(Boolean).length;
+
+  const ictMandatoryItems = activeStrategyItems.filter((it) => it.is_mandatory);
+  const ictDynamicMandatoryPassed =
+    ictMandatoryItems.length > 0
+      ? ictMandatoryItems.every((it) => isChecklistItemChecked(it))
+      : hasLiquiditySweep;
 
   const customMandatoryItems = activeStrategyItems.filter((it) => it.is_mandatory);
   const customMandatoryPassed =
@@ -266,9 +316,15 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       : true;
   const customCheckScore = activeStrategyItems.filter((it) => Boolean(customCheckMap[it.id])).length;
 
-  const currentCheckScore = isCustomStrategyMode ? customCheckScore : ictCheckScore;
-  const currentCheckTotal = isCustomStrategyMode ? activeStrategyItems.length : 5;
-  const effectiveMandatoryPassed = isCustomStrategyMode ? customMandatoryPassed : hasLiquiditySweep;
+  const currentCheckScore = isCustomStrategyMode ? customCheckScore : ictDynamicScore;
+  const currentCheckTotal = isCustomStrategyMode
+    ? activeStrategyItems.length
+    : activeStrategyItems.length > 0
+    ? activeStrategyItems.length
+    : 5;
+  const effectiveMandatoryPassed = isCustomStrategyMode
+    ? customMandatoryPassed
+    : ictDynamicMandatoryPassed;
 
   // Selected Account details for dynamic % calculation
   const currentAccountObj = useMemo(() => {
@@ -364,9 +420,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setInTradePhoto(editTrade.in_trade_photo || '');
       setAfterPhoto(editTrade.after_photo || '');
       setNotes(editTrade.notes || '');
-      if (isCustomStrategyMode) {
+      if (isCustomStrategyMode || extraIctCustomItems.length > 0) {
         const initialMap: Record<string, boolean> = {};
-        const passedAll = editTrade.checklist_score >= activeStrategyItems.length || editTrade.discipline === 'A_PLUS';
+        const totalForEdit = activeStrategyItems.length > 0 ? activeStrategyItems.length : 5;
+        const passedAll = editTrade.checklist_score >= totalForEdit || editTrade.discipline === 'A_PLUS';
         activeStrategyItems.forEach((it, idx) => {
           initialMap[it.id] = passedAll || idx < (editTrade.checklist_score || 0);
         });
@@ -1350,81 +1407,49 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       </span>
                     </div>
 
-                    {/* 5. H4 / H1 FVG yoki OB */}
-                    <div 
-                      onClick={() => setHtfFvgOb(!htfFvgOb)}
-                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
-                        htfFvgOb ? 'bg-emerald-950/20 border-emerald-500/40 text-white' : 'bg-slate-900/40 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {htfFvgOb ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
-                        <div>
-                          <strong className="block text-xs">5. H4 / H1 Zona (FVG yoki OB bormi?)</strong>
-                          <span className="text-[11px] text-slate-400">Katta taymfreymda mos POI zonasi mavjudligi</span>
-                        </div>
-                      </div>
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${htfFvgOb ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
-                        {htfFvgOb ? 'HA' : 'YO‘Q'}
-                      </span>
-                    </div>
-
-                    {/* 6. M1 / M3 / M5 Tasdiq */}
-                    <div 
-                      onClick={() => setLtfConfirmation(!ltfConfirmation)}
-                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
-                        ltfConfirmation ? 'bg-emerald-950/20 border-emerald-500/40 text-white' : 'bg-slate-900/40 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {ltfConfirmation ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
-                        <div>
-                          <strong className="block text-xs">6. M1 / M3 / M5 Tasdiq (FVG yoki iFVG)</strong>
-                          <span className="text-[11px] text-slate-400">Kichik taymfreymda bozor strukturasi sinishi</span>
-                        </div>
-                      </div>
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${ltfConfirmation ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
-                        {ltfConfirmation ? 'HA' : 'YO‘Q'}
-                      </span>
-                    </div>
-
-                    {/* 7. Aniq Target */}
-                    <div 
-                      onClick={() => setClearTarget(!clearTarget)}
-                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
-                        clearTarget ? 'bg-emerald-950/20 border-emerald-500/40 text-white' : 'bg-slate-900/40 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {clearTarget ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
-                        <div>
-                          <strong className="block text-xs">7. Aniq Target (Eng yaqin Low yoki High)</strong>
-                          <span className="text-[11px] text-slate-400">Likvidlik maqsadi aniq belgilangan</span>
-                        </div>
-                      </div>
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${clearTarget ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
-                        {clearTarget ? 'HA' : 'YO‘Q'}
-                      </span>
-                    </div>
-
-                    {/* 8. Risk va Kunlik Qalqon */}
-                    <div 
-                      onClick={() => setRiskShieldOk(!riskShieldOk)}
-                      className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
-                        riskShieldOk ? 'bg-emerald-950/20 border-emerald-500/40 text-white' : 'bg-slate-900/40 border-slate-800 text-slate-400'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        {riskShieldOk ? <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-600 shrink-0" />}
-                        <div>
-                          <strong className="block text-xs">8. Risk va Kunlik Qalqon (~$40-$45 risk, 1 mikro)</strong>
-                          <span className="text-[11px] text-slate-400">Kunlik zarar chegarasi va risk qoidasi</span>
-                        </div>
-                      </div>
-                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded ${riskShieldOk ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'}`}>
-                        {riskShieldOk ? 'HA' : 'YO‘Q'}
-                      </span>
-                    </div>
+                    {/* Barcha qolgan faol ICT va qo‘shimcha shartlar (Sozlamalardan tahrirlangan/qo‘shilganlar ham shu yerda chiqadi) */}
+                    {activeStrategyItems
+                      .filter((it) => it.id !== 'session-sweep')
+                      .map((item, idx) => {
+                        const checked = isChecklistItemChecked(item);
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => toggleChecklistItemById(item)}
+                            className={`p-3 rounded-xl border transition cursor-pointer flex items-center justify-between ${
+                              checked
+                                ? 'bg-emerald-950/20 border-emerald-500/40 text-white'
+                                : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              {checked ? (
+                                <CheckSquare className="w-4 h-4 text-emerald-400 shrink-0" />
+                              ) : (
+                                <Square className="w-4 h-4 text-slate-600 shrink-0" />
+                              )}
+                              <div>
+                                <strong className="block text-xs flex items-center gap-1.5 flex-wrap">
+                                  <span>{5 + idx}. {item.title}</span>
+                                  {item.is_mandatory && (
+                                    <span className="text-[10px] bg-rose-500/20 text-rose-300 px-1.5 py-0.2 rounded font-mono border border-rose-500/30">
+                                      Majburiy
+                                    </span>
+                                  )}
+                                </strong>
+                                <span className="text-[11px] text-slate-400">{item.description}</span>
+                              </div>
+                            </div>
+                            <span
+                              className={`text-[10px] font-mono px-2 py-0.5 rounded shrink-0 ${
+                                checked ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-500'
+                              }`}
+                            >
+                              {checked ? 'HA' : 'YO‘Q'}
+                            </span>
+                          </div>
+                        );
+                      })}
 
                   </div>
                     </>
