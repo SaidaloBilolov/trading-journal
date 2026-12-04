@@ -484,10 +484,9 @@ const mapTradeToSupabaseRow = (t: Trade) => ({
   checklist_score: Number.isFinite(Number(t.checklist_score)) ? Number(t.checklist_score) : 0,
   checklist_total: Number.isFinite(Number(t.checklist_total)) ? Number(t.checklist_total) : 5,
   discipline: t.discipline || 'PARTIAL',
-  session_sweep: Boolean(t.session_sweep),
+  session_sweep: Boolean(t.session_sweep || t.asia_sweep || t.london_sweep || t.ny_sweep),
   asia_sweep: Boolean(t.asia_sweep),
   london_sweep: Boolean(t.london_sweep),
-  ny_sweep: Boolean(t.ny_sweep),
   htf_fvg_ob: Boolean(t.htf_fvg_ob),
   ltf_confirmation: Boolean(t.ltf_confirmation),
   clear_target: Boolean(t.clear_target),
@@ -515,6 +514,34 @@ const mapTradeToSupabaseRow = (t: Trade) => ({
   chart_url: t.chart_url || '',
   created_at: t.created_at || new Date().toISOString(),
 });
+
+const safeSupabaseUpsert = async (
+  client: NonNullable<ReturnType<typeof getSupabaseClient>>,
+  trades: Trade[]
+): Promise<{ error: { message: string } | null }> => {
+  if (trades.length === 0) return { error: null };
+  let rows: Record<string, unknown>[] = trades.map((t) => ({ ...mapTradeToSupabaseRow(t) }));
+
+  // Retry stripping any optional column that doesn't exist in older live Supabase tables (e.g., ny_sweep / PGRST204)
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { error } = await client.from('sdelkalar').upsert(rows, { onConflict: 'id' });
+    if (!error) return { error: null };
+
+    const msg = error.message || '';
+    const match = msg.match(/Could not find the '([^']+)' column|column "?([^"\s]+)"? of relation/i);
+    const missingCol = match?.[1] || match?.[2];
+    if (!missingCol || !(missingCol in rows[0])) {
+      return { error };
+    }
+    rows = rows.map((row) => {
+      const next = { ...row };
+      delete next[missingCol];
+      return next;
+    });
+  }
+
+  return { error: { message: 'Upsert retries exhausted' } };
+};
 
 const mapSupabaseRowToTrade = (row: any): Trade => ({
   id: row.id,
@@ -625,8 +652,7 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
           // Only seed INITIAL_TRADES when local is genuinely empty and no pending deletes emptied it
           const preservedLocal = localBeforeSync.filter((t) => !pendingDeleteIds.has(t.id));
           if (preservedLocal.length > 0) {
-            const rowsToPush = preservedLocal.map(mapTradeToSupabaseRow);
-            const { error: seedErr } = await client.from('sdelkalar').upsert(rowsToPush, { onConflict: 'id' });
+            const { error: seedErr } = await safeSupabaseUpsert(client, preservedLocal);
             if (!seedErr) {
               removePendingSyncIds(preservedLocal.map((t) => t.id));
             }
@@ -635,8 +661,7 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
           }
 
           if (pendingDeleteIds.size === 0 && !localStorage.getItem(TRADES_STORAGE_KEY)) {
-            const seedRows = INITIAL_TRADES.map(mapTradeToSupabaseRow);
-            await client.from('sdelkalar').upsert(seedRows, { onConflict: 'id' });
+            await safeSupabaseUpsert(client, INITIAL_TRADES);
             setLocalTrades(INITIAL_TRADES);
             return { trades: INITIAL_TRADES, isSupabase: true };
           }
@@ -649,10 +674,16 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
         const mapped: Trade[] = data
           .map(mapSupabaseRowToTrade)
           .filter((t) => !pendingDeleteIds.has(t.id));
+        const mappedIds = new Set(mapped.map((t) => t.id));
+
+        // One-time browser reconciliation for any locally-created trades that failed prior schema syncs (e.g., ny_sweep bug)
+        const needsSchemaReconcile = localStorage.getItem('traderank_schema_reconcile_v1') !== 'done';
 
         // Preserve ALL locally created/updated trades that haven't synced to Supabase yet
         const pendingLocalTrades = localBeforeSync.filter(
-          (t) => pendingIds.has(t.id) && !pendingDeleteIds.has(t.id)
+          (t) =>
+            !pendingDeleteIds.has(t.id) &&
+            (pendingIds.has(t.id) || (needsSchemaReconcile && t.id.startsWith('tr-') && !mappedIds.has(t.id)))
         );
         let finalTrades = mapped;
 
@@ -661,13 +692,14 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
           const withoutPending = mapped.filter((t) => !pendingMap.has(t.id));
           finalTrades = [...pendingLocalTrades, ...withoutPending];
 
-          // Retry syncing pending local trades to Supabase
-          const { error: retryErr } = await client
-            .from('sdelkalar')
-            .upsert(pendingLocalTrades.map(mapTradeToSupabaseRow), { onConflict: 'id' });
+          // Retry syncing pending local trades to Supabase cleanly
+          const { error: retryErr } = await safeSupabaseUpsert(client, pendingLocalTrades);
           if (!retryErr) {
             removePendingSyncIds(pendingLocalTrades.map((t) => t.id));
+            localStorage.setItem('traderank_schema_reconcile_v1', 'done');
           }
+        } else if (needsSchemaReconcile) {
+          localStorage.setItem('traderank_schema_reconcile_v1', 'done');
         }
 
         setLocalTrades(finalTrades);
@@ -696,9 +728,7 @@ export const createTradeRecord = async (trade: Trade, settings?: UserSettings): 
 
   if (client) {
     try {
-      const { error } = await client
-        .from('sdelkalar')
-        .upsert([mapTradeToSupabaseRow(trade)], { onConflict: 'id' });
+      const { error } = await safeSupabaseUpsert(client, [trade]);
 
       if (!error) {
         removePendingSyncIds([trade.id]);
@@ -728,9 +758,7 @@ export const updateTradeRecord = async (trade: Trade, settings?: UserSettings): 
 
   if (client) {
     try {
-      const { error } = await client
-        .from('sdelkalar')
-        .upsert([mapTradeToSupabaseRow(trade)], { onConflict: 'id' });
+      const { error } = await safeSupabaseUpsert(client, [trade]);
 
       if (!error) {
         removePendingSyncIds([trade.id]);
@@ -822,9 +850,7 @@ export const flushPendingSync = async (
 
     if (tradesToPush.length > 0) {
       try {
-        const { error } = await client
-          .from('sdelkalar')
-          .upsert(tradesToPush.map(mapTradeToSupabaseRow), { onConflict: 'id' });
+        const { error } = await safeSupabaseUpsert(client, tradesToPush);
         if (!error) {
           removePendingSyncIds(tradesToPush.map((t) => t.id));
           syncedCount += tradesToPush.length;
@@ -989,9 +1015,7 @@ export const restoreWorkspaceBackup = async (
   const client = getSupabaseClient(currentSettings.supabase_url, currentSettings.supabase_anon_key);
   if (client && importedTrades.length > 0) {
     try {
-      const { error } = await client
-        .from('sdelkalar')
-        .upsert(importedTrades.map(mapTradeToSupabaseRow), { onConflict: 'id' });
+      const { error } = await safeSupabaseUpsert(client, importedTrades);
       if (!error) {
         removePendingSyncIds(importedTrades.map((t) => t.id));
       }

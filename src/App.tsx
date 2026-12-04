@@ -532,7 +532,21 @@ export function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        
+        {pendingSyncCount > 0 && (
+          <div className="mb-5 p-3 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="text-amber-200 font-medium">
+              ⏳ <strong className="font-mono">{pendingSyncCount}</strong> ta sdelka hali bulutga (Supabase) sinxronlanmagan. Boshqa brauzerda ko‘rinishi uchun sinxronlang.
+            </span>
+            <button
+              type="button"
+              onClick={handleManualSyncNow}
+              className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition cursor-pointer shrink-0"
+            >
+              Hozir Sinxronlash
+            </button>
+          </div>
+        )}
+
         {/* TAB 1: TRADIFY & P&L KALENDAR (SCREENSHOT 6) */}
         {activeTab === 'tradify' && (
           <TradifyDashboard
