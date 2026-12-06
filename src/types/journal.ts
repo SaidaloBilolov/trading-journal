@@ -73,10 +73,10 @@ export interface Trade {
 export interface PropAccount {
   id: string;
   name: string;
-  firm: string; // Tradify, Apex, Topstep, FTMO, FundedNext, MyFundedFutures, Shaxsiy, Boshqa
-  market_type?: 'futures' | 'forex' | 'backtest';
+  firm: string; // Tradify, Tradeify Perps, HyroTrader, Apex, Topstep, FTMO, FundedNext, Shaxsiy, Boshqa
+  market_type?: 'futures' | 'forex' | 'perps' | 'backtest';
   account_type?: 'prop' | 'real' | 'backtest';
-  drawdown_type?: 'trailing' | 'static'; // 'trailing': Futures (ko'tariladi), 'static': Forex / FX (ko'tarilmaydi)
+  drawdown_type?: 'trailing' | 'static'; // 'trailing': balans bilan ko'tariladi, 'static': qat'iy chegarada qoladi
   initial_balance: number; // masalan: 50000
   trailing_drawdown_amount: number; // masalan: 2000 (Futures) yoki 5000 (FX 10%)
   daily_loss_limit: number; // masalan: 1000

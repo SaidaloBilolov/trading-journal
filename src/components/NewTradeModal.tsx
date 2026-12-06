@@ -52,6 +52,11 @@ export const POPULAR_INSTRUMENTS = [
   { symbol: 'MNQ', name: 'MNQ (Nasdaq)' },
   { symbol: 'MES', name: 'MES (ES / SPX 500)' },
   { symbol: 'MGC', name: 'MGC (Gold)' },
+  { symbol: 'BTCUSDT', name: 'BTCUSDT (Crypto Perp)' },
+  { symbol: 'ETHUSDT', name: 'ETHUSDT (Crypto Perp)' },
+  { symbol: 'SOLUSDT', name: 'SOLUSDT (Crypto Perp)' },
+  { symbol: 'XAUUSD', name: 'XAUUSD (Forex Gold)' },
+  { symbol: 'EURUSD', name: 'EURUSD (Forex)' },
   { symbol: 'CUSTOM', name: '✏️ Boshqa instrument (qo‘lda yozish)' },
 ];
 

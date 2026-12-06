@@ -23,7 +23,7 @@ interface AccountOnboardingModalProps {
   onLogout?: () => void;
 }
 
-type OnboardingPreset = 'futures' | 'forex' | 'real' | 'backtest';
+type OnboardingPreset = 'futures' | 'forex' | 'perps' | 'real' | 'backtest';
 
 const PRESET_CONFIG: Record<
   OnboardingPreset,
@@ -31,7 +31,7 @@ const PRESET_CONFIG: Record<
     title: string;
     subtitle: string;
     accountType: 'prop' | 'real' | 'backtest';
-    marketType: 'futures' | 'forex' | 'backtest';
+    marketType: 'futures' | 'forex' | 'perps' | 'backtest';
     drawdownType: 'trailing' | 'static';
     defaultName: string;
     defaultFirm: string;
@@ -75,6 +75,22 @@ const PRESET_CONFIG: Record<
     defaultContracts: 10,
     quickBalances: [5000, 10000, 25000, 50000, 100000],
     descNote: 'Forex / FX prop hisobi (Statik Drawdown)',
+  },
+  perps: {
+    title: 'Perps Prop Hisob',
+    subtitle: 'Tradeify Perps, HyroTrader, Breakout, CFT — Crypto Perpetuals',
+    accountType: 'prop',
+    marketType: 'perps',
+    drawdownType: 'static',
+    defaultName: 'Tradeify Perps 10K',
+    defaultFirm: 'Tradeify Perps',
+    firms: ['Tradeify Perps', 'HyroTrader', 'Breakout', 'Crypto Fund Trader', 'MyCryptoFunding', 'BrightFunded', 'Boshqa Perps Prop'],
+    defaultBalance: 10000,
+    defaultDrawdown: 1000,
+    defaultDailyLoss: 500,
+    defaultContracts: 5,
+    quickBalances: [5000, 10000, 25000, 50000, 100000],
+    descNote: 'Crypto Perps prop hisobi (BTCUSDT, ETHUSDT, SOLUSDT)',
   },
   real: {
     title: 'Shaxsiy Real Hisob',
@@ -250,6 +266,26 @@ export const AccountOnboardingModal: React.FC<AccountOnboardingModalProps> = ({
                     <h3 className="text-sm font-extrabold text-white">🌐 FX (Forex) Prop Hisob</h3>
                     <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                       {PRESET_CONFIG.forex.subtitle}
+                    </p>
+                  </div>
+                </button>
+
+                {/* 2.5 Perps Prop */}
+                <button
+                  type="button"
+                  onClick={() => handleChoosePreset('perps')}
+                  className="text-left p-5 rounded-2xl bg-slate-950/90 hover:bg-orange-950/25 border border-slate-800 hover:border-orange-500/60 transition group cursor-pointer space-y-2.5 sm:col-span-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="p-2.5 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-400 text-base">
+                      🪙
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-600 group-hover:text-orange-400 group-hover:translate-x-0.5 transition" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-extrabold text-white">🪙 Perps Prop Hisob (Crypto Perpetuals)</h3>
+                    <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                      {PRESET_CONFIG.perps.subtitle}
                     </p>
                   </div>
                 </button>

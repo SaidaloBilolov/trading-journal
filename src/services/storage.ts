@@ -179,13 +179,18 @@ export const recoverAccountsFromTrades = (
     const lowerName = name.toLowerCase();
     const isBacktest = lowerName.includes('backtest') || accId.toLowerCase().includes('backtest');
     const isReal = lowerName.includes('real') || lowerName.includes('shaxsiy');
+    const isPerps =
+      !isBacktest &&
+      (lowerName.includes('perp') || lowerName.includes('hyro') || lowerName.includes('breakout'));
     const isFx =
-      lowerName.includes('fx') ||
-      lowerName.includes('forex') ||
-      lowerName.includes('ftmo') ||
-      lowerName.includes('funded') ||
-      lowerName.includes('10k') ||
-      lowerName.includes('5k');
+      !isBacktest &&
+      !isPerps &&
+      (lowerName.includes('fx') ||
+        lowerName.includes('forex') ||
+        lowerName.includes('ftmo') ||
+        lowerName.includes('funded') ||
+        lowerName.includes('10k') ||
+        lowerName.includes('5k'));
 
     let initialBalance = 50000;
     const kMatch = lowerName.match(/(\d+)\s*k\b/);
@@ -212,12 +217,12 @@ export const recoverAccountsFromTrades = (
     recovered.push({
       id: accId,
       name,
-      firm: isBacktest ? 'Backtest' : isFx ? 'Boshqa FX Prop' : 'Tradify',
-      market_type: isBacktest ? 'backtest' : isFx ? 'forex' : 'futures',
+      firm: isBacktest ? 'Backtest' : isPerps ? 'Tradeify Perps' : isFx ? 'Boshqa FX Prop' : 'Tradify',
+      market_type: isBacktest ? 'backtest' : isPerps ? 'perps' : isFx ? 'forex' : 'futures',
       account_type: isBacktest ? 'backtest' : isReal ? 'real' : 'prop',
-      drawdown_type: isFx || isReal ? 'static' : 'trailing',
+      drawdown_type: isPerps || isFx || isReal ? 'static' : 'trailing',
       initial_balance: initialBalance,
-      trailing_drawdown_amount: isFx ? Math.round(initialBalance * 0.1) : Math.round(initialBalance * 0.04),
+      trailing_drawdown_amount: isPerps || isFx ? Math.round(initialBalance * 0.1) : Math.round(initialBalance * 0.04),
       daily_loss_limit: Math.round(initialBalance * 0.05),
       max_contracts: 5,
       created_at: sample.created_at || new Date().toISOString(),

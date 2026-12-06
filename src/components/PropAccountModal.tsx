@@ -54,15 +54,34 @@ const FUTURES_PROP_FIRMS = [
   'Boshqa Futures Prop'
 ];
 
+const PERPS_PROP_FIRMS = [
+  'Tradeify Perps',
+  'HyroTrader',
+  'Breakout',
+  'Crypto Fund Trader (CFT)',
+  'MyCryptoFunding',
+  'BrightFunded',
+  'CoinProp',
+  'Boshqa Perps Prop'
+];
+
 const REAL_FUTURES_FIRMS = [
   'Tradovate Live / Real',
   'NinjaTrader Brokerage',
   'Interactive Brokers (IBKR)',
   'AMP Futures',
-  'Binance / Bybit Futures',
   'EdgeClear',
   'Shaxsiy Futures Hisob',
   'Boshqa Real Futures'
+];
+
+const REAL_PERPS_FIRMS = [
+  'Binance Perps / Futures',
+  'Bybit Perps',
+  'OKX Perps',
+  'Hyperliquid DEX',
+  'Bitget / BingX Perps',
+  'Boshqa Crypto Perps'
 ];
 
 const REAL_FOREX_FIRMS = [
@@ -97,7 +116,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
 }) => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [accountType, setAccountType] = useState<'prop' | 'real' | 'backtest'>('prop');
-  const [marketType, setMarketType] = useState<'futures' | 'forex' | 'backtest'>('futures');
+  const [marketType, setMarketType] = useState<'futures' | 'forex' | 'perps' | 'backtest'>('futures');
   const [drawdownType, setDrawdownType] = useState<'trailing' | 'static'>('trailing');
   const [name, setName] = useState('');
   const [firm, setFirm] = useState('Tradify');
@@ -111,9 +130,13 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
     accountType === 'real'
       ? marketType === 'forex'
         ? REAL_FOREX_FIRMS
+        : marketType === 'perps'
+        ? REAL_PERPS_FIRMS
         : REAL_FUTURES_FIRMS
       : marketType === 'forex'
         ? FOREX_PROP_FIRMS
+        : marketType === 'perps'
+        ? PERPS_PROP_FIRMS
         : marketType === 'backtest'
           ? BACKTEST_FIRMS
           : FUTURES_PROP_FIRMS;
@@ -145,6 +168,20 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
     setDailyLossLimit(2500); // 5% daily loss
     setMaxContracts(10);
     setDescription('Forex / FX prop hisobi (Statik Drawdown ko‘tarilmaydi, qat’iy $45 000 da turadi)');
+    setShowAddForm(true);
+  };
+
+  const handleOpenAddPerps = () => {
+    setAccountType('prop');
+    setMarketType('perps');
+    setDrawdownType('static');
+    setName('Tradeify Perps 10K');
+    setFirm('Tradeify Perps');
+    setInitialBalance(10000);
+    setTrailingDrawdown(1000);
+    setDailyLossLimit(500);
+    setMaxContracts(5);
+    setDescription('Crypto Perps prop hisobi (BTCUSDT, ETHUSDT, SOLUSDT)');
     setShowAddForm(true);
   };
 
@@ -277,6 +314,15 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
 
                   <button
                     type="button"
+                    onClick={handleOpenAddPerps}
+                    className="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition shadow-lg shadow-orange-500/20"
+                    title="Crypto Perps prop hisobi qo‘shish (Tradeify Perps, HyroTrader, Breakout)"
+                  >
+                    <span>🪙 + Perps Prop</span>
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={handleOpenAddBacktest}
                     className="px-3 py-1.5 rounded-lg bg-purple-950/80 hover:bg-purple-900/90 text-purple-200 border border-purple-500/50 text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
                     title="Yangi Backtest Notion jurnali ochish"
@@ -294,6 +340,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                 const isActive = acc.id === activeAccountId;
                 const isReal = acc.account_type === 'real' || acc.name.toLowerCase().includes('real') || acc.firm.toLowerCase().includes('real') || acc.firm.toLowerCase().includes('live');
                 const isBacktest = acc.firm === 'Backtest' || acc.account_type === 'backtest' || acc.id.includes('backtest') || acc.name.toLowerCase().includes('backtest');
+                const isPerps = !isReal && !isBacktest && (acc.market_type === 'perps' || acc.firm?.toLowerCase().includes('perp') || acc.name.toLowerCase().includes('perp'));
                 
                 const accTrades = allTrades.filter(
                   (t) => (t.account_id || 'acc-tradify') === acc.id
@@ -313,9 +360,13 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                           ? 'bg-amber-950/30 border-amber-500/80 shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/50'
                           : isBacktest
                           ? 'bg-purple-950/30 border-purple-500/70 shadow-lg shadow-purple-950/40'
+                          : isPerps
+                          ? 'bg-orange-950/30 border-orange-500/70 shadow-lg shadow-orange-950/30'
                           : 'bg-cyan-950/30 border-cyan-500/60 shadow-lg shadow-cyan-500/10'
                         : isReal
                         ? 'bg-slate-950/60 border-amber-500/30 hover:border-amber-500/60 hover:bg-slate-900/40'
+                        : isPerps
+                        ? 'bg-slate-950/60 border-orange-500/25 hover:border-orange-500/50 hover:bg-slate-900/40'
                         : 'bg-slate-950/50 border-slate-800 hover:border-slate-700 hover:bg-slate-800/40'
                     }`}
                   >
@@ -325,6 +376,8 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                           ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                           : isBacktest
                           ? 'bg-purple-500/20 text-purple-300 border-purple-500/40'
+                          : isPerps
+                          ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
                           : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                       }`}>
                         <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Faol
@@ -334,11 +387,15 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                     <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                       {isReal ? (
                         <span className="text-[11px] px-2 py-0.5 rounded-lg bg-amber-950 text-amber-300 border border-amber-600/70 font-mono font-bold flex items-center gap-1">
-                          <Sparkles className="w-3 h-3 text-amber-400" /> Real Hisob ({acc.market_type === 'forex' ? 'FX' : 'Futures'})
+                          <Sparkles className="w-3 h-3 text-amber-400" /> Real Hisob ({acc.market_type === 'forex' ? 'FX' : acc.market_type === 'perps' ? 'Perps' : 'Futures'})
                         </span>
                       ) : isBacktest ? (
                         <span className="text-[11px] px-2 py-0.5 rounded-lg bg-purple-950 text-purple-300 border border-purple-700/60 font-mono font-bold flex items-center gap-1">
                           <FlaskConical className="w-3 h-3 text-purple-400" /> Backtest Jurnali
+                        </span>
+                      ) : isPerps ? (
+                        <span className="text-[11px] px-2 py-0.5 rounded-lg bg-orange-950 text-orange-300 border border-orange-600/60 font-mono font-bold flex items-center gap-1">
+                          <span>🪙 Perps Prop ({acc.drawdown_type === 'trailing' ? 'Trailing DD' : 'Statik DD'})</span>
                         </span>
                       ) : acc.drawdown_type === 'static' ? (
                         <span className="text-[11px] px-2 py-0.5 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700/60 font-mono font-bold flex items-center gap-1">
@@ -461,23 +518,23 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                   <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
                     Bozor Turini Tanlang:
                   </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <button
                       type="button"
                       onClick={() => {
                         setMarketType('futures');
                         if (accountType === 'real') {
                           setFirm('Tradovate Live / Real');
-                          if (!name || name.includes('Forex') || name.includes('FX')) {
+                          if (!name || name.includes('Forex') || name.includes('FX') || name.includes('Perp')) {
                             setName('Real Futures Hisobim');
                           }
                         } else {
                           setFirm('Tradify');
                           setDrawdownType('trailing');
-                          if (!name || name.includes('FTMO')) setName('Tradify 50K');
+                          if (!name || name.includes('FTMO') || name.includes('Perp')) setName('Tradify 50K');
                         }
                       }}
-                      className={`p-3.5 rounded-xl border text-left transition ${
+                      className={`p-3 rounded-xl border text-left transition ${
                         marketType === 'futures'
                           ? accountType === 'real'
                             ? 'bg-amber-950/50 border-amber-500 text-white shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/50'
@@ -485,16 +542,13 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                           : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white'
                       }`}
                     >
-                      <div className={`flex items-center gap-2 font-bold text-xs mb-1 ${
+                      <div className={`flex items-center gap-1.5 font-bold text-xs mb-1 ${
                         accountType === 'real' ? 'text-amber-400' : 'text-cyan-400'
                       }`}>
-                        <span>⚡ Futures Bozor</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-950 font-mono">
-                          MNQ, NQ, MES, MGC
-                        </span>
+                        <span>⚡ Futures</span>
                       </div>
-                      <p className="text-[11px] text-slate-300 leading-snug">
-                        Tradovate, NinjaTrader, Interactive Brokers yoki Binance/Bybit fyuchers hisoblari.
+                      <p className="text-[10px] text-slate-300 leading-snug">
+                        MNQ, NQ, MES, MGC (Tradify, Apex, Topstep)
                       </p>
                     </button>
 
@@ -505,15 +559,15 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                         setDrawdownType('static');
                         if (accountType === 'real') {
                           setFirm('Exness Real');
-                          if (!name || name.includes('Futures')) {
+                          if (!name || name.includes('Futures') || name.includes('Perp')) {
                             setName('Real Forex Hisobim');
                           }
                         } else {
                           setFirm('FTMO');
-                          if (!name || name.includes('Tradify') || name.includes('Apex')) setName('FTMO 50K (FX)');
+                          if (!name || name.includes('Tradify') || name.includes('Apex') || name.includes('Perp')) setName('FTMO 50K (FX)');
                         }
                       }}
-                      className={`p-3.5 rounded-xl border text-left transition ${
+                      className={`p-3 rounded-xl border text-left transition ${
                         marketType === 'forex'
                           ? accountType === 'real'
                             ? 'bg-amber-950/50 border-amber-500 text-white shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/50'
@@ -521,20 +575,93 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                           : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white'
                       }`}
                     >
-                      <div className={`flex items-center gap-2 font-bold text-xs mb-1 ${
+                      <div className={`flex items-center gap-1.5 font-bold text-xs mb-1 ${
                         accountType === 'real' ? 'text-amber-400' : 'text-emerald-400'
                       }`}>
-                        <span>🌐 Forex / FX Bozor</span>
-                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-950 font-mono">
-                          EURUSD, GBPUSD, XAUUSD
-                        </span>
+                        <span>🌐 Forex / FX</span>
                       </div>
-                      <p className="text-[11px] text-slate-300 leading-snug">
-                        Exness, MetaTrader 4/5, IC Markets yoki boshqa Forex shaxsiy brokerlik hisoblari.
+                      <p className="text-[10px] text-slate-300 leading-snug">
+                        EURUSD, GBPUSD, XAUUSD (FTMO, FundedNext)
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMarketType('perps');
+                        setDrawdownType('static');
+                        if (accountType === 'real') {
+                          setFirm('Binance Perps / Futures');
+                          if (!name || name.includes('Futures') || name.includes('Forex') || name.includes('FX')) {
+                            setName('Real Crypto Perps');
+                          }
+                        } else {
+                          setFirm('Tradeify Perps');
+                          setInitialBalance(10000);
+                          setTrailingDrawdown(1000);
+                          setDailyLossLimit(500);
+                          if (!name || name.includes('Tradify') || name.includes('Apex') || name.includes('FTMO')) {
+                            setName('Tradeify Perps 10K');
+                          }
+                        }
+                      }}
+                      className={`p-3 rounded-xl border text-left transition ${
+                        marketType === 'perps'
+                          ? accountType === 'real'
+                            ? 'bg-amber-950/50 border-amber-500 text-white shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/50'
+                            : 'bg-orange-500/15 border-orange-500 text-white shadow-lg shadow-orange-500/10'
+                          : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <div className={`flex items-center gap-1.5 font-bold text-xs mb-1 ${
+                        accountType === 'real' ? 'text-amber-400' : 'text-orange-400'
+                      }`}>
+                        <span>🪙 Crypto Perps</span>
+                      </div>
+                      <p className="text-[10px] text-slate-300 leading-snug">
+                        BTCUSDT, ETHUSDT, SOL (Tradeify Perps, HyroTrader)
                       </p>
                     </button>
                   </div>
                 </div>
+
+                {/* Drawdown Turi (Statik vs Trailing) */}
+                {accountType === 'prop' && (
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+                    <div>
+                      <span className="text-xs font-semibold text-white block">Drawdown Hisoblash Usuli</span>
+                      <span className="text-[10px] text-slate-400">
+                        {drawdownType === 'static'
+                          ? 'Statik: Sliv chegarasi o‘zgarmaydi (FX / Perps)'
+                          : 'Trailing: Balans o‘sishi bilan sliv ko‘tariladi'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setDrawdownType('static')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          drawdownType === 'static'
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                            : 'bg-slate-950 text-slate-400 border-slate-800'
+                        }`}
+                      >
+                        Statik DD
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrawdownType('trailing')}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                          drawdownType === 'trailing'
+                            ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                            : 'bg-slate-950 text-slate-400 border-slate-800'
+                        }`}
+                      >
+                        Trailing DD
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   
@@ -562,9 +689,17 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                           ? 'bg-amber-500/20 text-amber-300'
                           : marketType === 'forex' 
                           ? 'bg-emerald-500/20 text-emerald-400' 
+                          : marketType === 'perps'
+                          ? 'bg-orange-500/20 text-orange-300'
                           : 'bg-cyan-500/20 text-cyan-400'
                       }`}>
-                        {accountType === 'real' ? '💎 Real Shaxsiy' : marketType === 'forex' ? '🌐 FX Prop' : '⚡ Futures Prop'}
+                        {accountType === 'real'
+                          ? '💎 Real Shaxsiy'
+                          : marketType === 'forex'
+                          ? '🌐 FX Prop'
+                          : marketType === 'perps'
+                          ? '🪙 Perps Prop'
+                          : '⚡ Futures Prop'}
                       </span>
                     </label>
                     <select
@@ -592,7 +727,12 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                     
                     {/* Tezkor tugmalar (Real va Prop uchun mos) */}
                     <div className="flex flex-wrap gap-1.5 mb-2">
-                      {(accountType === 'real' ? [500, 1000, 2500, 5000, 10000, 25000, 50000] : [25000, 50000, 100000, 150000, 200000]).map((amt) => (
+                      {(accountType === 'real'
+                        ? [500, 1000, 2500, 5000, 10000, 25000, 50000]
+                        : marketType === 'perps' || marketType === 'forex'
+                        ? [5000, 10000, 25000, 50000, 100000]
+                        : [25000, 50000, 100000, 150000, 200000]
+                      ).map((amt) => (
                         <button
                           key={amt}
                           type="button"

@@ -23,7 +23,7 @@ interface AnalyticsChartsProps {
   trailingDrawdown?: number;
   accountName?: string;
   drawdownType?: 'trailing' | 'static';
-  marketType?: 'futures' | 'forex' | 'backtest';
+  marketType?: 'futures' | 'forex' | 'perps' | 'backtest';
   firm?: string;
 }
 
@@ -33,7 +33,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   initialBalance,
   trailingDrawdown = 2000,
   accountName = 'Tradify 50K',
-  drawdownType = 'trailing',
+  drawdownType,
   marketType = 'futures',
   firm
 }) => {
@@ -45,13 +45,15 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   const initBal = initialBalance || settings.initial_balance || 50000;
   const trailingAmount = trailingDrawdown || 2000;
   const isStaticDD = drawdownType === 'static' || 
-                     marketType === 'forex' || 
-                     firm?.toLowerCase().includes('fx') ||
-                     firm?.toLowerCase().includes('forex') ||
-                     accountName?.toLowerCase().includes('fx') || 
-                     accountName?.toLowerCase().includes('forex') ||
-                     accountName?.toLowerCase().includes('ftmo') ||
-                     accountName?.toLowerCase().includes('funded');
+                     (drawdownType !== 'trailing' && (
+                       marketType === 'forex' || 
+                       marketType === 'perps' ||
+                       firm?.toLowerCase().includes('fx') ||
+                       firm?.toLowerCase().includes('forex') ||
+                       accountName?.toLowerCase().includes('fx') || 
+                       accountName?.toLowerCase().includes('forex') ||
+                       accountName?.toLowerCase().includes('ftmo') ||
+                       accountName?.toLowerCase().includes('funded')));
 
   const formattedDDAmount = trailingAmount >= 1000 
     ? `${(trailingAmount / 1000).toFixed(trailingAmount % 1000 === 0 ? 0 : 1)}K` 

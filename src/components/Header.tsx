@@ -57,14 +57,21 @@ export const Header: React.FC<HeaderProps> = ({
   onExportPDF,
   showSupabaseMenu = false,
 }) => {
-  const isStaticDD = activeAccount?.drawdown_type === 'static' ||
-                     activeAccount?.market_type === 'forex' ||
-                     activeAccount?.firm?.toLowerCase().includes('fx') ||
-                     activeAccount?.firm?.toLowerCase().includes('forex') ||
-                     activeAccount?.name?.toLowerCase().includes('fx') ||
-                     activeAccount?.name?.toLowerCase().includes('forex') ||
-                     activeAccount?.description?.toLowerCase().includes('fx') ||
-                     activeAccount?.description?.toLowerCase().includes('statik');
+  const isPerpsAccount =
+    activeAccount?.market_type === 'perps' ||
+    activeAccount?.firm?.toLowerCase().includes('perp') ||
+    activeAccount?.name?.toLowerCase().includes('perp');
+
+  const isStaticDD =
+    activeAccount?.drawdown_type === 'static' ||
+    (activeAccount?.drawdown_type !== 'trailing' &&
+      (activeAccount?.market_type === 'forex' ||
+        activeAccount?.firm?.toLowerCase().includes('fx') ||
+        activeAccount?.firm?.toLowerCase().includes('forex') ||
+        activeAccount?.name?.toLowerCase().includes('fx') ||
+        activeAccount?.name?.toLowerCase().includes('forex') ||
+        activeAccount?.description?.toLowerCase().includes('fx') ||
+        activeAccount?.description?.toLowerCase().includes('statik')));
   const drawdownAmount = activeAccount?.trailing_drawdown_amount || (isStaticDD ? 1000 : 2000);
   const initialBalance = activeAccount?.initial_balance || settings.initial_balance || 50000;
   const effectivePeak = peakBalance || Math.max(initialBalance, currentBalance);
@@ -187,7 +194,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Quick Balance & Drawdown Buffer Monitor (Center) */}
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 py-0.5">
-            {/* Account Switcher Pill (Prop / Real / Backtest) */}
+            {/* Account Switcher Pill (Prop / Perps / Real / Backtest) */}
             <button
               onClick={onOpenPropModal}
               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border transition shadow-sm text-left shrink-0 ${
@@ -195,6 +202,8 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'bg-amber-950/30 hover:bg-amber-900/50 border-amber-500/50 text-amber-300'
                   : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
                   ? 'bg-purple-950/30 hover:bg-purple-900/50 border-purple-500/50 text-purple-300'
+                  : isPerpsAccount
+                  ? 'bg-orange-950/30 hover:bg-orange-900/50 border-orange-500/50 text-orange-300'
                   : 'bg-cyan-950/30 hover:bg-cyan-900/50 border-cyan-500/40 text-cyan-300 hover:border-cyan-400'
               }`}
               title="Hisobni tanlash yoki yangi qo‘shish"
@@ -204,6 +213,8 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'bg-amber-500/10 text-amber-400'
                   : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
                   ? 'bg-purple-500/10 text-purple-400'
+                  : isPerpsAccount
+                  ? 'bg-orange-500/10 text-orange-400'
                   : 'bg-cyan-500/10 text-cyan-400'
               }`}>
                 {activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real') ? (
@@ -220,12 +231,16 @@ export const Header: React.FC<HeaderProps> = ({
                     ? 'text-amber-400'
                     : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
                     ? 'text-purple-400'
+                    : isPerpsAccount
+                    ? 'text-orange-400'
                     : 'text-cyan-400/80'
                 }`}>
                   {activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
                     ? 'Real Hisob'
                     : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
                     ? 'Backtest'
+                    : isPerpsAccount
+                    ? 'Perps Prop'
                     : 'Prop Hisob'}
                 </span>
                 <span className="text-xs font-bold font-mono text-white flex items-center gap-1 leading-tight mt-0.5">
