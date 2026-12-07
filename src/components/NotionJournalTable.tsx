@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Trade, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from '../utils/disciplineGamification';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface NotionJournalTableProps {
   trades: Trade[];
@@ -41,6 +42,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   onExportExcel,
   onExportPDF,
 }) => {
+  const { tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<'ALL' | 'PROFIT' | 'LOSS' | 'BE' | 'CHART'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPair, setSelectedPair] = useState<string>('ALL');
@@ -115,7 +117,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                 : 'text-slate-400 hover:text-white hover:bg-slate-900'
             }`}
           >
-            <span>Итог (Barchasi)</span>
+            <span>{tr('Barchasi', 'Все', 'All')}</span>
             <span className="text-[10px] text-slate-400 bg-slate-950 px-1.5 py-0.2 rounded font-mono">
               {trades.length}
             </span>
@@ -130,7 +132,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             }`}
           >
             <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Профит ({trades.filter((t) => t.net_pnl > 0).length})</span>
+            <span>{tr('Foyda', 'Профит', 'Profit')} ({trades.filter((t) => t.net_pnl > 0).length})</span>
           </button>
 
           <button
@@ -142,7 +144,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             }`}
           >
             <ArrowDownRight className="w-3.5 h-3.5 text-rose-400" />
-            <span>Убыток ({trades.filter((t) => t.net_pnl < 0).length})</span>
+            <span>{tr('Zarar', 'Убыток', 'Loss')} ({trades.filter((t) => t.net_pnl < 0).length})</span>
           </button>
 
           <button
@@ -153,7 +155,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                 : 'text-slate-400 hover:text-white hover:bg-slate-900'
             }`}
           >
-            <span>Б/У ({trades.filter((t) => t.net_pnl === 0).length})</span>
+            <span>{tr('B/U', 'Б/У', 'BE')} ({trades.filter((t) => t.net_pnl === 0).length})</span>
           </button>
 
           <button
@@ -165,7 +167,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             }`}
           >
             <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
-            <span>График ({trades.filter((t) => Boolean(t.chart_url || t.before_photo)).length})</span>
+            <span>{tr('Grafik', 'График', 'Chart')} ({trades.filter((t) => Boolean(t.chart_url || t.before_photo)).length})</span>
           </button>
         </div>
 
@@ -174,7 +176,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           <button
             onClick={onExportExcel}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 hover:text-emerald-300 transition-all shadow-sm"
-            title="Notion formatida CSV (.csv) yuklab olish"
+            title={tr('Notion formatida CSV (.csv) yuklab olish', 'Скачать CSV для Notion/Excel', 'Download CSV (.csv) for Notion/Excel')}
           >
             <Download className="w-4 h-4 text-emerald-400" />
             <span>CSV (.csv)</span>
@@ -183,7 +185,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           <button
             onClick={onExportPDF}
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 hover:text-rose-400 transition-all shadow-sm"
-            title="Chop etish yoki PDF (.pdf) formatida yuklab olish"
+            title={tr('Chop etish yoki PDF (.pdf) formatida yuklab olish', 'Скачать PDF-отчёт', 'Download PDF report')}
           >
             <FileText className="w-4 h-4 text-rose-400" />
             <span>PDF (.pdf)</span>
@@ -194,7 +196,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-950/40 transition-all hover:scale-102"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Yangi Sdelka</span>
+            <span>{tr('+ Yangi Sdelka', '+ Новая сделка', '+ New Trade')}</span>
           </button>
         </div>
       </div>
@@ -205,7 +207,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Sdelka, sabablar, link yoki emotsiya bo‘yicha izlash..."
+            placeholder={tr('Sdelka, sabablar, link yoki emotsiya bo‘yicha izlash...', 'Поиск по сделке, причине, ссылке или эмоции...', 'Search by trade, reasons, link, or emotion...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-[#0b101b] border border-slate-800 rounded-2xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 shadow-inner"
@@ -218,7 +220,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             onChange={(e) => setSelectedPair(e.target.value)}
             className="bg-[#0b101b] border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none"
           >
-            <option value="ALL">Barcha paralar ({pairsList.length})</option>
+            <option value="ALL">{tr('Barcha paralar', 'Все пары', 'All pairs')} ({pairsList.length})</option>
             {pairsList.map((p) => (
               <option key={p} value={p}>{p}</option>
             ))}
@@ -232,35 +234,35 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-800 bg-[#070b14] text-[11px] font-semibold text-slate-400 select-none whitespace-nowrap">
-                <th className="py-3 px-3.5 font-mono">Сделка</th>
-                <th className="py-3 px-3">Пара</th>
-                <th className="py-3 px-3">Позиция</th>
-                <th className="py-3 px-3">Эмоция</th>
-                <th className="py-3 px-3 font-mono">Дата</th>
-                <th className="py-3 px-2.5 text-center">Риск</th>
+                <th className="py-3 px-3.5 font-mono">{tr('Sdelka', 'Сделка', 'Trade')}</th>
+                <th className="py-3 px-3">{tr('Juftlik', 'Пара', 'Pair')}</th>
+                <th className="py-3 px-3">{tr('Pozitsiya', 'Позиция', 'Side')}</th>
+                <th className="py-3 px-3">{tr('Emotsiya', 'Эмоция', 'Emotion')}</th>
+                <th className="py-3 px-3 font-mono">{tr('Sana', 'Дата', 'Date')}</th>
+                <th className="py-3 px-2.5 text-center">{tr('Risk', 'Риск', 'Risk')}</th>
                 <th className="py-3 px-2.5 text-center">SL</th>
                 <th className="py-3 px-2.5 text-center">R:R</th>
-                <th className="py-3 px-3 text-center">Соблюдал правила?</th>
-                <th className="py-3 px-3 text-right">Прибыль %</th>
-                <th className="py-3 px-4 font-mono text-right">Итог ($)</th>
-                <th className="py-3 px-3 text-center">Результат</th>
+                <th className="py-3 px-3 text-center">{tr('Qoidalarga amal?', 'Соблюдал правила?', 'Followed Rules?')}</th>
+                <th className="py-3 px-3 text-right">{tr('Foyda %', 'Прибыль %', 'Profit %')}</th>
+                <th className="py-3 px-4 font-mono text-right">{tr('Natija ($)', 'Итог ($)', 'Net ($)')}</th>
+                <th className="py-3 px-3 text-center">{tr('Holat', 'Результат', 'Result')}</th>
                 <th className="py-3 px-4">Before Trade / Photo</th>
-                <th className="py-3 px-4 min-w-[200px]">Причины сделки</th>
+                <th className="py-3 px-4 min-w-[200px]">{tr('Kirish sababi', 'Причины сделки', 'Entry Reason')}</th>
                 <th className="py-3 px-4">In Trade Photo</th>
                 <th className="py-3 px-4">After Trade Photo</th>
-                <th className="py-3 px-4 min-w-[200px]">Причины Stop Loss</th>
-                <th className="py-3 px-3">Торговая сессия</th>
-                <th className="py-3 px-3">Категория ошибки</th>
+                <th className="py-3 px-4 min-w-[200px]">{tr('Stop Loss sababi', 'Причины Stop Loss', 'Stop Loss Reason')}</th>
+                <th className="py-3 px-3">{tr('Savdo sessiyasi', 'Торговая сессия', 'Session')}</th>
+                <th className="py-3 px-3">{tr('Xato turi', 'Категория ошибки', 'Mistake')}</th>
                 <th className="py-3 px-3">HTF Trend</th>
-                <th className="py-3 px-3 text-center">Amallar</th>
+                <th className="py-3 px-3 text-center">{tr('Amallar', 'Действия', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               {filteredTrades.length === 0 ? (
                 <tr>
                   <td colSpan={21} className="py-12 text-center text-slate-400">
-                    <p className="text-sm font-semibold text-slate-300">Birorta ham sdelka topilmadi</p>
-                    <p className="text-xs text-slate-500 mt-1">Filtrlarni o‘zgartiring yoki yangi sdelkani qayd eting</p>
+                    <p className="text-sm font-semibold text-slate-300">{tr('Birorta ham sdelka topilmadi', 'Сделки не найдены', 'No trades found')}</p>
+                    <p className="text-xs text-slate-500 mt-1">{tr('Filtrlarni o‘zgartiring yoki yangi sdelkani qayd eting', 'Измените фильтры или добавьте новую сделку', 'Adjust filters or log a new trade')}</p>
                   </td>
                 </tr>
               ) : (
@@ -345,11 +347,11 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                             <div className="inline-flex items-center gap-1.5">
                               {followedRules ? (
                                 <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#17382d] text-[#86efac] border border-[#15803d]/40">
-                                  ДА
+                                  {tr('HA', 'ДА', 'YES')}
                                 </span>
                               ) : (
                                 <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#43232c] text-[#fca5a5] border border-[#991b1b]/40">
-                                  НЕТ
+                                  {tr('YO‘Q', 'НЕТ', 'NO')}
                                 </span>
                               )}
                               <span 
@@ -391,15 +393,15 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                       <td className="py-3 px-3 text-center whitespace-nowrap">
                         {isWin ? (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#17382d] text-[#86efac] border border-emerald-500/30">
-                            Прибыльная
+                            {tr('Foydali', 'Прибыльная', 'Win')}
                           </span>
                         ) : isLoss ? (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#43232c] text-[#fca5a5] border border-rose-500/30">
-                            Убыточная
+                            {tr('Zararli', 'Убыточная', 'Loss')}
                           </span>
                         ) : (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">
-                            БУ
+                            {tr('B/U', 'БУ', 'BE')}
                           </span>
                         )}
                       </td>
@@ -421,7 +423,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                             onClick={() => onSelectTrade(t)}
                             className="text-[11px] text-slate-500 hover:text-emerald-400"
                           >
-                            + Havola qo‘yish
+                            {tr('+ Havola qo‘yish', '+ Добавить ссылку', '+ Add link')}
                           </button>
                         )}
                       </td>
@@ -472,11 +474,11 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                         {isWin ? (
                           <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#143327] text-[#86efac] border border-[#15803d]/40 flex items-center gap-1">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                            <span>Нет ошибки (TP)</span>
+                            <span>{tr('Xato yo‘q (TP)', 'Нет ошибки (TP)', 'No Mistake (TP)')}</span>
                           </span>
                         ) : (
                           <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#43232c] text-[#fca5a5] border border-rose-800/40">
-                            {t.mistake_category || 'Savdo xatosi'}
+                            {t.mistake_category || tr('Savdo xatosi', 'Торговая ошибка', 'Trade mistake')}
                           </span>
                         )}
                       </td>
@@ -495,25 +497,25 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                           <button
                             onClick={() => onSelectTrade(t)}
                             className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white"
-                            title="Tafsilotlar"
+                            title={tr('Tafsilotlar', 'Подробнее', 'Details')}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => onEditTrade(t)}
                             className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400"
-                            title="Tahrirlash"
+                            title={tr('Tahrirlash', 'Редактировать', 'Edit')}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => {
-                              if (window.confirm('Bu sdelkani o‘chirmoqchimisiz?')) {
+                              if (window.confirm(tr('Bu sdelkani o‘chirmoqchimisiz?', 'Удалить эту сделку?', 'Delete this trade?'))) {
                                 onDeleteTrade(t.id);
                               }
                             }}
                             className="p-1 rounded bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-400"
-                            title="O‘chirish"
+                            title={tr('O‘chirish', 'Удалить', 'Delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -531,7 +533,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
         {/* Footer with Profit % and Metrics */}
         <div className="py-3.5 px-6 bg-[#070b14] border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span>Jami ko‘rsatilgan sdelkalar: <strong className="text-white font-mono text-sm">{filteredTrades.length}</strong> ta</span>
+            <span>{tr('Jami ko‘rsatilgan sdelkalar:', 'Всего показано сделок:', 'Showing trades:')} <strong className="text-white font-mono text-sm">{filteredTrades.length}</strong></span>
             <span className="text-slate-600">|</span>
             <span>Win Rate: <strong className="text-cyan-400 font-mono text-sm">{filteredTrades.length > 0 ? ((filteredTrades.filter((t) => t.net_pnl > 0).length / filteredTrades.length) * 100).toFixed(1) : '0'}%</strong> ({filteredTrades.filter((t) => t.net_pnl > 0).length}W / {filteredTrades.filter((t) => t.net_pnl < 0).length}L)</span>
           </div>
@@ -546,7 +548,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                     ? 'bg-rose-950/30 border-rose-500/30 text-rose-300'
                     : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
                 }`}>
-                  <span className="text-[11px] text-slate-400 font-normal">Intizom:</span>
+                  <span className="text-[11px] text-slate-400 font-normal">{tr('Intizom:', 'Дисциплина:', 'Discipline:')}</span>
                   <span>🏆 {gamification.disciplineScore}%</span>
                   <span className={`text-[10px] font-mono ${gamification.totalXp < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
                     ({gamification.totalXp > 0 ? `+${gamification.totalXp}` : gamification.totalXp} XP • {gamification.totalXp < 0 ? '⚠️' : gamification.currentRank.badgeIcon})
@@ -573,7 +575,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                 ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-400' 
                 : 'bg-rose-950/30 border-rose-500/40 text-rose-400'
             }`}>
-              <span className="text-slate-400 font-normal text-[11px]">Foyda (%):</span>
+              <span className="text-slate-400 font-normal text-[11px]">{tr('Foyda (%):', 'Доход (%):', 'Return (%):')}</span>
               <span className="text-sm">
                 {(() => {
                   const total = filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0);
@@ -589,7 +591,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                 ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300' 
                 : 'bg-rose-950/40 border-rose-500/60 text-rose-300'
             }`}>
-              <span className="text-slate-400 font-normal text-[11px]">Sof P&L:</span>
+              <span className="text-slate-400 font-normal text-[11px]">{tr('Sof P&L:', 'Чистый P&L:', 'Net P&L:')}</span>
               <span className="text-sm">
                 {filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0) >= 0 ? '+' : ''}$
                 {filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0).toFixed(2)}

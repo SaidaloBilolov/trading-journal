@@ -25,6 +25,7 @@ import {
 import { Trade } from '../types/journal';
 import { resolveChartImageUrl, isFxReplayUrl } from '../utils/chartUrlHelper';
 import { evaluateTradeReward } from '../utils/disciplineGamification';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface ChartImageViewerProps {
   rawUrl: string;
@@ -141,6 +142,7 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
   onDelete,
   onUpdateLink,
 }) => {
+  const { tr } = useLanguage();
   const [chartLinkInput, setChartLinkInput] = useState('');
   const [isEditingLink, setIsEditingLink] = useState(false);
   const [linkSavedToast, setLinkSavedToast] = useState(false);
@@ -226,6 +228,11 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                   {trade.account_name}
                 </span>
               )}
+              {trade.strategy_name && (
+                <span className="text-xs px-2.5 py-1 rounded-full bg-amber-950/60 border border-amber-700/50 text-amber-300 font-mono font-medium">
+                  ⚡ {trade.strategy_name}
+                </span>
+              )}
               {trade.direction === 'Long' ? (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                   <ArrowUpRight className="w-3.5 h-3.5" /> Long (Buy)
@@ -257,15 +264,15 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                 : 'bg-slate-900 border-slate-800 text-slate-300'
             }`}>
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-1">
-                Sof Natija (Net P&L)
+                {tr('Sof Natija (Net P&L)', 'Чистый итог (Net P&L)', 'Net Result (P&L)')}
               </span>
               <div className="text-4xl font-bold font-mono tracking-tight">
                 {isProfit ? '+' : ''}${trade.net_pnl.toFixed(2)}
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-slate-400 mt-3 pt-3 border-t border-slate-800/80">
-                <span>Yalpi: ${trade.gross_pnl.toFixed(2)}</span>
+                <span>{tr('Yalpi:', 'Валовая:', 'Gross:')} ${trade.gross_pnl.toFixed(2)}</span>
                 <span>•</span>
-                <span>Komissiya: -${trade.commission.toFixed(2)}</span>
+                <span>{tr('Komissiya:', 'Комиссия:', 'Comm:')} -${trade.commission.toFixed(2)}</span>
                 <span>•</span>
                 <span>Risk: {trade.risk_percent !== undefined ? `${trade.risk_percent}%` : '0.2%'}</span>
                 <span>•</span>
@@ -773,7 +780,7 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
           <div className="p-4 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between gap-3">
             <button
               onClick={() => {
-                if (window.confirm('Haqiqatan ham bu sdelkani o‘chirmoqchimisiz?')) {
+                if (window.confirm(tr('Haqiqatan ham bu sdelkani o‘chirmoqchimisiz?', 'Вы действительно хотите удалить эту сделку?', 'Are you sure you want to delete this trade?'))) {
                   onDelete(trade.id);
                   onClose();
                 }
@@ -781,7 +788,7 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-800/60 text-xs font-semibold text-rose-300 transition-colors"
             >
               <Trash2 className="w-4 h-4" />
-              <span>O‘chirish</span>
+              <span>{tr('O‘chirish', 'Удалить', 'Delete')}</span>
             </button>
 
             <div className="flex items-center gap-2">
@@ -793,14 +800,14 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition-colors"
               >
                 <Edit3 className="w-4 h-4 text-emerald-400" />
-                <span>Tahrirlash</span>
+                <span>{tr('Tahrirlash', 'Редактировать', 'Edit')}</span>
               </button>
 
               <button
                 onClick={onClose}
                 className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition-colors"
               >
-                Yopish
+                {tr('Yopish', 'Закрыть', 'Close')}
               </button>
             </div>
           </div>

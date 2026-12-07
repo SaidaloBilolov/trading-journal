@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { PropAccount, Trade, AppUser } from '../types/journal';
 import { buildAccountIdForUser } from '../services/storage';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface PropAccountModalProps {
   isOpen: boolean;
@@ -114,6 +115,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
   allTrades,
   currentUser,
 }) => {
+  const { tr } = useLanguage();
   const [showAddForm, setShowAddForm] = useState(false);
   const [accountType, setAccountType] = useState<'prop' | 'real' | 'backtest'>('prop');
   const [marketType, setMarketType] = useState<'futures' | 'forex' | 'perps' | 'backtest'>('futures');
@@ -255,13 +257,13 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
             </div>
             <div>
               <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                Hisoblar Menejeri (Prop, Real & Backtest)
+                {tr('Hisoblar Menejeri (Prop, Real & Backtest)', 'Менеджер счетов (Prop, Real и Backtest)', 'Account Manager (Prop, Real & Backtest)')}
                 <span className="text-xs bg-cyan-500/20 text-cyan-300 font-mono px-2 py-0.5 rounded-full border border-cyan-500/30">
-                  {accounts.length} ta hisob
+                  {accounts.length} {tr('ta hisob', 'сч.', 'accounts')}
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                Prop firmalar, shaxsiy real depozitlar va backtest hisoblaringizni alohida kuzating
+                {tr('Prop firmalar, shaxsiy real depozitlar va backtest hisoblaringizni alohida kuzating', 'Отдельный учёт проп-счетов, реальных депозитов и бэктестов', 'Track prop firms, personal live deposits & backtests separately')}
               </p>
             </div>
           </div>
@@ -280,7 +282,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
               <span className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                <Briefcase className="w-4 h-4 text-cyan-400" /> Mavjud Hisoblar
+                <Briefcase className="w-4 h-4 text-cyan-400" /> {tr('Mavjud Hisoblar', 'Ваши счета', 'Your Accounts')}
               </span>
               {!showAddForm && (
                 <div className="flex flex-wrap items-center gap-2">
@@ -288,17 +290,17 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                     type="button"
                     onClick={handleOpenAddReal}
                     className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition shadow-lg shadow-amber-500/20"
-                    title="Real jonli shaxsiy hisob qo‘shish (Futures yoki Forex)"
+                    title={tr('Real jonli shaxsiy hisob qo‘shish', 'Добавить реальный счёт', 'Add personal real account')}
                   >
                     <Sparkles className="w-3.5 h-3.5 text-slate-950" />
-                    <span>💎 + Real Hisob</span>
+                    <span>💎 + {tr('Real Hisob', 'Реальный счёт', 'Real Account')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleOpenAddFutures}
                     className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition shadow-lg shadow-cyan-500/20"
-                    title="Futures prop hisobi qo‘shish (Trailing Drawdown)"
+                    title={tr('Futures prop hisobi qo‘shish (Trailing Drawdown)', 'Добавить Futures проп-счёт', 'Add Futures prop account')}
                   >
                     <span>⚡ + Futures Prop</span>
                   </button>
@@ -307,7 +309,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                     type="button"
                     onClick={handleOpenAddForex}
                     className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition shadow-lg shadow-emerald-500/20"
-                    title="Forex prop hisobi qo‘shish (Statik Drawdown)"
+                    title={tr('Forex prop hisobi qo‘shish (Statik Drawdown)', 'Добавить Forex проп-счёт', 'Add FX prop account')}
                   >
                     <span>🌐 + FX Prop</span>
                   </button>
@@ -316,7 +318,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                     type="button"
                     onClick={handleOpenAddPerps}
                     className="px-3 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition shadow-lg shadow-orange-500/20"
-                    title="Crypto Perps prop hisobi qo‘shish (Tradeify Perps, HyroTrader, Breakout)"
+                    title={tr('Crypto Perps prop hisobi qo‘shish', 'Добавить Crypto Perps проп-счёт', 'Add Crypto Perps prop account')}
                   >
                     <span>🪙 + Perps Prop</span>
                   </button>
@@ -325,7 +327,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                     type="button"
                     onClick={handleOpenAddBacktest}
                     className="px-3 py-1.5 rounded-lg bg-purple-950/80 hover:bg-purple-900/90 text-purple-200 border border-purple-500/50 text-xs font-bold flex items-center gap-1.5 transition shadow-sm"
-                    title="Yangi Backtest Notion jurnali ochish"
+                    title={tr('Yangi Backtest Notion jurnali ochish', 'Добавить Backtest-счёт', 'Add Backtest account')}
                   >
                     <FlaskConical className="w-3.5 h-3.5 text-purple-400" />
                     <span>🧪 + Backtest</span>
@@ -380,7 +382,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                           ? 'bg-orange-500/20 text-orange-300 border-orange-500/40'
                           : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
                       }`}>
-                        <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Faol
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400" /> {tr('Faol', 'Активен', 'Active')}
                       </span>
                     )}
 
@@ -415,13 +417,13 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
 
                     <div className="mt-3 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-xs">
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Balans:</span>
+                        <span className="text-slate-400 block text-[11px]">{tr('Balans:', 'Баланс:', 'Balance:')}</span>
                         <span className="font-bold font-mono text-white text-sm">
                           ${accBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       </div>
                       <div>
-                        <span className="text-slate-400 block text-[11px]">Sof P&L:</span>
+                        <span className="text-slate-400 block text-[11px]">{tr('Sof P&L:', 'Чистый P&L:', 'Net P&L:')}</span>
                         <span className={`font-bold font-mono text-sm ${accNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                           {accNetPnl >= 0 ? '+' : ''}${accNetPnl.toFixed(2)}
                         </span>
@@ -429,7 +431,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                     </div>
 
                     <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                      <span>{accTrades.length} ta sdelka ({accWinRate}% WR)</span>
+                      <span>{accTrades.length} {tr('ta sdelka', 'сделок', 'trades')} ({accWinRate}% WR)</span>
                       {isReal ? (
                         <span className="text-amber-400 font-mono font-medium">
                           Boshlang‘ich: ${acc.initial_balance.toLocaleString()}
@@ -837,7 +839,7 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
                         : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950 shadow-cyan-500/20'
                     }`}
                   >
-                    <Check className="w-4 h-4" /> Hisobni Saqlash
+                    <Check className="w-4 h-4" /> {tr('Hisobni Saqlash', 'Сохранить счёт', 'Save Account')}
                   </button>
                 </div>
               </form>
@@ -848,13 +850,13 @@ export const PropAccountModal: React.FC<PropAccountModalProps> = ({
 
         {/* Modal Footer */}
         <div className="p-4 px-6 border-t border-slate-800 bg-slate-950 flex items-center justify-between text-xs text-slate-400">
-          <span>Har bir hisob (Real, Prop yoki Backtest) o‘zining mustaqil grafigi va P&L kalendariga ega</span>
+          <span>{tr('Har bir hisob o‘zining mustaqil grafigi va P&L kalendariga ega', 'У каждого счёта свой независимый график и P&L календарь', 'Every account has its own equity curve & P&L calendar')}</span>
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium"
           >
-            Yopish
+            {tr('Yopish', 'Закрыть', 'Close')}
           </button>
         </div>
 

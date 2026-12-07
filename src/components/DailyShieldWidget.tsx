@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShieldCheck, ShieldAlert, AlertCircle, Award } from 'lucide-react';
 import { UserSettings } from '../types/journal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface DailyShieldWidgetProps {
   todayTradeCount: number;
@@ -17,6 +18,7 @@ export const DailyShieldWidget: React.FC<DailyShieldWidgetProps> = ({
   todayLosses,
   settings,
 }) => {
+  const { tr } = useLanguage();
   const remainingTrades = Math.max(0, settings.max_daily_trades - todayTradeCount);
   const tradesPercent = Math.min(100, (todayTradeCount / settings.max_daily_trades) * 100);
 
@@ -37,23 +39,23 @@ export const DailyShieldWidget: React.FC<DailyShieldWidgetProps> = ({
           </div>
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              Bugungi Kunlik Qalqon
+              {tr('Bugungi Kunlik Qalqon', 'Дневной щит', 'Daily Risk Shield')}
               {isTradeLimitExceeded || isLossLimitExceeded ? (
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                  Qulflangan
+                  {tr('Qulflangan', 'Заблокировано', 'Locked')}
                 </span>
               ) : (
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Faol Himoya
+                  {tr('Faol Himoya', 'Защита активна', 'Active Shield')}
                 </span>
               )}
             </h3>
-            <p className="text-xs text-slate-400">Depozitni ortiqcha savdo (overtrading) va hissiyotlardan himoya qilish</p>
+            <p className="text-xs text-slate-400">{tr('Depozitni ortiqcha savdo (overtrading) va hissiyotlardan himoya qilish', 'Защита депозита от овертрейдинга и эмоций', 'Protect your account from overtrading and tilt')}</p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2 text-xs font-mono">
-          <span className="text-slate-400">Bugungi natija:</span>
+          <span className="text-slate-400">{tr('Bugungi natija:', 'Итог за сегодня:', 'Today P&L:')}</span>
           <span className={`font-bold px-2.5 py-1 rounded-lg border ${
             todayNetPnl >= 0 
               ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-400' 
@@ -69,8 +71,8 @@ export const DailyShieldWidget: React.FC<DailyShieldWidgetProps> = ({
         {/* 1. Sdelkalar Soni Limiti */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-            <span>Sdelkalar Soni</span>
-            <span className="font-mono text-white font-bold">{todayTradeCount} / {settings.max_daily_trades} ta</span>
+            <span>{tr('Sdelkalar Soni', 'Кол-во сделок', 'Trade Count')}</span>
+            <span className="font-mono text-white font-bold">{todayTradeCount} / {settings.max_daily_trades}</span>
           </div>
           <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
             <div 
@@ -81,15 +83,15 @@ export const DailyShieldWidget: React.FC<DailyShieldWidgetProps> = ({
             />
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2">
-            <span>Ruxsat etilgan qoldiq:</span>
-            <span className="font-mono font-bold text-slate-300">{remainingTrades} ta sdelka</span>
+            <span>{tr('Ruxsat etilgan qoldiq:', 'Осталось сделок:', 'Remaining today:')}</span>
+            <span className="font-mono font-bold text-slate-300">{remainingTrades} {tr('ta sdelka', 'сд.', 'trades')}</span>
           </div>
         </div>
 
         {/* 2. Kunlik Zarar Chegarasi */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-            <span>Kunlik Zarar Chegarasi</span>
+            <span>{tr('Kunlik Zarar Chegarasi', 'Дневной лимит убытка', 'Daily Loss Limit')}</span>
             <span className="font-mono text-white font-bold">-${currentDailyLoss.toFixed(2)} / -${settings.max_daily_loss}</span>
           </div>
           <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
@@ -101,7 +103,7 @@ export const DailyShieldWidget: React.FC<DailyShieldWidgetProps> = ({
             />
           </div>
           <div className="flex items-center justify-between text-[11px] text-slate-500 mt-2">
-            <span>Qolgan zarar buferi:</span>
+            <span>{tr('Qolgan zarar buferi:', 'Запас до лимита:', 'Loss buffer left:')}</span>
             <span className="font-mono font-bold text-slate-300">${remainingLossBuffer.toFixed(2)}</span>
           </div>
         </div>
@@ -109,19 +111,19 @@ export const DailyShieldWidget: React.FC<DailyShieldWidgetProps> = ({
         {/* 3. Bugungi Yutuq/Zarar Nisbati */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Bugungi Natijalar</span>
+            <span>{tr('Bugungi Natijalar', 'Итоги дня', 'Today Breakdown')}</span>
             <Award className="w-4 h-4 text-emerald-400" />
           </div>
           <div className="flex items-center gap-3 my-1">
             <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-mono font-bold bg-emerald-950/30 px-2 py-1 rounded-lg border border-emerald-500/20">
-              <span>{todayWins} Yutuq</span>
+              <span>{todayWins} {tr('Yutuq', 'Профит', 'Wins')}</span>
             </div>
             <div className="flex items-center gap-1.5 text-xs text-rose-400 font-mono font-bold bg-rose-950/30 px-2 py-1 rounded-lg border border-rose-500/20">
-              <span>{todayLosses} Zarar</span>
+              <span>{todayLosses} {tr('Zarar', 'Убыток', 'Losses')}</span>
             </div>
           </div>
           <span className="text-[11px] text-slate-400">
-            {todayTradeCount === 0 ? 'Bugun hali sdelka qilinmadi' : 'Har bir sdelkani qayd etib boring'}
+            {todayTradeCount === 0 ? tr('Bugun hali sdelka qilinmadi', 'Сегодня сделок ещё нет', 'No trades logged today') : tr('Har bir sdelkani qayd etib boring', 'Записывайте каждую сделку', 'Keep logging every trade')}
           </span>
         </div>
 

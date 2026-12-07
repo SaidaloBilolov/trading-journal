@@ -1,4 +1,4 @@
-import { ChecklistItem, Trade, UserSettings, PropAccount } from '../types/journal';
+import { ChecklistItem, Trade, UserSettings, PropAccount, StrategyProfile } from '../types/journal';
 import { DEFAULT_CHECKLIST_ITEMS, DEFAULT_SETTINGS, INITIAL_TRADES } from '../constants/initialData';
 import { getSupabaseClient } from './supabase';
 
@@ -390,6 +390,35 @@ export const setLocalChecklistItems = (items: ChecklistItem[], username?: string
   }
 };
 
+export const resolveStrategies = (
+  settings: UserSettings,
+  checklistItems: ChecklistItem[]
+): { strategies: StrategyProfile[]; activeStrategy: StrategyProfile } => {
+  const safeFallbackItems =
+    checklistItems && checklistItems.length > 0
+      ? checklistItems
+      : DEFAULT_CHECKLIST_ITEMS.map((it) => ({ ...it }));
+
+  if (Array.isArray(settings.strategies) && settings.strategies.length > 0) {
+    const strategies = settings.strategies.map((s) => ({
+      ...s,
+      items: Array.isArray(s.items) && s.items.length > 0 ? s.items : safeFallbackItems,
+    }));
+    const active =
+      strategies.find((s) => s.id === settings.active_strategy_id) || strategies[0];
+    return { strategies, activeStrategy: active };
+  }
+
+  const initialStrategy: StrategyProfile = {
+    id: settings.active_strategy_id || 'strat-1',
+    name: settings.strategy_name || (settings.strategy_type === 'classic' ? 'Classic Texnik Tahlil' : 'ICT Smart Money'),
+    type: settings.strategy_type || 'ict',
+    min_checklist_score: settings.min_checklist_score || 4,
+    items: safeFallbackItems,
+  };
+  return { strategies: [initialStrategy], activeStrategy: initialStrategy };
+};
+
 export const getPendingSyncIds = (): string[] => {
   try {
     const raw = localStorage.getItem(PENDING_SYNC_TRADES_KEY);
@@ -474,6 +503,8 @@ const mapTradeToSupabaseRow = (t: Trade) => ({
   id: t.id,
   account_id: t.account_id || 'acc-tradify',
   account_name: t.account_name || 'Tradify 50K',
+  strategy_id: t.strategy_id || '',
+  strategy_name: t.strategy_name || '',
   date: t.date,
   time: t.time || '',
   instrument: t.instrument,
@@ -527,8 +558,8 @@ const safeSupabaseUpsert = async (
   if (trades.length === 0) return { error: null };
   let rows: Record<string, unknown>[] = trades.map((t) => ({ ...mapTradeToSupabaseRow(t) }));
 
-  // Retry stripping any optional column that doesn't exist in older live Supabase tables (e.g., ny_sweep / PGRST204)
-  for (let attempt = 0; attempt < 6; attempt++) {
+  // Retry stripping any optional column that doesn't exist in older live Supabase tables (e.g., ny_sweep / strategy_id / PGRST204)
+  for (let attempt = 0; attempt < 12; attempt++) {
     const { error } = await client.from('sdelkalar').upsert(rows, { onConflict: 'id' });
     if (!error) return { error: null };
 
@@ -552,6 +583,8 @@ const mapSupabaseRowToTrade = (row: any): Trade => ({
   id: row.id,
   account_id: row.account_id || 'acc-tradify',
   account_name: row.account_name || 'Tradify 50K',
+  strategy_id: row.strategy_id || '',
+  strategy_name: row.strategy_name || '',
   date: row.date,
   time: row.time || '',
   instrument: row.instrument,

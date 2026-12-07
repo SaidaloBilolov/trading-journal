@@ -11,6 +11,7 @@ import {
   Check,
 } from 'lucide-react';
 import { AppUser } from '../types/journal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -71,6 +72,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   currentUser,
   onSaveProfile,
 }) => {
+  const { tr } = useLanguage();
   const [name, setName] = useState(currentUser.name || '');
   const [avatarUrl, setAvatarUrl] = useState(currentUser.avatar_url || '');
   const [avatarBadge, setAvatarBadge] = useState(currentUser.avatar || 'TR');
@@ -151,9 +153,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <User className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Treyder Profili</h3>
+              <h3 className="text-lg font-bold text-white">{tr('Treyder Profili', 'Профиль трейдера', 'Trader Profile')}</h3>
               <p className="text-xs text-slate-400">
-                Ism, profil rasmi, uslub va oylik maqsadingizni sozlang
+                {tr('Ism, profil rasmi, uslub va oylik maqsadingizni sozlang', 'Настройте имя, фото, стиль и месячную цель', 'Customize your name, avatar, style & monthly goal')}
               </p>
             </div>
           </div>
@@ -212,7 +214,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     onClick={() => fileInputRef.current?.click()}
                     className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-emerald-300 border border-slate-700 transition cursor-pointer"
                   >
-                    Rasm Yuklash
+                    {tr('Rasm Yuklash', 'Загрузить фото', 'Upload Photo')}
                   </button>
                   {currentUser.google_avatar_url && (
                     <button
@@ -224,7 +226,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-[11px] text-slate-300 border border-slate-800 flex items-center gap-1 transition cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
-                      <span>Google rasmi</span>
+                      <span>{tr('Google rasmi', 'Фото Google', 'Google Photo')}</span>
                     </button>
                   )}
                 </div>
@@ -289,14 +291,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-xs font-medium text-slate-300 block mb-1.5">
-                Ism / Nikneym <span className="text-rose-400">*</span>
+                {tr('Ism / Nikneym', 'Имя / Никнейм', 'Name / Nickname')} <span className="text-rose-400">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ismingizni kiriting"
+                placeholder={tr('Ismingizni kiriting', 'Введите имя', 'Enter your name')}
                 className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -304,7 +306,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div>
               <label className="text-xs font-medium text-slate-300 flex items-center gap-1 mb-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Savdo Uslubi</span>
+                <span>{tr('Savdo Uslubi', 'Стиль торговли', 'Trading Style')}</span>
               </label>
               <select
                 value={tradingStyle}
@@ -325,7 +327,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div>
               <label className="text-xs font-medium text-slate-300 flex items-center gap-1 mb-1.5">
                 <Target className="w-3.5 h-3.5 text-amber-400" />
-                <span>Oylik Foyda Maqsadi ($)</span>
+                <span>{tr('Oylik Foyda Maqsadi ($)', 'Цель прибыли в месяц ($)', 'Monthly Profit Goal ($)')}</span>
               </label>
               <input
                 type="number"
@@ -333,23 +335,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 step="any"
                 value={monthlyGoal}
                 onChange={(e) => setMonthlyGoal(e.target.value)}
-                placeholder="Masalan: 1000"
+                placeholder={tr('Masalan: 1000', 'Напр.: 1000', 'e.g., 1000')}
                 className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-amber-500"
               />
               <span className="text-[10px] text-slate-500 mt-1 block">
-                P&L Kalendarda oylik maqsad foizi ko‘rsatiladi
+                {tr('P&L Kalendarda oylik maqsad foizi ko‘rsatiladi', 'Прогресс цели показан на P&L календаре', 'Monthly goal progress is shown on P&L Calendar')}
               </span>
             </div>
 
             <div>
               <label className="text-xs font-medium text-slate-300 block mb-1.5">
-                Treder Shiori / Bio
+                {tr('Treder Shiori / Bio', 'Девиз / Био', 'Trader Bio / Motto')}
               </label>
               <input
                 type="text"
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                placeholder="Masalan: Sabr va intizom = foyda"
+                placeholder={tr('Masalan: Sabr va intizom = foyda', 'Напр.: Терпение и дисциплина', 'e.g., Patience & Discipline = Edge')}
                 className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -362,7 +364,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onClick={onClose}
               className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300"
             >
-              Bekor qilish
+              {tr('Bekor qilish', 'Отмена', 'Cancel')}
             </button>
             <button
               type="submit"
@@ -370,7 +372,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
             >
               {isSaving ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-              <span>{isSaving ? 'Saqlanmoqda...' : 'Profilni Saqlash'}</span>
+              <span>{isSaving ? tr('Saqlanmoqda...', 'Сохранение...', 'Saving...') : tr('Profilni Saqlash', 'Сохранить профиль', 'Save Profile')}</span>
             </button>
           </div>
         </form>

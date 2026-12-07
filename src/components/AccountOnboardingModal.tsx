@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { AppUser, PropAccount } from '../types/journal';
 import { buildAccountIdForUser } from '../services/storage';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface AccountOnboardingModalProps {
   isOpen: boolean;
@@ -132,6 +133,7 @@ export const AccountOnboardingModal: React.FC<AccountOnboardingModalProps> = ({
   onCreateAccount,
   onLogout,
 }) => {
+  const { tr } = useLanguage();
   const [selectedPreset, setSelectedPreset] = useState<OnboardingPreset | null>(null);
   const [name, setName] = useState('');
   const [firm, setFirm] = useState('');
@@ -200,14 +202,14 @@ export const AccountOnboardingModal: React.FC<AccountOnboardingModalProps> = ({
             )}
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 block">
-                Xush kelibsiz, {currentUser.name}! 👋
+                {tr('Xush kelibsiz,', 'Добро пожаловать,', 'Welcome,')} {currentUser.name}! 👋
               </span>
               <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">
-                {selectedPreset ? 'Hisob parametrlarini tasdiqlang' : 'Siz qanday hisob ochasiz?'}
+                {selectedPreset ? tr('Hisob parametrlarini tasdiqlang', 'Подтвердите параметры счёта', 'Confirm Account Settings') : tr('Siz qanday hisob ochasiz?', 'Какой счёт вы хотите создать?', 'What kind of account will you trade?')}
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
                 {currentUser.email ? `${currentUser.email} • ` : ''}
-                Shaxsiy savdo jurnalingizni boshlash uchun birinchi hisobingizni tanlang
+                {tr('Shaxsiy savdo jurnalingizni boshlash uchun birinchi hisobingizni tanlang', 'Выберите первый счёт для старта вашего журнала', 'Pick your first account to launch your trading journal')}
               </p>
             </div>
           </div>
@@ -464,13 +466,13 @@ export const AccountOnboardingModal: React.FC<AccountOnboardingModalProps> = ({
                   onClick={() => setSelectedPreset(null)}
                   className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer"
                 >
-                  Orqaga
+                  {tr('Orqaga', 'Назад', 'Back')}
                 </button>
                 <button
                   type="submit"
                   className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 flex items-center gap-2 cursor-pointer"
                 >
-                  <span>Hisobni Ochish va Boshlash</span>
+                  <span>{tr('Hisobni Ochish va Boshlash', 'Создать счёт и начать', 'Create Account & Start')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

@@ -37,6 +37,7 @@ import {
   buildFullBackupPayload,
   restoreWorkspaceBackup,
   WorkspaceBackupPayload,
+  resolveStrategies,
 } from './services/storage';
 import { exportTradesToCSV } from './utils/excelExport';
 import { exportTradesToPDF } from './utils/pdfExport';
@@ -48,8 +49,10 @@ import { getUserFilteredAccounts } from './services/storage';
 import { LandingPage } from './components/LandingPage';
 import { AccountOnboardingModal } from './components/AccountOnboardingModal';
 import { ProfileModal } from './components/ProfileModal';
+import { useLanguage } from './contexts/LanguageContext';
 
 export function App() {
+  const { tr } = useLanguage();
   const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
   // Auth state (Google OAuth only)
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => getActiveUser());
@@ -101,7 +104,13 @@ export function App() {
       if (syncRes.syncedCount > 0) {
         const refreshed = await fetchAllTrades(settings);
         setTrades(refreshed.trades);
-        showToast(`${syncRes.syncedCount} ta oflayn o‘zgarish bulutga saqlandi!`);
+        showToast(
+          tr(
+            `${syncRes.syncedCount} ta oflayn o‘zgarish bulutga saqlandi!`,
+            `${syncRes.syncedCount} офлайн-изменений сохранено в облако!`,
+            `${syncRes.syncedCount} offline changes synced to cloud!`
+          )
+        );
       }
     };
     window.addEventListener('online', handleOnline);
@@ -255,7 +264,13 @@ export function App() {
     setActiveAccountIdState(id);
     setActiveAccountId(id);
     const target = accounts.find((a) => a.id === id);
-    showToast(`"${target?.name || id}" hisobi faollashtirildi`);
+    showToast(
+      tr(
+        `"${target?.name || id}" hisobi faollashtirildi`,
+        `Счёт "${target?.name || id}" активирован`,
+        `Account "${target?.name || id}" activated`
+      )
+    );
   };
 
   const handleAddAccount = (acc: PropAccount) => {
@@ -267,7 +282,13 @@ export function App() {
       const userAccs = getUserFilteredAccounts(updated, currentUser.username);
       void syncUserWorkspaceToCloud(currentUser.username, userAccs, settings, checklistItems);
     }
-    showToast(`"${acc.name}" prop hisobi muvaffaqiyatli qo‘shildi!`);
+    showToast(
+      tr(
+        `"${acc.name}" prop hisobi muvaffaqiyatli qo‘shildi!`,
+        `Счёт "${acc.name}" успешно добавлен!`,
+        `Account "${acc.name}" successfully added!`
+      )
+    );
   };
 
   const handleDeleteAccount = async (id: string) => {
@@ -297,7 +318,13 @@ export function App() {
       void syncUserWorkspaceToCloud(currentUser.username, userAccs, settings, checklistItems);
     }
     setPendingSyncCount(getPendingSyncCount());
-    showToast(`"${deletedAcc?.name || 'Hisob'}" muvaffaqiyatli o‘chirildi`);
+    showToast(
+      tr(
+        `"${deletedAcc?.name || 'Hisob'}" muvaffaqiyatli o‘chirildi`,
+        `Счёт "${deletedAcc?.name || 'Счёт'}" успешно удалён`,
+        `Account "${deletedAcc?.name || 'Account'}" deleted`
+      )
+    );
   };
 
   // Handlers for Trades
@@ -332,8 +359,16 @@ export function App() {
       setPendingSyncCount(getPendingSyncCount());
       showToast(
         res.isSupabase
-          ? 'Sdelka muvaffaqiyatli tahrirlandi va bulutga saqlandi!'
-          : 'Sdelka lokal saqlandi (bulutga qayta sinxronlanadi)'
+          ? tr(
+              'Sdelka muvaffaqiyatli tahrirlandi va bulutga saqlandi!',
+              'Сделка изменена и сохранена в облако!',
+              'Trade updated and saved to cloud!'
+            )
+          : tr(
+              'Sdelka lokal saqlandi (bulutga qayta sinxronlanadi)',
+              'Сделка сохранена локально (будет синхронизирована)',
+              'Trade saved locally (will sync to cloud)'
+            )
       );
     } else {
       setTrades((prev) => [trade, ...prev]);
@@ -341,8 +376,16 @@ export function App() {
       setPendingSyncCount(getPendingSyncCount());
       showToast(
         res.isSupabase
-          ? 'Yangi sdelka jurnallandi va Supabase’ga saqlandi!'
-          : 'Yangi sdelka lokal saqlandi (bulutga qayta sinxronlanadi)'
+          ? tr(
+              'Yangi sdelka jurnallandi va Supabase’ga saqlandi!',
+              'Новая сделка добавлена и сохранена в Supabase!',
+              'New trade logged and saved to Supabase!'
+            )
+          : tr(
+              'Yangi sdelka lokal saqlandi (bulutga qayta sinxronlanadi)',
+              'Новая сделка сохранена локально (будет синхронизирована)',
+              'New trade saved locally (will sync to cloud)'
+            )
       );
     }
   };
@@ -351,7 +394,7 @@ export function App() {
     await deleteTradeRecord(id, settings);
     setTrades((prev) => prev.filter((t) => t.id !== id));
     setPendingSyncCount(getPendingSyncCount());
-    showToast('Sdelka o‘chirildi');
+    showToast(tr('Sdelka o‘chirildi', 'Сделка удалена', 'Trade deleted'));
   };
 
   const handleSaveSettings = (newSettings: UserSettings) => {
@@ -360,7 +403,7 @@ export function App() {
     if (currentUser?.username) {
       void syncUserWorkspaceToCloud(currentUser.username, visibleAccounts, newSettings, checklistItems);
     }
-    showToast('Sozlamalar va strategiya saqlandi!');
+    showToast(tr('Sozlamalar va strategiya saqlandi!', 'Настройки и стратегия сохранены!', 'Settings & strategy saved!'));
   };
 
   const handleUpdateLink = async (tradeId: string, newUrl: string) => {
@@ -373,7 +416,11 @@ export function App() {
     if (selectedTradeForDetail && selectedTradeForDetail.id === tradeId) {
       setSelectedTradeForDetail(updated);
     }
-    showToast(newUrl ? 'Grafik havolasi saqlandi!' : 'Grafik havolasi o‘chirildi');
+    showToast(
+      newUrl
+        ? tr('Grafik havolasi saqlandi!', 'Ссылка на график сохранена!', 'Chart link saved!')
+        : tr('Grafik havolasi o‘chirildi', 'Ссылка на график удалена', 'Chart link removed')
+    );
   };
 
   const handleSaveChecklistItems = (newItems: ChecklistItem[]) => {
@@ -382,7 +429,39 @@ export function App() {
     if (currentUser?.username) {
       void syncUserWorkspaceToCloud(currentUser.username, visibleAccounts, settings, newItems);
     }
-    showToast('Strategiya shartlari yangilandi!');
+    showToast(tr('Strategiya shartlari yangilandi!', 'Условия стратегии обновлены!', 'Strategy rules updated!'));
+  };
+
+  const resolvedStrategies = useMemo(
+    () => resolveStrategies(settings, checklistItems),
+    [settings, checklistItems]
+  );
+
+  const handleSelectStrategy = (strategyId: string) => {
+    const target = resolvedStrategies.strategies.find((s) => s.id === strategyId);
+    if (!target) return;
+    const nextSettings: UserSettings = {
+      ...settings,
+      active_strategy_id: target.id,
+      strategy_type: target.type,
+      strategy_name: target.name,
+      min_checklist_score: target.min_checklist_score,
+      strategies: resolvedStrategies.strategies,
+    };
+    setSettings(nextSettings);
+    setLocalSettings(nextSettings, currentUser?.username);
+    setChecklistItems(target.items);
+    setLocalChecklistItems(target.items, currentUser?.username);
+    if (currentUser?.username) {
+      void syncUserWorkspaceToCloud(currentUser.username, visibleAccounts, nextSettings, target.items);
+    }
+    showToast(
+      tr(
+        `"${target.name}" strategiyasi tanlandi!`,
+        `Выбрана стратегия "${target.name}"!`,
+        `Switched to "${target.name}" strategy!`
+      )
+    );
   };
 
   const handleExportFullBackup = () => {
@@ -405,7 +484,13 @@ export function App() {
     link.click();
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('To‘liq zaxira nusxa (.json) yuklab olindi!');
+    showToast(
+      tr(
+        'To‘liq zaxira nusxa (.json) yuklab olindi!',
+        'Полная резервная копия (.json) скачана!',
+        'Full backup (.json) downloaded!'
+      )
+    );
   };
 
   const handleRestoreFullBackup = async (payload: WorkspaceBackupPayload) => {
@@ -416,7 +501,13 @@ export function App() {
     setSettings(restored.settings);
     setChecklistItems(restored.checklistItems);
     setPendingSyncCount(getPendingSyncCount());
-    showToast('Zaxira nusxa muvaffaqiyatli tiklandi va bulutga saqlandi!');
+    showToast(
+      tr(
+        'Zaxira nusxa muvaffaqiyatli tiklandi va bulutga saqlandi!',
+        'Резервная копия восстановлена и сохранена в облако!',
+        'Backup restored and synced to cloud!'
+      )
+    );
   };
 
   const handleManualSyncNow = async () => {
@@ -429,28 +520,48 @@ export function App() {
     }
     showToast(
       syncRes.remainingCount === 0
-        ? 'Barcha ma’lumotlar bulut bilan 100% sinxronlandi!'
-        : `${syncRes.syncedCount} ta saqlandi, ${syncRes.remainingCount} ta kutilmoqda`
+        ? tr(
+            'Barcha ma’lumotlar bulut bilan 100% sinxronlandi!',
+            'Все данные на 100% синхронизированы с облаком!',
+            'All data 100% synced with cloud!'
+          )
+        : tr(
+            `${syncRes.syncedCount} ta saqlandi, ${syncRes.remainingCount} ta kutilmoqda`,
+            `${syncRes.syncedCount} сохранено, ${syncRes.remainingCount} в очереди`,
+            `${syncRes.syncedCount} synced, ${syncRes.remainingCount} pending`
+          )
     );
   };
 
   const handleExportExcel = () => {
     try {
       exportTradesToCSV(activeTrades, settings, activeAccount);
-      showToast(`"${activeAccount.name}" bo‘yicha CSV (.csv) fayli yuklab olindi!`);
+      showToast(
+        tr(
+          `"${activeAccount.name}" bo‘yicha CSV (.csv) fayli yuklab olindi!`,
+          `CSV-файл (.csv) для "${activeAccount.name}" скачан!`,
+          `CSV (.csv) exported for "${activeAccount.name}"!`
+        )
+      );
     } catch (e) {
       console.error(e);
-      showToast('Eksportda xatolik yuz berdi');
+      showToast(tr('Eksportda xatolik yuz berdi', 'Ошибка при экспорте', 'Export failed'));
     }
   };
 
   const handleExportPDF = () => {
     try {
       exportTradesToPDF(activeTrades, settings, activeAccount);
-      showToast(`"${activeAccount.name}" bo‘yicha PDF (.pdf) hisoboti yuklab olindi!`);
+      showToast(
+        tr(
+          `"${activeAccount.name}" bo‘yicha PDF (.pdf) hisoboti yuklab olindi!`,
+          `PDF-отчёт (.pdf) для "${activeAccount.name}" скачан!`,
+          `PDF (.pdf) report downloaded for "${activeAccount.name}"!`
+        )
+      );
     } catch (e) {
       console.error(e);
-      showToast('PDF eksportida xatolik yuz berdi');
+      showToast(tr('PDF eksportida xatolik yuz berdi', 'Ошибка экспорта PDF', 'PDF export failed'));
     }
   };
 
@@ -475,13 +586,13 @@ export function App() {
       settings.supabase_anon_key
     );
     setCurrentUser(updatedUser);
-    showToast('Profil muvaffaqiyatli yangilandi!');
+    showToast(tr('Profil muvaffaqiyatli yangilandi!', 'Профиль успешно обновлён!', 'Profile updated successfully!'));
   };
 
   const handleLogout = async () => {
     await logoutUser(settings.supabase_url, settings.supabase_anon_key);
     setCurrentUser(null);
-    showToast('Tizimdan chiqildi');
+    showToast(tr('Tizimdan chiqildi', 'Вы вышли из системы', 'Logged out'));
   };
 
   const isOwnerAccount = Boolean(
@@ -535,14 +646,19 @@ export function App() {
         {pendingSyncCount > 0 && (
           <div className="mb-5 p-3 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="text-amber-200 font-medium">
-              ⏳ <strong className="font-mono">{pendingSyncCount}</strong> ta sdelka hali bulutga (Supabase) sinxronlanmagan. Boshqa brauzerda ko‘rinishi uchun sinxronlang.
+              ⏳ <strong className="font-mono">{pendingSyncCount}</strong>{' '}
+              {tr(
+                'ta sdelka hali bulutga (Supabase) sinxronlanmagan. Boshqa brauzerda ko‘rinishi uchun sinxronlang.',
+                'сделок ещё не синхронизированы с облаком (Supabase). Синхронизируйте, чтобы видеть их в другом браузере.',
+                'trades are pending cloud sync (Supabase). Sync now so they appear on other browsers.'
+              )}
             </span>
             <button
               type="button"
               onClick={handleManualSyncNow}
               className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition cursor-pointer shrink-0"
             >
-              Hozir Sinxronlash
+              {tr('Hozir Sinxronlash', 'Синхронизировать сейчас', 'Sync Now')}
             </button>
           </div>
         )}
@@ -603,11 +719,15 @@ export function App() {
 
             {/* Pre-Trade Checklist & Status Banner */}
             <PreTradeChecklist
-              items={checklistItems}
+              items={resolvedStrategies.activeStrategy.items}
               settings={settings}
               todayTradeCount={todayTradeCount}
               todayNetPnl={todayNetPnl}
               onOpenTradeWithChecklist={handleOpenTradeWithChecklist}
+              strategies={resolvedStrategies.strategies}
+              activeStrategyId={resolvedStrategies.activeStrategy.id}
+              onSelectStrategy={handleSelectStrategy}
+              onOpenStrategySettings={() => setIsSettingsModalOpen(true)}
             />
 
             {/* Quick Recent Trades List */}
@@ -615,44 +735,44 @@ export function App() {
               <div className="flex items-center justify-between pb-3 border-b border-slate-800">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    Oxirgi Qayd Etilgan Sdelkalar ({activeAccount.name})
+                    {tr('Oxirgi Qayd Etilgan Sdelkalar', 'Последние записанные сделки', 'Recent Logged Trades')} ({activeAccount.name})
                   </h3>
-                  <p className="text-xs text-slate-400">Jurnalga kiritilgan eng so‘nggi savdo amallari</p>
+                  <p className="text-xs text-slate-400">{tr('Jurnalga kiritilgan eng so‘nggi savdo amallari', 'Последние торговые операции в журнале', 'Latest logged trades in your journal')}</p>
                 </div>
                 <button
                   onClick={() => setActiveTab('notion')}
                   className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1"
                 >
-                  <span>Notion jadvalida ko‘rish</span>
+                  <span>{tr('Notion jadvalida ko‘rish', 'Открыть в таблице Notion', 'View in Notion table')}</span>
                   <span>→</span>
                 </button>
               </div>
 
               <div className="divide-y divide-slate-800/60 mt-2">
-                {activeTrades.slice(0, 5).map((tr) => (
+                {activeTrades.slice(0, 5).map((tradeItem) => (
                   <div
-                    key={tr.id}
-                    onClick={() => setSelectedTradeForDetail(tr)}
+                    key={tradeItem.id}
+                    onClick={() => setSelectedTradeForDetail(tradeItem)}
                     className="py-3 flex items-center justify-between hover:bg-slate-900/60 px-2 rounded-xl cursor-pointer transition-colors"
                   >
                     <div className="flex items-center space-x-3">
                       <span className="font-mono font-bold text-white text-xs px-2 py-1 bg-slate-800 rounded-lg">
-                        {tr.instrument}
+                        {tradeItem.instrument}
                       </span>
-                      <span className={`text-xs font-semibold ${tr.direction === 'Long' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {tr.direction}
+                      <span className={`text-xs font-semibold ${tradeItem.direction === 'Long' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        {tradeItem.direction}
                       </span>
                       <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-                        {tr.date} • {tr.time}
+                        {tradeItem.date} • {tradeItem.time}
                       </span>
                     </div>
 
                     <div className="flex items-center space-x-4">
                       <span className="text-xs font-mono text-slate-400 hidden sm:inline">
-                        Ball: {tr.checklist_score}/{tr.checklist_total}
+                        {tr('Ball', 'Баллы', 'Score')}: {tradeItem.checklist_score}/{tradeItem.checklist_total}
                       </span>
-                      <span className={`text-sm font-mono font-bold ${tr.net_pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {tr.net_pnl >= 0 ? '+' : ''}${tr.net_pnl.toFixed(2)}
+                      <span className={`text-sm font-mono font-bold ${tradeItem.net_pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        {tradeItem.net_pnl >= 0 ? '+' : ''}${tradeItem.net_pnl.toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -699,9 +819,11 @@ export function App() {
         prefillChecklistScore={prefillChecklistScore}
         prefillChecklistTotal={prefillChecklistTotal}
         prefillSessionSweep={prefillSessionSweep}
-        checklistItems={checklistItems}
-        strategyType={settings.strategy_type}
-        strategyName={settings.strategy_name}
+        checklistItems={resolvedStrategies.activeStrategy.items}
+        strategyType={resolvedStrategies.activeStrategy.type}
+        strategyName={resolvedStrategies.activeStrategy.name}
+        strategies={resolvedStrategies.strategies}
+        activeStrategyId={resolvedStrategies.activeStrategy.id}
       />
 
       {/* First-time Account Setup Wizard for new Google / registered users */}
@@ -752,7 +874,14 @@ export function App() {
       {/* Footer in Uzbek */}
       <footer className="border-t border-slate-900 bg-[#070b14] py-6 mt-12 text-xs text-slate-500 text-center">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© 2026 TradeRank. {activeAccount.name} bo‘yicha {activeTrades.length} ta sdelka va risk nazorati.</p>
+          <p>
+            © 2026 TradeRank.{' '}
+            {tr(
+              `${activeAccount.name} bo‘yicha ${activeTrades.length} ta sdelka va risk nazorati.`,
+              `${activeTrades.length} сделок и контроль рисков по счёту ${activeAccount.name}.`,
+              `${activeTrades.length} trades & risk monitoring for ${activeAccount.name}.`
+            )}
+          </p>
           <div className="flex items-center gap-4">
             <button onClick={handleExportExcel} className="hover:text-emerald-400 flex items-center gap-1">
               <Download className="w-3.5 h-3.5" /> CSV (.csv)
@@ -761,11 +890,11 @@ export function App() {
               <FileText className="w-3.5 h-3.5" /> PDF (.pdf)
             </button>
             <button onClick={() => setIsPropModalOpen(true)} className="hover:text-cyan-400">
-              Prop Hisoblar
+              {tr('Prop Hisoblar', 'Проп-счета', 'Prop Accounts')}
             </button>
             {isOwnerAccount && (
               <button onClick={() => setIsSettingsModalOpen(true)} className="hover:text-slate-300">
-                Supabase Sozlamalari
+                {tr('Supabase Sozlamalari', 'Настройки Supabase', 'Supabase Settings')}
               </button>
             )}
           </div>

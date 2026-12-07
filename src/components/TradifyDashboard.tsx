@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { Trade, UserSettings } from '../types/journal';
 import { calculateDisciplineGamification } from '../utils/disciplineGamification';
+import { useLanguage, MONTH_NAMES } from '../contexts/LanguageContext';
 
 interface TradifyDashboardProps {
   trades: Trade[];
@@ -46,6 +47,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   onNavigateToGamification,
   monthlyGoal = 0,
 }) => {
+  const { tr, lang } = useLanguage();
   // Calendar month state: Always default to the current real-world month & year
   const [currentYear, setCurrentYear] = useState<number>(() => new Date().getFullYear());
   const [currentMonth, setCurrentMonth] = useState<number>(() => new Date().getMonth());
@@ -69,10 +71,13 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     setCurrentMonth(d.getMonth());
   };
 
-  const monthNames = [
-    'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 
-    'Iyul', 'Avgust', 'Sentyabr', 'Oktyabr', 'Noyabr', 'Dekabr'
-  ];
+  const monthNames = MONTH_NAMES[lang];
+  const weekdayLabels =
+    lang === 'ru'
+      ? ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб']
+      : lang === 'en'
+      ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+      : ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
 
   // Global calculations
   const totalTrades = trades.length;
@@ -324,7 +329,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 </h3>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Miyani puldan ($ PnL) emas, 100% intizomli harakatdan dopamin olishga o‘rgatamiz! (One Good Trade)
+                {tr(
+                  'Miyani puldan ($ PnL) emas, 100% intizomli harakatdan dopamin olishga o‘rgatamiz! (One Good Trade)',
+                  'Учимся получать мотивацию не от денег ($), а от 100% дисциплины! (One Good Trade)',
+                  'Train your brain to reward 100% rule execution over P&L ($)!'
+                )}
               </p>
             </div>
           </div>
@@ -335,10 +344,10 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               <button
                 onClick={onNavigateToGamification}
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold text-xs transition shadow-sm cursor-pointer"
-                title="Batafsil Intizom, Playbook va XP bo‘limiga o‘tish"
+                title={tr('Batafsil Intizom, Playbook va XP bo‘limiga o‘tish', 'Перейти к разделу Дисциплина и XP', 'Go to full Discipline & XP Hub')}
               >
                 <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                <span>🏆 To‘liq Intizom & XP Bo‘limi →</span>
+                <span>🏆 {tr('To‘liq Intizom & XP Bo‘limi →', 'Раздел Дисциплина и XP →', 'Full Discipline & XP Hub →')}</span>
               </button>
             )}
             {onAddTrade && (
@@ -347,7 +356,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-emerald-500/20 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>+ Sdelka (Checklist)</span>
+                <span>{tr('+ Sdelka (Checklist)', '+ Сделка (Чек-лист)', '+ Trade (Checklist)')}</span>
               </button>
             )}
             {onExportPDF && (
@@ -356,7 +365,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5 text-rose-400" />
-                <span>📄 PDF Report</span>
+                <span>📄 {tr('PDF Report', 'PDF Отчёт', 'PDF Report')}</span>
               </button>
             )}
             {onExportExcel && (
@@ -365,7 +374,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>📊 Export CSV (.csv)</span>
+                <span>📊 {tr('Export CSV (.csv)', 'Экспорт CSV (.csv)', 'Export CSV (.csv)')}</span>
               </button>
             )}
           </div>
@@ -378,7 +387,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-400 text-xs">
               <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" /> DISCIPLINE SCORE
+                <ShieldCheck className="w-4 h-4 text-emerald-400" /> {tr('DISCIPLINE SCORE', 'ИНДЕКС ДИСЦИПЛИНЫ', 'DISCIPLINE SCORE')}
               </span>
               <span className="text-[10px] font-mono text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                 {gamification.perfectTradesCount + gamification.goodLossCount} / {trades.length}
@@ -388,11 +397,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               <span className="text-3xl font-extrabold text-white font-mono tracking-tight">
                 {gamification.disciplineScore}%
               </span>
-              <span className="text-xs text-emerald-400 font-medium">intizom ko‘rsatkichi</span>
+              <span className="text-xs text-emerald-400 font-medium">{tr('intizom ko‘rsatkichi', 'уровень дисциплины', 'discipline rate')}</span>
             </div>
             <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
-              <span>One Good Trade: <strong className="text-emerald-400">{gamification.perfectTradesCount} ta</strong></span>
-              <span>Good Loss: <strong className="text-amber-400">{gamification.goodLossCount} ta</strong></span>
+              <span>One Good Trade: <strong className="text-emerald-400">{gamification.perfectTradesCount}</strong></span>
+              <span>Good Loss: <strong className="text-amber-400">{gamification.goodLossCount}</strong></span>
             </div>
           </div>
 
@@ -408,13 +417,13 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             </div>
             <div className="my-2 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-white font-mono tracking-tight flex items-center gap-1.5">
-                {gamification.streakNoBreach} <span className="text-lg font-normal text-slate-300">sdelka</span>
+                {gamification.streakNoBreach} <span className="text-lg font-normal text-slate-300">{tr('sdelka', 'сделок', 'trades')}</span>
                 {gamification.streakNoBreach > 0 && <Flame className="w-6 h-6 text-amber-500 fill-amber-500 animate-pulse" />}
               </span>
             </div>
             <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
-              <span>Qoida buzilishi: <strong className="text-rose-400">{gamification.breachCount} ta</strong></span>
-              <span className="text-emerald-400 font-semibold">{gamification.streakNoBreach >= 5 ? '🔥 Super Intizom!' : 'Intizomni saqlang'}</span>
+              <span>{tr('Qoida buzilishi:', 'Нарушения:', 'Breaches:')} <strong className="text-rose-400">{gamification.breachCount}</strong></span>
+              <span className="text-emerald-400 font-semibold">{gamification.streakNoBreach >= 5 ? tr('🔥 Super Intizom!', '🔥 Супер дисциплина!', '🔥 Super Streak!') : tr('Intizomni saqlang', 'Держите дисциплину', 'Stay disciplined')}</span>
             </div>
           </div>
 
@@ -435,10 +444,10 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             <div className="my-2">
               <div className="flex items-center justify-between text-xs font-mono mb-1">
                 <span className="text-white font-bold">
-                  {gamification.totalXp < 0 ? '⚠️ Intizom Qarzi' : gamification.currentRank.titleUz}
+                  {gamification.totalXp < 0 ? tr('⚠️ Intizom Qarzi', '⚠️ Долг дисциплины', '⚠️ Discipline Debt') : gamification.currentRank.titleUz}
                 </span>
                 <span className={`text-[10px] ${gamification.totalXp < 0 ? 'text-rose-400' : 'text-slate-400'}`}>
-                  {gamification.totalXp < 0 ? `${Math.abs(gamification.totalXp)} XP qarz` : `${gamification.levelProgressPct}%`}
+                  {gamification.totalXp < 0 ? `${Math.abs(gamification.totalXp)} XP ${tr('qarz', 'долг', 'debt')}` : `${gamification.levelProgressPct}%`}
                 </span>
               </div>
               {/* Progress Bar */}
@@ -457,9 +466,9 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               </div>
             </div>
             <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-2 border-t border-slate-800/80">
-              <span>{gamification.nextRank ? `Keyingi: ${gamification.nextRank.badgeIcon} ${gamification.nextRank.titleUz}` : 'Maksimal daraja!'}</span>
+              <span>{gamification.nextRank ? `${tr('Keyingi:', 'Далее:', 'Next:')} ${gamification.nextRank.badgeIcon} ${gamification.nextRank.titleUz}` : tr('Maksimal daraja!', 'Макс. уровень!', 'Max rank!')}</span>
               <span className={`font-semibold ${gamification.totalXp < 0 ? 'text-amber-400' : 'text-cyan-400'}`}>
-                {gamification.nextRank ? `${gamification.nextRank.minXp - gamification.totalXp} XP qoldi` : '💎 Master'}
+                {gamification.nextRank ? `${gamification.nextRank.minXp - gamification.totalXp} XP ${tr('qoldi', 'осталось', 'left')}` : '💎 Master'}
               </span>
             </div>
           </div>
@@ -534,7 +543,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           <div className="flex items-center justify-between my-2">
             <div>
               <div className="text-3xl font-bold tracking-tight text-white font-mono">{profitFactor}</div>
-              <span className="text-[11px] text-slate-400 font-medium mt-1 block">Yutuq/Zarar nisbati</span>
+              <span className="text-[11px] text-slate-400 font-medium mt-1 block">{tr('Yutuq/Zarar nisbati', 'Соотношение прибыль/убыток', 'Profit / Loss Ratio')}</span>
             </div>
             
             {/* Donut progress ring */}
@@ -559,8 +568,8 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           </div>
 
           <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between">
-            <span>Foyda: <strong className="text-emerald-400 font-semibold">${sumGrossProfit.toFixed(0)}</strong></span>
-            <span>Zarar: <strong className="text-rose-400 font-semibold">${sumGrossLoss.toFixed(0)}</strong></span>
+            <span>{tr('Foyda:', 'Прибыль:', 'Profit:')} <strong className="text-emerald-400 font-semibold">${sumGrossProfit.toFixed(0)}</strong></span>
+            <span>{tr('Zarar:', 'Убыток:', 'Loss:')} <strong className="text-rose-400 font-semibold">${sumGrossLoss.toFixed(0)}</strong></span>
           </div>
         </div>
 
@@ -575,11 +584,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             <div className="text-3xl font-bold tracking-tight text-white font-mono">
               ${totalTrades > 0 ? (tradeExpectancy >= 0 ? '+' : '') + tradeExpectancy.toFixed(2) : '0.00'}
             </div>
-            <span className="text-[11px] text-slate-400 font-medium mt-1 block">Bitta sdelkadan o‘rtacha kutilma</span>
+            <span className="text-[11px] text-slate-400 font-medium mt-1 block">{tr('Bitta sdelkadan o‘rtacha kutilma', 'Мат. ожидание на сделку', 'Expected value per trade')}</span>
           </div>
 
           <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between">
-            <span>O‘rtacha foyda:</span>
+            <span>{tr('O‘rtacha foyda:', 'Средняя прибыль:', 'Avg net trade:')}</span>
             <span className="text-emerald-400 font-semibold">
               {totalTrades > 0 ? (avgNetTrade >= 0 ? '+' : '-') + '$' + Math.abs(avgNetTrade).toFixed(2) : '$0.00'}
             </span>
@@ -628,7 +637,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono mt-1">
               {totalNetPnl >= 0 ? '+' : ''}${totalNetPnl.toFixed(2)}
             </div>
-            <span className="text-[11px] text-slate-400 font-mono mt-0.5 block">{totalTrades} sdelka jami</span>
+            <span className="text-[11px] text-slate-400 font-mono mt-0.5 block">{totalTrades} {tr('sdelka jami', 'сделок всего', 'total trades')}</span>
           </div>
           {/* Mini Sparkline SVG */}
           <div className="w-24 h-12">
@@ -651,12 +660,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           <div>
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Day Streak</span>
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono mt-1 flex items-center gap-1.5">
-              <span>{currentDayStreak} kun</span>
+              <span>{currentDayStreak} {tr('kun', 'дн.', 'd')}</span>
               {currentDayStreak > 0 && (
                 <Flame className={`w-5 h-5 ${isWinStreak ? 'text-amber-500 fill-amber-500 animate-bounce' : 'text-rose-500 fill-rose-500'}`} />
               )}
             </div>
-            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">Ketma-ket kunlik seriya</span>
+            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">{tr('Ketma-ket kunlik seriya', 'Дневная серия', 'Consecutive day streak')}</span>
           </div>
           <div className="flex gap-1 text-[10px] font-mono">
             <span className="px-2 py-0.5 rounded-md bg-emerald-950/60 text-emerald-400 font-semibold border border-emerald-500/20">{dayWinsCount} W</span>
@@ -669,12 +678,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           <div>
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Trade Streak</span>
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono mt-1 flex items-center gap-1.5">
-              <span>{tradeStreak} ta</span>
+              <span>{tradeStreak} {tr('ta', 'сд.', '')}</span>
               {tradeStreak > 0 && (
                 <Flame className={`w-5 h-5 ${isTradeWinStreak ? 'text-amber-500 fill-amber-500' : 'text-rose-500 fill-rose-500'}`} />
               )}
             </div>
-            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">Oxirgi sdelkalar seriyasi</span>
+            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">{tr('Oxirgi sdelkalar seriyasi', 'Серия последних сделок', 'Latest trade streak')}</span>
           </div>
           <div className="flex gap-1 text-[10px] font-mono">
             <span className="px-2 py-0.5 rounded-md bg-emerald-950/60 text-emerald-400 font-semibold border border-emerald-500/20">{wins.length} W</span>
@@ -684,23 +693,23 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
         {/* Eng Katta Yutuq / Zarar (User requested) */}
         <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
-          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Pik Natijalar</span>
+          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">{tr('Pik Natijalar', 'Пиковые результаты', 'Best & Worst Trades')}</span>
           <div className="flex items-center justify-between text-xs font-mono my-1">
             <div>
-              <span className="text-[10px] text-slate-400 font-medium block">Eng Katta Yutuq:</span>
+              <span className="text-[10px] text-slate-400 font-medium block">{tr('Eng Katta Yutuq:', 'Макс. прибыль:', 'Largest Win:')}</span>
               <span className="text-emerald-400 font-bold text-sm tracking-tight">
                 {largestWinTrade ? `+$${largestWinTrade.net_pnl.toFixed(2)}` : '$0.00'}
               </span>
             </div>
             <div className="text-right">
-              <span className="text-[10px] text-slate-400 font-medium block">Eng Katta Zarar:</span>
+              <span className="text-[10px] text-slate-400 font-medium block">{tr('Eng Katta Zarar:', 'Макс. убыток:', 'Largest Loss:')}</span>
               <span className="text-rose-400 font-bold text-sm tracking-tight">
                 {largestLossTrade ? `-$${Math.abs(largestLossTrade.net_pnl).toFixed(2)}` : '$0.00'}
               </span>
             </div>
           </div>
           <span className="text-[10px] text-slate-400 font-medium truncate">
-            {largestWinTrade ? `${largestWinTrade.instrument} • ${largestWinTrade.date}` : totalTrades > 0 ? 'Sdelkalar mavjud' : 'Sdelkalar kiritilmagan'}
+            {largestWinTrade ? `${largestWinTrade.instrument} • ${largestWinTrade.date}` : totalTrades > 0 ? tr('Sdelkalar mavjud', 'Сделки есть', 'Trades logged') : tr('Sdelkalar kiritilmagan', 'Сделок пока нет', 'No trades yet')}
           </span>
         </div>
 
@@ -720,7 +729,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               </div>
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <span>P&L Kalendar</span>
+                  <span>{tr('P&L Kalendar', 'P&L Календарь', 'P&L Calendar')}</span>
                   <span className={`text-xs font-mono px-2 py-0.5 rounded-full border ${
                     monthlyMetrics.mPnl >= 0 
                       ? 'bg-emerald-950/60 text-emerald-400 border-emerald-500/30' 
@@ -729,7 +738,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                     {monthlyMetrics.mPnl >= 0 ? '+' : ''}${monthlyMetrics.mPnl.toFixed(2)}
                   </span>
                 </h3>
-                <p className="text-xs text-slate-400">Kunlik, haftalik va oylik natijalar to‘rtburchak kataklarda</p>
+                <p className="text-xs text-slate-400">{tr('Kunlik, haftalik va oylik natijalar to‘rtburchak kataklarda', 'Дневные, недельные и месячные итоги в ячейках', 'Daily, weekly & monthly performance grid')}</p>
               </div>
             </div>
 
@@ -739,15 +748,15 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 <button
                   onClick={handleGoToToday}
                   className="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-mono text-[11px] font-bold transition-colors cursor-pointer"
-                  title="Hozirgi oyga qaytish"
+                  title={tr('Hozirgi oyga qaytish', 'Вернуться к текущему месяцу', 'Return to current month')}
                 >
-                  Bugun
+                  {tr('Bugun', 'Сегодня', 'Today')}
                 </button>
               )}
               <button
                 onClick={handlePrevMonth}
                 className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors"
-                title="Oldingi oy"
+                title={tr('Oldingi oy', 'Предыдущий месяц', 'Previous month')}
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -759,7 +768,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               <button
                 onClick={handleNextMonth}
                 className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-colors"
-                title="Keyingi oy"
+                title={tr('Keyingi oy', 'Следующий месяц', 'Next month')}
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -770,7 +779,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           {monthlyGoal > 0 && (
             <div className="mt-3 p-3 rounded-2xl bg-slate-950/80 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-amber-300">🎯 Oylik Maqsad:</span>
+                <span className="font-bold text-amber-300">🎯 {tr('Oylik Maqsad:', 'Цель месяца:', 'Monthly Goal:')}</span>
                 <span className="font-mono text-slate-200">
                   {monthlyMetrics.mPnl >= 0 ? '+' : ''}${monthlyMetrics.mPnl.toFixed(2)} / ${monthlyGoal.toLocaleString()}
                 </span>
@@ -789,14 +798,10 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
           {/* Days of Week Header + Weekly Column */}
           <div className="grid grid-cols-8 gap-2 text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-4 mb-2">
-            <div>Yak</div>
-            <div>Dush</div>
-            <div>Sesh</div>
-            <div>Chor</div>
-            <div>Pay</div>
-            <div>Jum</div>
-            <div>Shan</div>
-            <div className="text-emerald-400/90 font-mono">Haftalik</div>
+            {weekdayLabels.map((wd) => (
+              <div key={wd}>{wd}</div>
+            ))}
+            <div className="text-emerald-400/90 font-mono">{tr('Haftalik', 'Неделя', 'Weekly')}</div>
           </div>
 
           {/* Calendar Weeks Grid */}
@@ -848,11 +853,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                           </span>
                           {isToday ? (
                             <span className="text-[8px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-mono font-bold uppercase">
-                              Bugun
+                              {tr('Bugun', 'Сег.', 'Today')}
                             </span>
                           ) : hasTrades ? (
                             <span className="text-[9px] font-mono text-slate-400 hidden sm:inline">
-                              {day.count} sd
+                              {day.count} {tr('sd', 'сд', 'tr')}
                             </span>
                           ) : null}
                         </div>
@@ -866,7 +871,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                               {isGreen ? '+' : ''}${day.pnl.toFixed(0)}
                             </div>
                             <span className="text-[9px] font-mono text-slate-400 block sm:hidden">
-                              {day.count} ta
+                              {day.count}
                             </span>
                           </div>
                         ) : (
@@ -885,7 +890,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                       : 'bg-slate-950/50 border-slate-900 text-slate-600'
                   }`}>
                     <span className="text-[9px] text-slate-400 uppercase tracking-wider block">
-                      Haftalik
+                      {tr('Haftalik', 'Неделя', 'Weekly')}
                     </span>
                     {week.weeklyCount > 0 ? (
                       <div>
@@ -895,7 +900,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                           {isWeekGreen ? '+' : ''}${week.weeklyPnl.toFixed(2)}
                         </div>
                         <span className="text-[10px] text-slate-400 block mt-0.5">
-                          {week.weeklyCount} sdelka
+                          {week.weeklyCount} {tr('sdelka', 'сделок', 'trades')}
                         </span>
                       </div>
                     ) : (
@@ -911,13 +916,13 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           {/* Monthly Summary Footer */}
           <div className="mt-4 pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between text-xs font-mono text-slate-400 gap-2">
             <div>
-              <span>Oylik Jami Sdelkalar: <strong className="text-white">{monthlyMetrics.mTrades} ta</strong></span>
+              <span>{tr('Oylik Jami Sdelkalar:', 'Сделок за месяц:', 'Monthly Trades:')} <strong className="text-white">{monthlyMetrics.mTrades}</strong></span>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-emerald-400 font-semibold">{monthlyMetrics.greenDays} Yashil kun</span>
-              <span className="text-rose-400 font-semibold">{monthlyMetrics.redDays} Qizil kun</span>
+              <span className="text-emerald-400 font-semibold">{monthlyMetrics.greenDays} {tr('Yashil kun', 'Плюс дн.', 'Green days')}</span>
+              <span className="text-rose-400 font-semibold">{monthlyMetrics.redDays} {tr('Qizil kun', 'Минус дн.', 'Red days')}</span>
               <span className={`font-bold ${monthlyMetrics.mPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                Oylik Sof: {monthlyMetrics.mPnl >= 0 ? '+' : ''}${monthlyMetrics.mPnl.toFixed(2)}
+                {tr('Oylik Sof:', 'За месяц:', 'Monthly Net:')} {monthlyMetrics.mPnl >= 0 ? '+' : ''}${monthlyMetrics.mPnl.toFixed(2)}
               </span>
             </div>
           </div>
@@ -929,7 +934,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">Oxirgi Sdelkalar (Trades)</span>
+                <span className="text-sm font-bold text-white">{tr('Oxirgi Sdelkalar', 'Последние сделки', 'Recent Trades')}</span>
                 <Info className="w-3.5 h-3.5 text-slate-500 cursor-pointer" />
               </div>
               <span className="text-xs font-mono text-slate-300 px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-800">
@@ -944,9 +949,13 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                   <div className="w-10 h-10 rounded-2xl bg-purple-950/50 border border-purple-500/30 text-purple-400 flex items-center justify-center mx-auto mb-2">
                     <Sparkles className="w-5 h-5" />
                   </div>
-                  <p className="text-xs font-bold text-white mb-1">Hozircha sdelkalar yo‘q</p>
+                  <p className="text-xs font-bold text-white mb-1">{tr('Hozircha sdelkalar yo‘q', 'Сделок пока нет', 'No trades logged yet')}</p>
                   <p className="text-[11px] text-slate-400">
-                    Ushbu hisob uchun yuqoridagi <strong className="text-emerald-400 font-mono">"+ Sdelka"</strong> tugmasi orqali yangi sdelka kiriting.
+                    {tr(
+                      'Ushbu hisob uchun yuqoridagi "+ Sdelka" tugmasi orqali yangi sdelka kiriting.',
+                      'Добавьте первую сделку для этого счёта через кнопку «+ Сделка» выше.',
+                      'Add your first trade for this account using the "+ Trade" button above.'
+                    )}
                   </p>
                 </div>
               ) : (
@@ -992,7 +1001,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
           <div className="pt-3 border-t border-slate-800 text-center">
             <span className="text-[11px] text-slate-400">
-              Sdelka ustiga bosib grafik va to‘liq tahlilni ko‘ring
+              {tr('Sdelka ustiga bosib grafik va to‘liq tahlilni ko‘ring', 'Нажмите на сделку для графика и подробного анализа', 'Click any trade to view chart links & full details')}
             </span>
           </div>
         </div>

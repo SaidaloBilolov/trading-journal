@@ -30,8 +30,10 @@ import {
   MentalState, 
   ResultTag, 
   PropAccount,
-  ChecklistItem
+  ChecklistItem,
+  StrategyProfile
 } from '../types/journal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface NewTradeModalProps {
   isOpen: boolean;
@@ -46,6 +48,8 @@ interface NewTradeModalProps {
   checklistItems?: ChecklistItem[];
   strategyType?: 'ict' | 'classic' | 'custom';
   strategyName?: string;
+  strategies?: StrategyProfile[];
+  activeStrategyId?: string;
 }
 
 export const POPULAR_INSTRUMENTS = [
@@ -147,6 +151,7 @@ interface NewTradeDraft {
   afterPhoto?: string;
   notes?: string;
   customCheckMap?: Record<string, boolean>;
+  selectedStrategyId?: string;
 }
 
 const loadNewTradeDraft = (): NewTradeDraft | null => {
@@ -181,9 +186,15 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   checklistItems = [],
   strategyType = 'ict',
   strategyName = 'ICT Smart Money',
+  strategies = [],
+  activeStrategyId,
 }) => {
+  const { tr } = useLanguage();
   // Active Tab inside modal
   const [activeTab, setActiveTab] = useState<'main' | 'checklist' | 'notion' | 'photos'>('main');
+  const [selectedStrategyId, setSelectedStrategyId] = useState<string>(
+    activeStrategyId || strategies[0]?.id || 'strat-1'
+  );
 
   // Account
   const resolvedDefaultAccountId =
@@ -256,11 +267,22 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const [notes, setNotes] = useState('');
   const [customCheckMap, setCustomCheckMap] = useState<Record<string, boolean>>({});
 
+  const currentStrategyObj = useMemo(() => {
+    if (strategies.length > 0) {
+      return strategies.find((s) => s.id === selectedStrategyId) || strategies.find((s) => s.id === activeStrategyId) || strategies[0];
+    }
+    return null;
+  }, [strategies, selectedStrategyId, activeStrategyId]);
+
+  const effectiveStrategyType = currentStrategyObj?.type || strategyType;
+  const effectiveStrategyName = currentStrategyObj?.name || strategyName;
+  const effectiveStrategyItems = currentStrategyObj?.items || checklistItems;
+
   const activeStrategyItems = useMemo(
-    () => checklistItems.filter((it) => it.enabled),
-    [checklistItems]
+    () => effectiveStrategyItems.filter((it) => it.enabled),
+    [effectiveStrategyItems]
   );
-  const isCustomStrategyMode = strategyType !== 'ict' && activeStrategyItems.length > 0;
+  const isCustomStrategyMode = effectiveStrategyType !== 'ict' && activeStrategyItems.length > 0;
 
   // Map any active checklist item to its checked state (supports BOTH built-in ICT controls & any user-added custom rules)
   const hasLiquiditySweep = Boolean(asiaSweep || londonSweep || nySweep || sessionSweep);
@@ -425,6 +447,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setInTradePhoto(editTrade.in_trade_photo || '');
       setAfterPhoto(editTrade.after_photo || '');
       setNotes(editTrade.notes || '');
+      if (editTrade.strategy_id && strategies.some((s) => s.id === editTrade.strategy_id)) {
+        setSelectedStrategyId(editTrade.strategy_id);
+      } else {
+        setSelectedStrategyId(activeStrategyId || strategies[0]?.id || 'strat-1');
+      }
       if (isCustomStrategyMode || extraIctCustomItems.length > 0) {
         const initialMap: Record<string, boolean> = {};
         const totalForEdit = activeStrategyItems.length > 0 ? activeStrategyItems.length : 5;
@@ -495,6 +522,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setInTradePhoto(savedDraft?.inTradePhoto ?? '');
       setAfterPhoto(savedDraft?.afterPhoto ?? '');
       setNotes(savedDraft?.notes ?? '');
+      if (savedDraft?.selectedStrategyId && strategies.some((s) => s.id === savedDraft.selectedStrategyId)) {
+        setSelectedStrategyId(savedDraft.selectedStrategyId);
+      } else {
+        setSelectedStrategyId(activeStrategyId || strategies[0]?.id || 'strat-1');
+      }
       if (savedDraft?.customCheckMap) {
         setCustomCheckMap(savedDraft.customCheckMap);
       } else if (isCustomStrategyMode) {
@@ -561,6 +593,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       afterPhoto,
       notes,
       customCheckMap,
+      selectedStrategyId,
     };
     try {
       localStorage.setItem(NEW_TRADE_DRAFT_KEY, JSON.stringify(draft));
@@ -617,6 +650,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     afterPhoto,
     notes,
     customCheckMap,
+    selectedStrategyId,
   ]);
 
   if (!isOpen) return null;
@@ -693,6 +727,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       id: editTrade ? editTrade.id : `tr-${Date.now()}`,
       account_id: accountId,
       account_name: activeAccObj ? activeAccObj.name : 'Tradify 50K',
+      strategy_id: currentStrategyObj?.id || selectedStrategyId,
+      strategy_name: effectiveStrategyName,
       date,
       time: isBacktest 
         ? '' 
@@ -777,13 +813,13 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                {editTrade ? 'Sdelkani Tahrirlash' : '+ Yangi Sdelka Qo‘shish (Notion)'}
+                {editTrade ? tr('Sdelkani Tahrirlash', 'Редактировать сделку', 'Edit Trade') : tr('+ Yangi Sdelka Qo‘shish (Notion)', '+ Добавить сделку (Notion)', '+ Log New Trade (Notion)')}
                 <span className="text-xs bg-slate-800 text-slate-300 font-mono px-2 py-0.5 rounded-full border border-slate-700">
                   {orderName}
                 </span>
               </h2>
               <p className="text-xs text-slate-400">
-                Savdo jurnali va umumiy hisobot uchun barcha maydonlar va strategiya shartlari
+                {tr('Savdo jurnali va umumiy hisobot uchun barcha maydonlar va strategiya shartlari', 'Все поля журнала и условия вашей стратегии', 'All journal fields and strategy checklist rules')}
               </p>
             </div>
           </div>
@@ -807,7 +843,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Calculator className="w-3.5 h-3.5" /> Asosiy & Narxlar
+            <Calculator className="w-3.5 h-3.5" /> {tr('Asosiy & Narxlar', 'Основное и цены', 'Core & Prices')}
           </button>
 
           <button
@@ -819,7 +855,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <CheckSquare className="w-3.5 h-3.5" /> Strategiya Galochkalari ({currentCheckScore}/{currentCheckTotal})
+            <CheckSquare className="w-3.5 h-3.5" /> {tr('Strategiya Galochkalari', 'Чек-лист стратегии', 'Strategy Rules')} ({currentCheckScore}/{currentCheckTotal})
           </button>
 
           <button
@@ -831,7 +867,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Brain className="w-3.5 h-3.5" /> Sabablar & Xatolar
+            <Brain className="w-3.5 h-3.5" /> {tr('Sabablar & Xatolar', 'Причины и ошибки', 'Reasons & Notes')}
           </button>
 
           <button
@@ -843,7 +879,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <ImageIcon className="w-3.5 h-3.5" /> Rasm & Grafik Linklari
+            <ImageIcon className="w-3.5 h-3.5" /> {tr('Rasm & Grafik Linklari', 'Скрины и графики', 'Charts & Links')}
           </button>
         </div>
 
@@ -1201,11 +1237,42 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
             {/* TAB 2: STRATEGIYA CHECKLISTI & GALOCHKALAR */}
             {activeTab === 'checklist' && (
               <div className="space-y-4">
+                {strategies.length > 0 && (
+                  <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-slate-300">
+                      {tr('Qaysi strategiya bo‘yicha kirildi?', 'По какой стратегии открыта сделка?', 'Which strategy was used?')}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {strategies.map((strat) => {
+                        const isSel = strat.id === (currentStrategyObj?.id || selectedStrategyId);
+                        return (
+                          <button
+                            key={strat.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedStrategyId(strat.id);
+                              setCustomCheckMap({});
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center gap-1 ${
+                              isSel
+                                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <span>{strat.type === 'ict' ? '⚡' : strat.type === 'classic' ? '📊' : '✨'}</span>
+                            <span>{strat.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-white text-sm flex items-center gap-2">
                       <CheckSquare className="w-4 h-4 text-emerald-400" />
-                      {isCustomStrategyMode ? `${strategyName} — Strategiya Shartlari` : 'Savdodan Oldingi Shartlar (Galochkalar)'}
+                      {isCustomStrategyMode ? `${effectiveStrategyName} — ${tr('Strategiya Shartlari', 'Условия стратегии', 'Strategy Rules')}` : `${effectiveStrategyName} — ${tr('Savdodan Oldingi Shartlar', 'Условия перед сделкой', 'Pre-Trade Rules')}`}
                     </span>
                     <span className={`font-mono text-xs font-bold px-2 py-0.5 rounded border ${
                       currentCheckScore === currentCheckTotal
@@ -1214,14 +1281,18 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                           ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30'
                           : 'bg-slate-800 text-slate-400 border-slate-700'
                     }`}>
-                      {currentCheckScore} / {currentCheckTotal} {currentCheckScore === currentCheckTotal ? '✨ IDEAL SETUP (100%)' : 'bajarildi'}
+                      {currentCheckScore} / {currentCheckTotal} {currentCheckScore === currentCheckTotal ? '✨ IDEAL SETUP (100%)' : tr('bajarildi', 'выполнено', 'checked')}
                     </span>
                   </div>
 
                   {isCustomStrategyMode ? (
                     <div className="space-y-2.5">
                       <p className="text-slate-400 text-xs mb-3">
-                        Sozlamalarda yaratgan <strong>{strategyName}</strong> strategiyangiz bo‘yicha bajarilgan shartlarni belgilang:
+                        {tr(
+                          `Tanlangan "${effectiveStrategyName}" strategiyangiz bo‘yicha bajarilgan shartlarni belgilang:`,
+                          `Отметьте выполненные условия по стратегии "${effectiveStrategyName}":`,
+                          `Check the completed rules for your "${effectiveStrategyName}" strategy:`
+                        )}
                       </p>
                       {activeStrategyItems.map((item, idx) => {
                         const checked = Boolean(customCheckMap[item.id]);
@@ -1784,11 +1855,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
               }`}>
                 {isCustomStrategyMode
                   ? effectiveMandatoryPassed
-                    ? '✓ Asosiy Shartlar Tasdiqlangan'
-                    : '⚠ Diqqat: Majburiy shart bajarilmagan!'
+                    ? tr('✓ Asosiy Shartlar Tasdiqlangan', '✓ Основные условия выполнены', '✓ Core Rules Confirmed')
+                    : tr('⚠ Diqqat: Majburiy shart bajarilmagan!', '⚠ Внимание: обязательное условие не выполнено!', '⚠ Warning: Mandatory rule missing!')
                   : effectiveMandatoryPassed
-                  ? '✓ Sweep Tasdiqlangan'
-                  : '⚠ Diqqat: Sweep bo‘lmagan!'}
+                  ? tr('✓ Sweep Tasdiqlangan', '✓ Свип подтверждён', '✓ Sweep Confirmed')
+                  : tr('⚠ Diqqat: Sweep bo‘lmagan!', '⚠ Внимание: нет свипа!', '⚠ Warning: No sweep yet!')}
               </span>
             </div>
 
@@ -1798,13 +1869,13 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 onClick={handleDiscardAndClose}
                 className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs transition"
               >
-                Bekor qilish
+                {tr('Bekor qilish', 'Отмена', 'Cancel')}
               </button>
               <button
                 type="submit"
                 className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-lg shadow-emerald-500/20"
               >
-                <Check className="w-4 h-4" /> Sdelkani Saqlash
+                <Check className="w-4 h-4" /> {tr('Sdelkani Saqlash', 'Сохранить сделку', 'Save Trade')}
               </button>
             </div>
           </div>

@@ -12,7 +12,8 @@ import {
   Sparkles
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import { ChecklistItem, UserSettings } from '../types/journal';
+import { ChecklistItem, UserSettings, StrategyProfile } from '../types/journal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface PreTradeChecklistProps {
   items: ChecklistItem[];
@@ -20,6 +21,10 @@ interface PreTradeChecklistProps {
   todayTradeCount: number;
   todayNetPnl: number;
   onOpenTradeWithChecklist: (score: number, total: number, sweepPassed: boolean) => void;
+  strategies?: StrategyProfile[];
+  activeStrategyId?: string;
+  onSelectStrategy?: (strategyId: string) => void;
+  onOpenStrategySettings?: () => void;
 }
 
 export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
@@ -28,7 +33,12 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
   todayTradeCount,
   todayNetPnl,
   onOpenTradeWithChecklist,
+  strategies = [],
+  activeStrategyId,
+  onSelectStrategy,
+  onOpenStrategySettings,
 }) => {
+  const { tr } = useLanguage();
   // Checkbox states stored by item id
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
 
@@ -102,13 +112,13 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
           <ShieldAlert className="w-8 h-8 text-rose-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <h3 className="text-base font-bold text-white tracking-wide">
-              DIQQAT: KUNLIK QALQON ISHGA TUSHDI — SAVDONI TO‘XTATING!
+              {tr('DIQQAT: KUNLIK QALQON ISHGA TUSHDI — SAVDONI TO‘XTATING!', 'ВНИМАНИЕ: СРАБОТАЛ ДНЕВНОЙ ЩИТ — ОСТАНОВИТЕ ТОРГОВЛЮ!', 'WARNING: DAILY SHIELD TRIGGERED — STOP TRADING!')}
             </h3>
             <p className="text-xs text-rose-300">
-              {isTradeLimitReached && `Bugungi maksimal sdelkalar limiti (${settings.max_daily_trades} ta) to‘ldi.`}
+              {isTradeLimitReached && tr(`Bugungi maksimal sdelkalar limiti (${settings.max_daily_trades} ta) to‘ldi.`, `Достигнут дневной лимит сделок (${settings.max_daily_trades}).`, `Daily trade limit (${settings.max_daily_trades}) reached.`)}
               {isTradeLimitReached && isDailyLossBreached && ' '}
-              {isDailyLossBreached && `Kunlik zarar chegarasi (-$${settings.max_daily_loss}) buzildi.`}
-              {' '}Bozor bilan urushmang, ertangi yangi sessiyani kuting!
+              {isDailyLossBreached && tr(`Kunlik zarar chegarasi (-$${settings.max_daily_loss}) buzildi.`, `Превышен дневной лимит убытка (-$${settings.max_daily_loss}).`, `Daily loss limit (-$${settings.max_daily_loss}) hit.`)}
+              {' '}{tr('Bozor bilan urushmang, ertangi yangi sessiyani kuting!', 'Не боритесь с рынком, дождитесь следующей сессии!', 'Do not fight the market — wait for the next session!')}
             </p>
           </div>
         </div>
@@ -127,19 +137,19 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b border-slate-800 gap-3">
           <div>
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-400 text-xs font-bold border border-emerald-500/20 uppercase tracking-wider flex items-center gap-1">
                 <Zap className="w-3.5 h-3.5" /> {strategyName}
               </span>
               <span className="text-xs text-slate-400 font-mono">
-                Min. ruxsat: {effectiveMinScore}/{totalCount}
+                {tr('Min. ruxsat:', 'Мин. допуск:', 'Min pass:')} {effectiveMinScore}/{totalCount}
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-white mt-1.5 tracking-tight">
-              Savdodan Oldingi Majburiy Tekshiruv
+              {tr('Savdodan Oldingi Majburiy Tekshiruv', 'Обязательная проверка перед сделкой', 'Mandatory Pre-Trade Checklist')}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Tugmani bosishdan oldin har bir shartni xolisona belgilang. Shartlar to‘liq bajarilmagunicha bozorga kirmang!
+              {tr('Tugmani bosishdan oldin har bir shartni xolisona belgilang. Shartlar to‘liq bajarilmagunicha bozorga kirmang!', 'Отметьте каждое правило честно перед входом. Не входите в рынок, пока условия не выполнены!', 'Check every rule honestly before entering. Stay out until all required setups align!')}
             </p>
           </div>
 
@@ -147,17 +157,60 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
             <button
               onClick={handleReset}
               className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition-colors"
-              title="Belgilangan shartlarni qayta tozalash"
+              title={tr('Belgilangan shartlarni qayta tozalash', 'Сбросить отметки', 'Reset checks')}
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Tozalash</span>
+              <span>{tr('Tozalash', 'Сброс', 'Reset')}</span>
             </button>
             <div className="px-3.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-sm font-bold text-white shadow-inner">
               <span className={isGreenLight ? 'text-emerald-400' : 'text-amber-400'}>{currentScore}</span>
-              <span className="text-slate-500"> / {totalCount} ball</span>
+              <span className="text-slate-500"> / {totalCount} {tr('ball', 'балл.', 'pts')}</span>
             </div>
           </div>
         </div>
+
+        {/* Multi-Strategy Switcher Bar */}
+        {(strategies.length > 0 || onOpenStrategySettings) && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-950/70 border border-slate-800/90">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                {tr('Strategiya:', 'Стратегия:', 'Strategy:')}
+              </span>
+              {strategies.map((strat) => {
+                const isActive = strat.id === (activeStrategyId || strategies[0]?.id);
+                return (
+                  <button
+                    key={strat.id}
+                    type="button"
+                    onClick={() => {
+                      if (!isActive && onSelectStrategy) {
+                        setCheckedMap({});
+                        onSelectStrategy(strat.id);
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer flex items-center gap-1.5 ${
+                      isActive
+                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200 shadow-sm'
+                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                    }`}
+                  >
+                    <span>{strat.type === 'ict' ? '⚡' : strat.type === 'classic' ? '📊' : '✨'}</span>
+                    <span>{strat.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {onOpenStrategySettings && (
+              <button
+                type="button"
+                onClick={onOpenStrategySettings}
+                className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 transition cursor-pointer"
+              >
+                {tr('+ Strategiya Qo‘shish / Sozlash', '+ Добавить / Настроить', '+ Add / Edit Strategy')}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 1. KATTA HOLAT BANNERI (STATUS BANNER) */}
         <div className="my-6">
@@ -171,15 +224,19 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950 text-[10px] font-bold uppercase tracking-wider">
-                        YASHIL RUXSAT
+                        {tr('YASHIL RUXSAT', 'ЗЕЛЁНЫЙ СВЕТ', 'GREEN LIGHT')}
                       </span>
-                      <span className="text-xs text-emerald-300 font-mono">Ball: {currentScore}/{totalCount} (A+ Setup)</span>
+                      <span className="text-xs text-emerald-300 font-mono">{tr('Ball:', 'Баллы:', 'Score:')} {currentScore}/{totalCount} (A+ Setup)</span>
                     </div>
                     <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white mt-1">
-                      SAVDO QILISH MUMKIN — SETUP TASDIQLANDI
+                      {tr('SAVDO QILISH MUMKIN — SETUP TASDIQLANDI', 'МОЖНО ТОРГОВАТЬ — СЕТАП ПОДТВЕРЖДЁН', 'CLEARED TO TRADE — SETUP CONFIRMED')}
                     </h3>
                     <p className="text-xs text-emerald-200/80 mt-0.5">
-                      {strategyName} strategiyangizning barcha majburiy shartlari bajarildi. Xotirjamlik bilan reja asosida kiring.
+                      {tr(
+                        `${strategyName} strategiyangizning barcha majburiy shartlari bajarildi. Xotirjamlik bilan reja asosida kiring.`,
+                        `Все обязательные правила стратегии "${strategyName}" выполнены. Входите спокойно по плану.`,
+                        `All required rules for "${strategyName}" are met. Execute calmly according to plan.`
+                      )}
                     </p>
                   </div>
                 </div>
@@ -194,7 +251,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                   }`}
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>+ Shu Tekshiruv Bilan Sdelka Ochish</span>
+                  <span>{tr('+ Shu Tekshiruv Bilan Sdelka Ochish', '+ Открыть сделку с чек-листом', '+ Log Trade With Checklist')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -225,32 +282,36 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                           ? 'bg-rose-500 text-white'
                           : 'bg-amber-400 text-slate-950'
                       }`}>
-                        {!isMandatoryPassed ? 'QIZIL TAQIQ' : 'KUTISH REJIMI'}
+                        {!isMandatoryPassed ? tr('QIZIL TAQIQ', 'КРАСНЫЙ ЗАПРЕТ', 'RED BLOCK') : tr('KUTISH REJIMI', 'ОЖИДАНИЕ', 'WAIT MODE')}
                       </span>
                       <span className="text-xs font-mono text-slate-300">
-                        Hozirgi ball: {currentScore} / {totalCount} (Kamida {effectiveMinScore} ta shart kerak)
+                        {tr(
+                          `Hozirgi ball: ${currentScore} / ${totalCount} (Kamida ${effectiveMinScore} ta shart kerak)`,
+                          `Текущий балл: ${currentScore} / ${totalCount} (Минимум ${effectiveMinScore})`,
+                          `Current score: ${currentScore} / ${totalCount} (Need at least ${effectiveMinScore})`
+                        )}
                       </span>
                     </div>
                     <h3 className="text-lg sm:text-xl font-bold tracking-tight text-white mt-1">
                       {!isMandatoryPassed
                         ? strategyType === 'ict'
-                          ? 'DIQQAT: SWEEP BO‘LMAGAN — KIRMA, SWEEP BO‘LGUNCHA KUT!'
-                          : 'DIQQAT: MAJBURIY SHART BAJARILMAGAN — KIRISH TAQIQLANADI!'
-                        : 'KUTING — STRATEGIYA SHARTLARI TO‘LIQ EMAS'}
+                          ? tr('DIQQAT: SWEEP BO‘LMAGAN — KIRMA, SWEEP BO‘LGUNCHA KUT!', 'ВНИМАНИЕ: НЕТ СВИПА — НЕ ВХОДИТЕ!', 'STOP: NO SWEEP YET — WAIT FOR LIQUIDITY!')
+                          : tr('DIQQAT: MAJBURIY SHART BAJARILMAGAN — KIRISH TAQIQLANADI!', 'ВНИМАНИЕ: ОБЯЗАТЕЛЬНОЕ УСЛОВИЕ НЕ ВЫПОЛНЕНО!', 'STOP: MANDATORY RULE MISSING — DO NOT ENTER!')
+                        : tr('KUTING — STRATEGIYA SHARTLARI TO‘LIQ EMAS', 'ЖДИТЕ — УСЛОВИЯ СТРАТЕГИИ НЕ ПОЛНЫЕ', 'WAIT — STRATEGY CONDITIONS INCOMPLETE')}
                     </h3>
                     <p className="text-xs text-slate-300 mt-0.5">
                       {!isMandatoryPassed
                         ? strategyType === 'ict'
-                          ? 'Osiyo, London yoki New York sessiyasi likvidligi olinmasdan savdoga kirish — depozitni xavf ostiga qo‘yadi!'
-                          : `"${strategyName}" bo‘yicha majburiy belgilangan shartlar bajarilmaguncha savdoga kirmang!`
-                        : 'Shartlar to‘liq bajarilmaguncha sabr bilan kuting. Bozor orqasidan quvishingiz shart emas.'}
+                          ? tr('Osiyo, London yoki New York sessiyasi likvidligi olinmasdan savdoga kirish — depozitni xavf ostiga qo‘yadi!', 'Вход без снятия ликвидности Азии, Лондона или NY ставит депозит под риск!', 'Entering without Asia, London, or NY session sweep puts your capital at risk!')
+                          : tr(`"${strategyName}" bo‘yicha majburiy belgilangan shartlar bajarilmaguncha savdoga kirmang!`, `Не входите, пока не выполнены обязательные правила для "${strategyName}"!`, `Do not enter until all mandatory rules for "${strategyName}" are confirmed!`)
+                        : tr('Shartlar to‘liq bajarilmaguncha sabr bilan kuting. Bozor orqasidan quvishingiz shart emas.', 'Терпеливо дождитесь всех условий. Не гонитесь за рынком.', 'Wait patiently for full confirmation. Never chase the market.')}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-xs text-slate-400 bg-slate-950/70 px-4 py-2.5 rounded-xl border border-slate-800 text-center sm:text-right">
-                  <span className="block font-medium text-slate-300">Bozor har doim imkoniyat beradi</span>
-                  <span className="text-[11px] text-slate-500">Shoshilmaslik — professional treyder odati</span>
+                  <span className="block font-medium text-slate-300">{tr('Bozor har doim imkoniyat beradi', 'Рынок всегда даст возможность', 'The market always gives opportunities')}</span>
+                  <span className="text-[11px] text-slate-500">{tr('Shoshilmaslik — professional treyder odati', 'Терпение — привычка профи', 'Patience is a pro trader habit')}</span>
                 </div>
               </div>
             </div>
@@ -305,7 +366,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                       </h4>
                       {item.is_mandatory && (
                         <span className="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                          Majburiy Shart
+                          {tr('Majburiy Shart', 'Обязательно', 'Required')}
                         </span>
                       )}
                     </div>
@@ -323,7 +384,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
                         ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                         : 'bg-slate-900 text-slate-500 border-slate-800'
                     }`}>
-                      {isChecked ? 'Bajarildi' : 'Kutilmoqda'}
+                      {isChecked ? tr('Bajarildi', 'Выполнено', 'Checked') : tr('Kutilmoqda', 'Ожидается', 'Pending')}
                     </span>
                   </div>
 
@@ -337,10 +398,10 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
         <div className="mt-6 pt-5 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between text-xs text-slate-400 gap-3">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-emerald-400" />
-            <span>Optimal savdo vaqti: <strong>17:00 – 21:00 (NY Ochiq sessiyasi)</strong></span>
+            <span>{tr('Optimal savdo vaqti:', 'Оптимальное время:', 'Optimal session:')} <strong>17:00 – 21:00 (NY Open)</strong></span>
           </div>
           <div className="flex items-center gap-2 text-slate-400 font-mono">
-            <span>Risk chegarasi: <strong>1 mikro (MNQ/MGC) • ~$40-45 SL</strong></span>
+            <span>{tr('Risk chegarasi:', 'Лимит риска:', 'Risk limit:')} <strong>${settings.risk_per_trade} / {tr('sdelka', 'сделка', 'trade')}</strong></span>
           </div>
         </div>
 

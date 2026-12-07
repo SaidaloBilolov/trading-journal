@@ -60,6 +60,10 @@ export interface Trade {
   account_id?: string; // masalan: 'acc-tradify'
   account_name?: string; // masalan: 'Tradify 50K'
 
+  // Strategy attribution
+  strategy_id?: string;
+  strategy_name?: string;
+
   // Specific setup checklists (galochkalar)
   asia_sweep?: boolean;
   london_sweep?: boolean;
@@ -94,6 +98,14 @@ export interface ChecklistItem {
   enabled: boolean;
 }
 
+export interface StrategyProfile {
+  id: string;
+  name: string;
+  type: 'ict' | 'classic' | 'custom';
+  min_checklist_score: number;
+  items: ChecklistItem[];
+}
+
 export interface UserSettings {
   initial_balance: number;
   max_drawdown_limit: number;
@@ -106,6 +118,8 @@ export interface UserSettings {
   supabase_anon_key: string;
   strategy_type?: 'ict' | 'classic' | 'custom';
   strategy_name?: string;
+  active_strategy_id?: string;
+  strategies?: StrategyProfile[];
 }
 
 export interface DailySummary {

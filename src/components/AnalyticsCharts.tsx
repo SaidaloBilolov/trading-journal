@@ -15,6 +15,7 @@ import {
   Layers
 } from 'lucide-react';
 import { Trade, UserSettings } from '../types/journal';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface AnalyticsChartsProps {
   trades: Trade[];
@@ -37,6 +38,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   marketType = 'futures',
   firm
 }) => {
+  const { tr } = useLanguage();
   // View mode for Equity Curve: 'daily' (Default - user requested) vs 'trades' (Micro)
   const [viewMode, setViewMode] = useState<'daily' | 'trades'>('daily');
   const [hoveredEquityPoint, setHoveredEquityPoint] = useState<any | null>(null);
@@ -248,12 +250,12 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
         
         {/* Joriy Balans */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl">
-          <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Joriy Balans</span>
+          <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">{tr('Joriy Balans', 'Текущий баланс', 'Current Balance')}</span>
           <div className="text-xl sm:text-2xl font-bold tracking-tight text-white font-mono mt-1">
             ${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="text-xs font-mono text-slate-500 mt-1">
-            Boshlang‘ich: ${initBal.toLocaleString()}
+            {tr('Boshlang‘ich:', 'Начальный:', 'Initial:')} ${initBal.toLocaleString()}
           </div>
         </div>
 
@@ -267,7 +269,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
         }`}>
           <div className="flex items-center justify-between">
             <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">
-              {isStaticDD ? 'Statik Bufer (FX)' : 'Trailing Bufer (Futures)'}
+              {isStaticDD ? tr('Statik Bufer', 'Статик буфер', 'Static Buffer') : tr('Trailing Bufer', 'Trailing буфер', 'Trailing Buffer')}
             </span>
             {currentTrailingBuffer < (trailingAmount * 0.25) && <Flame className="w-4 h-4 text-rose-500 animate-pulse" />}
           </div>
@@ -275,34 +277,34 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             ${currentTrailingBuffer.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="text-xs font-mono text-slate-500 mt-1">
-            Sliv: ${currentTrailingDrawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? '(Statik)' : '(Trailing)'}
+            {tr('Sliv:', 'Лимит:', 'Limit:')} ${currentTrailingDrawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? tr('(Statik)', '(Статик)', '(Static)') : '(Trailing)'}
           </div>
         </div>
 
         {/* Sof P&L */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl">
-          <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">Sof Foyda/Zarar</span>
+          <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">{tr('Sof Foyda/Zarar', 'Чистый P&L', 'Net P&L')}</span>
           <div className={`text-xl sm:text-2xl font-bold tracking-tight font-mono mt-1 ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
             {totalNetPnl >= 0 ? '+' : ''}${totalNetPnl.toFixed(2)}
           </div>
           <div className="text-xs font-mono text-slate-500 mt-1">
-            {totalTrades} ta sdelka ({winRate}% WR)
+            {totalTrades} {tr('ta sdelka', 'сделок', 'trades')} ({winRate}% WR)
           </div>
         </div>
 
         {/* Pikdan Drawdown */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl">
           <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">
-            {isStaticDD ? 'Boshlang‘ich Balans' : 'Pik Balans'}
+            {isStaticDD ? tr('Boshlang‘ich Balans', 'Начальный баланс', 'Starting Balance') : tr('Pik Balans', 'Пик баланса', 'Peak Balance')}
           </span>
           <div className="text-xl sm:text-2xl font-bold tracking-tight text-cyan-400 font-mono mt-1">
             ${(isStaticDD ? initBal : currentPeakBalance).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="text-xs font-mono text-slate-500 mt-1">
             {isStaticDD ? (
-              <span>Foyda o‘sishi: <strong className="text-emerald-400">+{((totalNetPnl / initBal) * 100).toFixed(2)}%</strong></span>
+              <span>{tr('Foyda o‘sishi:', 'Доходность:', 'Return:')} <strong className="text-emerald-400">+{((totalNetPnl / initBal) * 100).toFixed(2)}%</strong></span>
             ) : (
-              <span>Pikdan tushish: <span className={currentDrawdownFromPeak < 0 ? 'text-rose-400' : 'text-slate-400'}>${currentDrawdownFromPeak.toFixed(2)}</span></span>
+              <span>{tr('Pikdan tushish:', 'Просадка от пика:', 'From peak:')} <span className={currentDrawdownFromPeak < 0 ? 'text-rose-400' : 'text-slate-400'}>${currentDrawdownFromPeak.toFixed(2)}</span></span>
             )}
           </div>
         </div>
@@ -352,14 +354,14 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
               <TrendingUp className="w-5 h-5 text-emerald-400" />
               <span>
                 {isStaticDD 
-                  ? 'Balans O‘sishi va Statik Drawdown Grafigi (FX Prop Equity Curve)' 
-                  : 'Balans O‘sishi va Trailing Drawdown Grafigi (Futures Equity Curve)'}
+                  ? tr('Balans O‘sishi va Statik Drawdown Grafigi (Equity Curve)', 'График баланса и статической просадки (Equity Curve)', 'Equity Curve & Static Drawdown') 
+                  : tr('Balans O‘sishi va Trailing Drawdown Grafigi (Equity Curve)', 'График баланса и плавающей просадки (Equity Curve)', 'Equity Curve & Trailing Drawdown')}
               </span>
             </h3>
             <p className="text-xs text-slate-400">
               {viewMode === 'daily' 
-                ? '⭐ Kunlik yakuniy balans (EOD) o‘sishi va tushishi — ortiqcha maydalashmagan toza ko‘rinish' 
-                : 'Har bir sdelka bo‘yicha batafsil mikrografik'}
+                ? tr('⭐ Kunlik yakuniy balans (EOD) o‘sishi va tushishi — toza ko‘rinish', '⭐ Дневной баланс (EOD) без лишнего шума', '⭐ Daily end-of-day (EOD) balance progression') 
+                : tr('Har bir sdelka bo‘yicha batafsil mikrografik', 'Подробный микрографик по каждой сделке', 'Detailed trade-by-trade curve')}
             </p>
           </div>
 
@@ -376,7 +378,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Kunlik (EOD)</span>
+                <span>{tr('Kunlik (EOD)', 'Дни (EOD)', 'Daily (EOD)')}</span>
               </button>
               <button
                 type="button"
@@ -388,7 +390,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>Har bir sdelka ({trades.length})</span>
+                <span>{tr('Har bir sdelka', 'Каждая сделка', 'Per Trade')} ({trades.length})</span>
               </button>
             </div>
 
@@ -396,7 +398,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             <div className="flex items-center gap-3 text-xs font-mono">
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-0.5 bg-emerald-400 rounded-full" />
-                <span className="text-slate-300">Depozit Balansi</span>
+                <span className="text-slate-300">{tr('Depozit Balansi', 'Баланс счёта', 'Balance')}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-0.5 bg-rose-500 rounded-full border-dashed" />
@@ -574,9 +576,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-emerald-400" />
-                <span>Kunlik P&L Ustunli Grafigi</span>
+                <span>{tr('Kunlik P&L Ustunli Grafigi', 'Дневной P&L по дням', 'Daily P&L Bar Chart')}</span>
               </h3>
-              <p className="text-xs text-slate-400">Yashil kunlar va qizil kunlar tahlili</p>
+              <p className="text-xs text-slate-400">{tr('Yashil kunlar va qizil kunlar tahlili', 'Анализ прибыльных и убыточных дней', 'Green vs red trading days breakdown')}</p>
             </div>
 
             {/* Interactive Hover Badge (NEVER CLIPPED) */}
@@ -660,9 +662,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           <div className="pb-3 border-b border-slate-800">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Zap className="w-5 h-5 text-amber-400" />
-              <span>Intizom Tahlili: Qoida vs Qoidabuzarlik</span>
+              <span>{tr('Intizom Tahlili: Qoida vs Qoidabuzarlik', 'Анализ дисциплины: по правилам vs нарушения', 'Discipline Breakdown: Rules vs Breaches')}</span>
             </h3>
-            <p className="text-xs text-slate-400">Qoidaga amal qilish va emotsional kirish natijalari solishtiruvi</p>
+            <p className="text-xs text-slate-400">{tr('Qoidaga amal qilish va emotsional kirish natijalari solishtiruvi', 'Сравнение системных и эмоциональных сделок', 'Comparing rule-compliant setups vs impulsive entries')}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3 mt-4">
@@ -671,13 +673,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
                 <CheckCircle className="w-4 h-4" />
-                <span>Qoida bo‘yicha (A+)</span>
+                <span>{tr('Qoida bo‘yicha (A+)', 'По правилам (A+)', 'Rule Compliant (A+)')}</span>
               </div>
               <div className="text-2xl font-bold tracking-tight text-white font-mono">
                 {aPlusNetPnl >= 0 ? '+' : ''}${aPlusNetPnl.toFixed(2)}
               </div>
               <div className="text-xs text-slate-400 font-mono">
-                {aPlusTrades.length} ta sdelka ({aPlusWinRate}% WR)
+                {aPlusTrades.length} {tr('ta sdelka', 'сделок', 'trades')} ({aPlusWinRate}% WR)
               </div>
             </div>
 
@@ -685,13 +687,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
             <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-rose-400">
                 <XCircle className="w-4 h-4" />
-                <span>Qoidasiz / Sweep‘siz</span>
+                <span>{tr('Qoidasiz / Sweep‘siz', 'Без правил', 'Rule Violations')}</span>
               </div>
               <div className="text-2xl font-bold tracking-tight text-white font-mono">
                 {violationNetPnl >= 0 ? '+' : ''}${violationNetPnl.toFixed(2)}
               </div>
               <div className="text-xs text-slate-400 font-mono">
-                {violationTrades.length} ta sdelka ({violationWinRate}% WR)
+                {violationTrades.length} {tr('ta sdelka', 'сделок', 'trades')} ({violationWinRate}% WR)
               </div>
             </div>
 
@@ -699,17 +701,17 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
           <div className="mt-4 p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs">
             <div className="flex items-center justify-between text-slate-300">
-              <span>Sessiya Sweep qoidasiga amal qilish ulushi:</span>
+              <span>{tr('Sessiya Sweep qoidasiga amal qilish ulushi:', 'Соблюдение правил стратегии:', 'Rule adherence rate:')}</span>
               <strong className="text-emerald-400 font-mono">
                 {totalTrades > 0 ? ((trades.filter((t) => t.session_sweep).length / totalTrades) * 100).toFixed(1) : 0}%
               </strong>
             </div>
             <div className="flex items-center justify-between text-slate-300">
-              <span>Jami to‘langan komissiya (Tradovate):</span>
+              <span>{tr('Jami to‘langan komissiya:', 'Общая комиссия:', 'Total commissions paid:')}</span>
               <strong className="text-rose-400 font-mono">-${totalCommission.toFixed(2)}</strong>
             </div>
             <div className="flex items-center justify-between text-slate-300">
-              <span>O‘rtacha sdelka sof daromadi:</span>
+              <span>{tr('O‘rtacha sdelka sof daromadi:', 'Средний чистый итог сделки:', 'Average net P&L per trade:')}</span>
               <strong className={`font-mono ${totalTrades > 0 && totalNetPnl / totalTrades >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                 {totalTrades > 0 ? (totalNetPnl / totalTrades >= 0 ? '+' : '') + (totalNetPnl / totalTrades).toFixed(2) : '$0.00'}
               </strong>

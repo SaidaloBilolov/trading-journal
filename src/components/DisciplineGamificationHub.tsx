@@ -32,6 +32,7 @@ import {
   TraderRank, 
   evaluateTradeReward 
 } from '../utils/disciplineGamification';
+import { useLanguage } from '../contexts/LanguageContext';
 
 interface DisciplineGamificationHubProps {
   trades: Trade[];
@@ -50,6 +51,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
   onExportPDF,
   onExportExcel,
 }) => {
+  const { tr } = useLanguage();
   const gamification = useMemo(() => calculateDisciplineGamification(trades), [trades]);
 
   const [tradeFilter, setTradeFilter] = useState<'ALL' | 'PERFECT' | 'GOOD_LOSS' | 'BREACH'>('ALL');
@@ -145,7 +147,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 </span>
                 {isNegativeXp && (
                   <span className="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/35 font-bold">
-                    Intizom Qarzi • Recovery
+                    {tr('Intizom Qarzi • Recovery', 'Долг дисциплины • Восстановление', 'Discipline Debt • Recovery')}
                   </span>
                 )}
               </div>
@@ -153,7 +155,11 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 {gamification.currentRank.titleUz}
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
-                Miyani puldan ($ PnL) emas, <span className="text-emerald-400 font-semibold">100% intizomli harakatdan</span> dopamin olishga o‘rgatamiz! (Mike Bellafiore: <span className="text-white italic">"One Good Trade"</span>)
+                {tr(
+                  'Miyani puldan ($ PnL) emas, 100% intizomli harakatdan dopamin olishga o‘rgatamiz! (One Good Trade)',
+                  'Учим мозг получать дофамин не от денег ($), а от 100% дисциплины! (One Good Trade)',
+                  'Train your brain to seek dopamine from 100% disciplined execution over random P&L!'
+                )}
               </p>
             </div>
           </div>
@@ -165,12 +171,12 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
               className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/25 cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
-              <span>+ Sdelka (Checklist)</span>
+              <span>{tr('+ Sdelka (Checklist)', '+ Сделка (Чек-лист)', '+ Trade (Checklist)')}</span>
             </button>
             <button
               onClick={onExportPDF}
               className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 text-slate-200 font-semibold text-xs transition shadow-sm"
-              title="Intizom auditi va hisobotini PDF formatida yuklab olish"
+              title={tr('Intizom auditi va hisobotini PDF formatida yuklab olish', 'Скачать PDF-аудит дисциплины', 'Download PDF discipline audit')}
             >
               <FileText className="w-4 h-4 text-rose-400" />
               <span>PDF Audit</span>
@@ -178,10 +184,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             <button
               onClick={onExportExcel}
               className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 text-slate-200 font-semibold text-xs transition shadow-sm"
-              title="Sdelkalar va intizom ballarini CSV (.csv) jadvaliga ko‘chirish"
+              title={tr('Sdelkalar va intizom ballarini CSV (.csv) jadvaliga ko‘chirish', 'Экспорт сделок и баллов XP в CSV', 'Export trades & XP to CSV')}
             >
               <Download className="w-4 h-4 text-emerald-400" />
-              <span>CSV Jadval (.csv)</span>
+              <span>CSV (.csv)</span>
             </button>
           </div>
         </div>
@@ -192,7 +198,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
         }`}>
           <div className="flex flex-wrap items-center justify-between text-xs gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-slate-400 font-medium">Jami Sof Ballar:</span>
+              <span className="text-slate-400 font-medium">{tr('Jami Sof Ballar:', 'Итого чистых XP:', 'Total Net XP:')}</span>
               <span className={`text-lg sm:text-xl font-extrabold font-mono px-2.5 py-0.5 rounded-xl border ${
                 isNegativeXp
                   ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
@@ -203,11 +209,11 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
               {/* Transparent Formula Breakdown */}
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
                 <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                  +{gamification.earnedXp.toLocaleString()} XP yutuq
+                  +{gamification.earnedXp.toLocaleString()} XP {tr('yutuq', 'награда', 'earned')}
                 </span>
                 <span className="text-slate-600">/</span>
                 <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-300 border border-rose-500/20">
-                  -{gamification.lostXp.toLocaleString()} XP jarima
+                  -{gamification.lostXp.toLocaleString()} XP {tr('jarima', 'штраф', 'penalty')}
                 </span>
               </div>
             </div>
@@ -215,19 +221,19 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             <div className="flex items-center gap-2 text-slate-400">
               {gamification.nextRank ? (
                 <>
-                  <span>Keyingi unvon:</span>
+                  <span>{tr('Keyingi unvon:', 'Следующий ранг:', 'Next rank:')}</span>
                   <span className="font-bold text-white flex items-center gap-1">
                     <span>{gamification.nextRank.badgeIcon}</span>
                     <span>{gamification.nextRank.titleUz}</span>
                   </span>
                   <span className={`font-mono font-semibold ${isNegativeXp ? 'text-amber-400' : 'text-emerald-400'}`}>
-                    ({(gamification.nextRank.minXp - gamification.totalXp).toLocaleString()} XP qoldi)
+                    ({(gamification.nextRank.minXp - gamification.totalXp).toLocaleString()} XP {tr('qoldi', 'осталось', 'left')})
                   </span>
                 </>
               ) : (
                 <span className="text-purple-400 font-bold flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Maksimal Darajaga Erishildi!
+                  {tr('Maksimal Darajaga Erishildi!', 'Максимальный ранг достигнут!', 'Max Rank Reached!')}
                 </span>
               )}
             </div>
@@ -293,7 +299,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
               <span className="flex items-center gap-1.5 text-emerald-400">
                 <CheckCircle2 className="w-4 h-4" />
-                Intizom Foizi
+                {tr('Intizom Foizi', 'Индекс дисциплины', 'Discipline Score')}
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
                 {gamification.perfectTradesCount + gamification.goodLossCount}/{trades.length}
@@ -304,10 +310,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
                   {gamification.disciplineScore}%
                 </span>
-                <span className="text-[11px] text-slate-400 font-medium">qoidali</span>
+                <span className="text-[11px] text-slate-400 font-medium">{tr('qoidali', 'по плану', 'compliant')}</span>
               </div>
               <p className="text-[10px] text-slate-500 mt-1">
-                {gamification.disciplineScore >= 80 ? '🟢 Ajoyib professional intizom' : '🟡 Rejaga bo‘ysunishni oshiring'}
+                {gamification.disciplineScore >= 80 ? tr('🟢 Ajoyib professional intizom', '🟢 Отличная про-дисциплина', '🟢 Great pro discipline') : tr('🟡 Rejaga bo‘ysunishni oshiring', '🟡 Повышайте соблюдение плана', '🟡 Improve rule adherence')}
               </p>
             </div>
           </div>
@@ -317,7 +323,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
               <span className="flex items-center gap-1.5 text-amber-400">
                 <Flame className="w-4 h-4" />
-                Joriy Seriya (Streak)
+                {tr('Joriy Seriya (Streak)', 'Текущая серия', 'Current Streak')}
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
                 NO-BREACH
@@ -328,10 +334,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 <span className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono">
                   {gamification.streakNoBreach}
                 </span>
-                <span className="text-[11px] text-slate-400 font-medium">sdelka</span>
+                <span className="text-[11px] text-slate-400 font-medium">{tr('sdelka', 'сделок', 'trades')}</span>
               </div>
               <p className="text-[10px] text-slate-500 mt-1">
-                Ketma-ket 100% qoidaga amal qilingan
+                {tr('Ketma-ket 100% qoidaga amal qilingan', 'Подряд сделок строго по правилам', 'Consecutive 100% rule-compliant trades')}
               </p>
             </div>
           </div>
@@ -341,10 +347,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
               <span className="flex items-center gap-1.5 text-cyan-400">
                 <Zap className="w-4 h-4" />
-                Rekord Seriya
+                {tr('Rekord Seriya', 'Рекордная серия', 'Best Streak')}
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                ENG YUQORI
+                {tr('ENG YUQORI', 'РЕКОРД', 'PEAK')}
               </span>
             </div>
             <div className="mt-3">
@@ -352,10 +358,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 <span className="text-2xl sm:text-3xl font-extrabold text-cyan-400 font-mono">
                   {gamification.bestStreakNoBreach}
                 </span>
-                <span className="text-[11px] text-slate-400 font-medium">sdelka</span>
+                <span className="text-[11px] text-slate-400 font-medium">{tr('sdelka', 'сделок', 'trades')}</span>
               </div>
               <p className="text-[10px] text-slate-500 mt-1">
-                Tarixdagi eng uzoq intizomli seriya
+                {tr('Tarixdagi eng uzoq intizomli seriya', 'Самая длинная серия без нарушений', 'Longest streak in history')}
               </p>
             </div>
           </div>
@@ -365,7 +371,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
               <span className="flex items-center gap-1.5 text-rose-400">
                 <AlertTriangle className="w-4 h-4" />
-                Qoida Buzilishlari
+                {tr('Qoida Buzilishlari', 'Нарушения правил', 'Rule Breaches')}
               </span>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">
                 -{gamification.lostXp.toLocaleString()} XP
@@ -376,10 +382,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 <span className="text-2xl sm:text-3xl font-extrabold text-rose-400 font-mono">
                   {gamification.breachCount}
                 </span>
-                <span className="text-[11px] text-slate-400">ta xato</span>
+                <span className="text-[11px] text-slate-400">{tr('ta xato', 'ошибок', 'breaches')}</span>
               </div>
               <p className="text-[10px] text-slate-500 mt-1">
-                Intizomli zararlar: <span className="text-emerald-400 font-bold">{gamification.goodLossCount} ta</span> (+50 XP)
+                {tr('Intizomli zararlar:', 'Дисциплинированных SL:', 'Good Losses:')} <span className="text-emerald-400 font-bold">{gamification.goodLossCount}</span> (+50 XP)
               </p>
             </div>
           </div>
@@ -393,10 +399,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
         <div>
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <Trophy className="w-5 h-5 text-emerald-400" />
-            <span>XP Ballari va Intizom Qoidalari</span>
+            <span>{tr('XP Ballari va Intizom Qoidalari', 'Баллы XP и правила дисциплины', 'XP Scoring & Discipline Rules')}</span>
           </h2>
           <p className="text-xs text-slate-400">
-            Har bir sdelka o‘z natijasiga emas, bajarilgan qoidalar sifatiga qarab baholanadi.
+            {tr('Har bir sdelka o‘z natijasiga emas, bajarilgan qoidalar sifatiga qarab baholanadi.', 'Каждая сделка оценивается не по деньгам, а по качеству исполнения.', 'Every trade is scored by rule execution quality rather than luck or random P&L.')}
           </p>
         </div>
 
@@ -725,10 +731,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
           <div>
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-emerald-400" />
-              <span>Sdelkalar Intizom Auditi va Tarixi</span>
+              <span>{tr('Sdelkalar Intizom Auditi va Tarixi', 'Аудит дисциплины и история сделок', 'Trade Discipline Audit & Feed')}</span>
             </h3>
             <p className="text-xs text-slate-400">
-              Har bir sdelkangiz qoidaga amal qilganligiga qarab baholangan ro‘yxat
+              {tr('Har bir sdelkangiz qoidaga amal qilganligiga qarab baholangan ro‘yxat', 'Список всех сделок с оценкой соблюдения правил', 'Every trade graded by your playbook compliance')}
             </p>
           </div>
 
@@ -742,7 +748,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                   : 'text-slate-400 hover:text-white hover:bg-slate-900'
               }`}
             >
-              Barchasi ({gamification.evaluatedTrades.length})
+              {tr('Barchasi', 'Все', 'All')} ({gamification.evaluatedTrades.length})
             </button>
             <button
               onClick={() => setTradeFilter('PERFECT')}

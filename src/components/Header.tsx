@@ -15,6 +15,7 @@ import {
   Pencil
 } from 'lucide-react';
 import { UserSettings, PropAccount, AppUser } from '../types/journal';
+import { useLanguage, LanguageSwitcher } from '../contexts/LanguageContext';
 
 interface HeaderProps {
   activeTab: 'checklist' | 'notion' | 'tradify' | 'analytics' | 'gamification';
@@ -57,6 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
   onExportPDF,
   showSupabaseMenu = false,
 }) => {
+  const { tr } = useLanguage();
   const isPerpsAccount =
     activeAccount?.market_type === 'perps' ||
     activeAccount?.firm?.toLowerCase().includes('perp') ||
@@ -91,10 +93,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   const renderUserControls = (compact = false) => (
     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <LanguageSwitcher compact={compact} />
       <button
         onClick={onOpenSettings}
         className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-all shrink-0 cursor-pointer"
-        title={showSupabaseMenu ? 'Sozlamalar va Supabase' : 'Sozlamalar'}
+        title={showSupabaseMenu ? tr('Sozlamalar va Supabase', 'Настройки и Supabase', 'Settings & Supabase') : tr('Sozlamalar', 'Настройки', 'Settings')}
       >
         <Settings className="w-4 h-4" />
       </button>
@@ -109,7 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
             ? 'bg-cyan-950/40 hover:bg-cyan-900/40 border-cyan-500/50 text-cyan-200'
             : 'bg-emerald-950/30 hover:bg-emerald-900/40 border-emerald-500/40 hover:border-emerald-400/70 text-emerald-200'
         }`}
-        title="Profil rasmi, ism va maqsadni tahrirlash"
+        title={tr('Profil rasmi, ism va maqsadni tahrirlash', 'Редактировать фото, имя и цель', 'Edit avatar, name & monthly goal')}
       >
         <div
           className={`rounded-lg flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0 ${
@@ -134,11 +137,11 @@ export const Header: React.FC<HeaderProps> = ({
         <div className={compact ? 'min-w-0 max-w-[90px]' : 'min-w-0 max-w-[130px]'}>
           {!compact && (
             <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-semibold leading-none truncate">
-              {currentUser?.email ? currentUser.email : 'Treyder'}
+              {currentUser?.email ? currentUser.email : tr('Treyder', 'Трейдер', 'Trader')}
             </span>
           )}
           <span className="text-xs font-bold text-white flex items-center gap-1 leading-tight truncate">
-            <span className="truncate">{currentUser?.name || 'Treyder'}</span>
+            <span className="truncate">{currentUser?.name || tr('Treyder', 'Трейдер', 'Trader')}</span>
             {!compact && (
               <Pencil className="w-2.5 h-2.5 text-emerald-400 opacity-75 group-hover:opacity-100 transition shrink-0" />
             )}
@@ -150,7 +153,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           onClick={onLogout}
           className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/50 border border-slate-800 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition shrink-0 cursor-pointer"
-          title="Hisobdan chiqish (Logout)"
+          title={tr('Hisobdan chiqish (Logout)', 'Выйти из аккаунта', 'Log out')}
         >
           <LogOut className="w-4 h-4" />
         </button>
@@ -183,7 +186,7 @@ export const Header: React.FC<HeaderProps> = ({
                   </h1>
                 </div>
                 <p className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
-                  Trading Journal & Intizom Nazorati
+                  {tr('Trading Journal & Intizom Nazorati', 'Торговый журнал и контроль дисциплины', 'Trading Journal & Discipline Control')}
                 </p>
               </div>
             </div>
@@ -206,7 +209,7 @@ export const Header: React.FC<HeaderProps> = ({
                   ? 'bg-orange-950/30 hover:bg-orange-900/50 border-orange-500/50 text-orange-300'
                   : 'bg-cyan-950/30 hover:bg-cyan-900/50 border-cyan-500/40 text-cyan-300 hover:border-cyan-400'
               }`}
-              title="Hisobni tanlash yoki yangi qo‘shish"
+              title={tr('Hisobni tanlash yoki yangi qo‘shish', 'Выбрать или добавить счёт', 'Select or add account')}
             >
               <div className={`p-1 rounded-lg shrink-0 ${
                 activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
@@ -236,12 +239,12 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-cyan-400/80'
                 }`}>
                   {activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
-                    ? 'Real Hisob'
+                    ? tr('Real Hisob', 'Реальный счёт', 'Real Account')
                     : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
                     ? 'Backtest'
                     : isPerpsAccount
                     ? 'Perps Prop'
-                    : 'Prop Hisob'}
+                    : tr('Prop Hisob', 'Проп-счёт', 'Prop Account')}
                 </span>
                 <span className="text-xs font-bold font-mono text-white flex items-center gap-1 leading-tight mt-0.5">
                   {activeAccount?.name || 'Tradify 50K'}
@@ -253,7 +256,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Joriy Balans Card */}
             <div className="bg-[#0b101b] border border-slate-800/80 rounded-2xl px-3 py-1.5 shrink-0 whitespace-nowrap shadow-inner">
               <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block leading-tight">
-                Joriy Balans
+                {tr('Joriy Balans', 'Текущий баланс', 'Current Balance')}
               </span>
               <div className="flex items-baseline gap-1.5 mt-0.5">
                 <span className="text-sm sm:text-base font-bold text-white font-mono tracking-tight">
@@ -276,17 +279,17 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="flex items-center justify-between gap-3 text-[10px] uppercase tracking-wider font-semibold text-slate-400 leading-tight mb-0.5">
                 <span className="flex items-center gap-1 shrink-0">
                   {isBufferCritical && <Flame className="w-3 h-3 text-rose-500 animate-pulse" />}
-                  Qolgan Bufer
+                  {tr('Qolgan Bufer', 'Остаток буфера', 'Remaining Buffer')}
                 </span>
                 <span className="font-mono text-slate-400/90 text-[10px] shrink-0 font-medium">
-                  Sliv: ${drawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? '(Statik)' : ''}
+                  {tr('Sliv', 'Лимит', 'Limit')}: ${drawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? tr('(Statik)', '(Статик)', '(Static)') : ''}
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5">
                 <span className="text-sm sm:text-base font-bold font-mono tracking-tight">
                   ${remainingBuffer.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium">erkin risk</span>
+                <span className="text-[10px] text-slate-400 font-medium">{tr('erkin risk', 'свободный риск', 'free risk')}</span>
               </div>
               <div className="w-full bg-slate-800 rounded-full h-1 mt-1 overflow-hidden">
                 <div 
@@ -314,7 +317,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Calendar className="w-4 h-4" />
-            <span>Kalendar & Natijalar (P&L)</span>
+            <span>{tr('Kalendar & Natijalar (P&L)', 'Календарь и результаты (P&L)', 'Calendar & Results (P&L)')}</span>
           </button>
 
           <button
@@ -326,7 +329,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Table className="w-4 h-4" />
-            <span>Notion Jurnali (To‘liq Jadval)</span>
+            <span>{tr('Notion Jurnali (To‘liq Jadval)', 'Журнал Notion (Таблица)', 'Notion Journal (Full Table)')}</span>
           </button>
 
           {/* 🏆 Dedicated Intizom & Gamifikatsiya (XP) Tab */}
@@ -339,7 +342,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <Trophy className="w-4 h-4 text-amber-400" />
-            <span>🏆 Intizom & Gamifikatsiya (XP)</span>
+            <span>🏆 {tr('Intizom & Gamifikatsiya (XP)', 'Дисциплина и XP', 'Discipline & XP')}</span>
           </button>
 
           <button
@@ -351,7 +354,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>Nazorat & Checklist</span>
+            <span>{tr('Nazorat & Checklist', 'Контроль и чек-лист', 'Control & Checklist')}</span>
           </button>
 
           <button
@@ -363,7 +366,7 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>Statistika & Drawdown</span>
+            <span>{tr('Statistika & Drawdown', 'Статистика и просадка', 'Analytics & Drawdown')}</span>
           </button>
         </div>
 
