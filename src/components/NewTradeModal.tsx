@@ -664,12 +664,14 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
     if (!isNaN(entry) && !isNaN(exit)) {
       const diff = direction === 'Long' ? exit - entry : entry - exit;
+      const inst = instrument.trim().toUpperCase();
       let pointVal = 2; // MNQ
-      if (instrument.startsWith('MNQ')) pointVal = 2;
-      else if (instrument.startsWith('MES')) pointVal = 5;
-      else if (instrument.startsWith('MGC')) pointVal = 10;
-      else if (instrument.startsWith('NQ')) pointVal = 20;
-      else if (instrument.startsWith('ES')) pointVal = 50;
+      if (inst.startsWith('MNQ')) pointVal = 2;
+      else if (inst.startsWith('MES')) pointVal = 5;
+      else if (inst.startsWith('MGC')) pointVal = 10;
+      else if (inst.startsWith('NQ')) pointVal = 20;
+      else if (inst.startsWith('ES')) pointVal = 50;
+      else if (inst.endsWith('USDT') || inst.endsWith('USDC') || inst.includes('PERP') || inst === 'BTC' || inst === 'ETH' || inst === 'SOL') pointVal = 1;
 
       const calcGross = diff * pointVal * qty;
       const calcNet = calcGross - comm;
@@ -677,7 +679,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setNetPnl(calcNet.toFixed(2));
 
       // Calculate % of selected account balance (not hardcoded 50k)
-      const pnlPct = (calcNet / currentAccountBalance) * 100;
+      const safeBal = currentAccountBalance > 0 ? currentAccountBalance : 50000;
+      const pnlPct = (calcNet / safeBal) * 100;
       setPnlPercent(`${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%`);
 
       if (calcNet > 0) setResultTag('PROFIT');
@@ -762,7 +765,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       sl_pips: parseFloat(slPips) || 0,
       rr_ratio: parseFloat(rrRatio) || 0,
       followed_rules: followedRules,
-      pnl_percent: parseFloat(pnlPercent.replace('%', '')) || 0,
+      pnl_percent: (() => {
+        const accBal = activeAccObj?.initial_balance || currentAccountBalance || 50000;
+        if (accBal > 0) return Number(((finalNet / accBal) * 100).toFixed(2));
+        return parseFloat(pnlPercent.replace('%', '')) || 0;
+      })(),
       result_tag: resultTag,
       before_photo: beforePhoto.trim(),
       in_trade_photo: inTradePhoto.trim(),

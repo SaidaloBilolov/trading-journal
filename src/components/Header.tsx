@@ -83,11 +83,11 @@ export const Header: React.FC<HeaderProps> = ({
     ? (initialBalance - drawdownAmount) 
     : (effectivePeak - drawdownAmount);
   const remainingBuffer = Math.max(0, currentBalance - drawdownLimit);
-  const bufferPercent = Math.min(100, (remainingBuffer / drawdownAmount) * 100);
+  const bufferPercent = drawdownAmount > 0 ? Math.min(100, (remainingBuffer / drawdownAmount) * 100) : 100;
 
-  // Buffer warning level
-  const isBufferCritical = remainingBuffer <= 300;
-  const isBufferWarning = remainingBuffer <= 600;
+  // Buffer warning level (percentage-based so small $1k-$5k accounts behave accurately)
+  const isBufferCritical = bufferPercent <= 25;
+  const isBufferWarning = bufferPercent <= 50;
 
   const isCyanUser = currentUser?.username === 'shaxzod';
 

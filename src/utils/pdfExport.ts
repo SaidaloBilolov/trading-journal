@@ -75,7 +75,20 @@ export const exportTradesToPDF = (
   const pageHeight = doc.internal.pageSize.height; // 595.28 pt
 
   const initialBalance = activeAccount?.initial_balance || settings.initial_balance || 50000;
-  const trailingDrawdownAmount = activeAccount?.trailing_drawdown_amount || 2000;
+  const isStaticDD =
+    activeAccount?.drawdown_type === 'static' ||
+    (activeAccount?.drawdown_type !== 'trailing' &&
+      (activeAccount?.market_type === 'forex' ||
+        activeAccount?.firm?.toLowerCase().includes('fx') ||
+        activeAccount?.firm?.toLowerCase().includes('forex') ||
+        activeAccount?.name?.toLowerCase().includes('fx') ||
+        activeAccount?.name?.toLowerCase().includes('forex') ||
+        activeAccount?.description?.toLowerCase().includes('fx') ||
+        activeAccount?.description?.toLowerCase().includes('statik')));
+  const trailingDrawdownAmount = activeAccount?.trailing_drawdown_amount || (isStaticDD ? 1000 : 2000);
+  const formattedDDAmount = trailingDrawdownAmount >= 1000
+    ? `${(trailingDrawdownAmount / 1000).toFixed(trailingDrawdownAmount % 1000 === 0 ? 0 : 1)}K`
+    : `$${trailingDrawdownAmount}`;
   const accountName = activeAccount?.name || 'Tradify 50K';
 
   const totalTrades = trades.length;
@@ -117,7 +130,9 @@ export const exportTradesToPDF = (
       peakBalance = running;
       maxIdx = i + 1;
     }
-    const currentTrailingDd = peakBalance - trailingDrawdownAmount;
+    const currentTrailingDd = isStaticDD
+      ? initialBalance - trailingDrawdownAmount
+      : peakBalance - trailingDrawdownAmount;
     balancePoints.push({
       xIdx: i + 1,
       balance: running,
@@ -154,8 +169,10 @@ export const exportTradesToPDF = (
   }
 
   const maxDrawdownFromPeak = peakBalance - lowestBalanceAfterPeak;
-  const trailingLimit = peakBalance - trailingDrawdownAmount;
-  const bufferRemaining = currentBalance - trailingLimit;
+  const trailingLimit = isStaticDD
+    ? initialBalance - trailingDrawdownAmount
+    : peakBalance - trailingDrawdownAmount;
+  const bufferRemaining = Math.max(0, currentBalance - trailingLimit);
 
   // ==========================================
   // PAGE 1: EXECUTIVE DASHBOARD & EQUITY CHART
@@ -246,16 +263,17 @@ export const exportTradesToPDF = (
   // Row 2 (5 Cards: Win Rate, Profit Factor, Eng Katta Win, Eng Katta Loss, DD Buffer)
   const kpiRow2 = kpiTop + cardHeight + 7;
   drawKpiCard(36, kpiRow2, 'Yutuq Foizi (Win Rate)', `${winRate}%`, `${wins.length}W / ${losses.length}L`, [15, 23, 42]);
-  drawKpiCard(36 + (cardWidth + gap) * 1, kpiRow2, 'Profit Factor', `${profitFactor}`, `Kutilma: +$${expectancy}`, [16, 185, 129]);
+  const expNum = Number(expectancy);
+  drawKpiCard(36 + (cardWidth + gap) * 1, kpiRow2, 'Profit Factor', `${profitFactor}`, `Kutilma: ${expNum >= 0 ? '+' : '-'}$${Math.abs(expNum).toFixed(2)}`, [16, 185, 129]);
   drawKpiCard(36 + (cardWidth + gap) * 2, kpiRow2, 'Eng Katta Yutuq', `+$${largestWin.toFixed(2)}`, `O‘rtacha: +$${avgWin}`, [16, 185, 129]);
   drawKpiCard(36 + (cardWidth + gap) * 3, kpiRow2, 'Eng Katta Zarar', `-$${Math.abs(largestLoss).toFixed(2)}`, `O‘rtacha: -$${avgLoss}`, [244, 63, 94]);
   drawKpiCard(
     36 + (cardWidth + gap) * 4, 
     kpiRow2, 
-    'Trailing DD Buferi', 
+    isStaticDD ? 'Statik DD Buferi' : 'Trailing DD Buferi', 
     `$${bufferRemaining.toFixed(2)}`, 
     `Sliv: $${trailingLimit.toFixed(2)}`, 
-    bufferRemaining > 1000 ? [16, 185, 129] : [244, 63, 94]
+    bufferRemaining > trailingDrawdownAmount * 0.25 ? [16, 185, 129] : [244, 63, 94]
   );
 
   // 3. ⭐ VECTOR-DRAWN EQUITY GROWTH & DRAWDOWN CHART ⭐
@@ -274,7 +292,7 @@ export const exportTradesToPDF = (
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(255, 255, 255);
-  doc.text('BALANS O‘SISHI VA TUSHISHI GRAFIGI (EQUITY CURVE & TRAILING DRAWDOWN)', chartX + 16, chartY + 20);
+  doc.text(`BALANS O‘SISHI VA TUSHISHI GRAFIGI (EQUITY CURVE & ${isStaticDD ? 'STATIC' : 'TRAILING'} DRAWDOWN)`, chartX + 16, chartY + 20);
 
   // Legend
   doc.setFontSize(8);
@@ -294,7 +312,7 @@ export const exportTradesToPDF = (
   doc.setLineDashPattern([3, 2], 0);
   doc.line(chartX + chartW - 165, chartY + 16, chartX + chartW - 145, chartY + 16);
   doc.setTextColor(203, 213, 225);
-  doc.text('Trailing Drawdown (-2K)', chartX + chartW - 140, chartY + 19);
+  doc.text(`${isStaticDD ? 'Statik' : 'Trailing'} Drawdown (-${formattedDDAmount})`, chartX + chartW - 140, chartY + 19);
 
   // Chart Plot Area
   const plotLeft = chartX + 54;

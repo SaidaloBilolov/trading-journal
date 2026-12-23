@@ -64,7 +64,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   // Chronologically sorted trades for proper timeline
   const sortedTrades = useMemo(() => {
     return [...trades].sort((a, b) => {
-      return new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime();
+      return new Date(`${a.date}T${a.time || '12:00'}`).getTime() - new Date(`${b.date}T${b.time || '12:00'}`).getTime();
     });
   }, [trades]);
 

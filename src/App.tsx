@@ -228,8 +228,14 @@ export function App() {
     return userTrades.filter((t) => (t.account_id || 'acc-tradify') === activeAccount.id);
   }, [userTrades, activeAccount.id, visibleAccounts.length]);
 
-  // Today's summary calculations for active account
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  // Today's summary calculations for active account (using local calendar date)
+  const todayStr = useMemo(() => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }, []);
   
   const todayTrades = useMemo(() => {
     return activeTrades.filter((t) => t.date === todayStr);

@@ -111,8 +111,8 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   const avgWin = wins.length > 0 ? sumGrossProfit / wins.length : 0;
   const avgLoss = losses.length > 0 ? sumGrossLoss / losses.length : 0;
   const avgNetTrade = totalTrades > 0 ? totalNetPnl / totalTrades : 0;
-  const tradeExpectancy = totalTrades > 0 
-    ? (winRate / 100) * avgWin - ((100 - winRate) / 100) * avgLoss 
+  const tradeExpectancy = totalTrades > 0
+    ? (wins.length / totalTrades) * avgWin - (losses.length / totalTrades) * avgLoss
     : 0;
 
   // Streaks calculation (100% dynamic from current active trades)
@@ -489,7 +489,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           {/* Semicircle Gauge visual */}
           <div className="relative flex flex-col items-center justify-center my-2">
             <svg viewBox="0 0 100 55" className="w-36 h-20">
-              {/* Background Arc */}
+              {/* Background Arc (also represents Breakeven/Empty) */}
               <path
                 d="M 10 50 A 40 40 0 0 1 90 50"
                 fill="none"
@@ -497,22 +497,28 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 strokeWidth="10"
                 strokeLinecap="round"
               />
-              {/* Green Win Arc */}
-              <path
-                d="M 10 50 A 40 40 0 0 1 50 10"
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
-              {/* Red Loss Arc */}
-              <path
-                d="M 54 10 A 40 40 0 0 1 90 50"
-                fill="none"
-                stroke="#ef4444"
-                strokeWidth="10"
-                strokeLinecap="round"
-              />
+              {/* Red Loss Arc (from right to left) */}
+              {totalTrades > 0 && losses.length > 0 && (
+                <path
+                  d="M 90 50 A 40 40 0 0 0 10 50"
+                  fill="none"
+                  stroke="#ef4444"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(losses.length / totalTrades) * 125.66} 125.66`}
+                />
+              )}
+              {/* Green Win Arc (from left to right) */}
+              {totalTrades > 0 && wins.length > 0 && (
+                <path
+                  d="M 10 50 A 40 40 0 0 1 90 50"
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(wins.length / totalTrades) * 125.66} 125.66`}
+                />
+              )}
             </svg>
             <div className="absolute bottom-1 text-center">
               <span className="text-xl sm:text-2xl font-bold tracking-tight text-white font-mono">{winRate.toFixed(2)}%</span>
@@ -790,7 +796,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               <div className="w-full sm:w-48 h-2 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
-                  style={{ width: `${Math.max(3, Math.min(100, (monthlyMetrics.mPnl / monthlyGoal) * 100))}%` }}
+                  style={{ width: `${monthlyMetrics.mPnl > 0 ? Math.max(3, Math.min(100, (monthlyMetrics.mPnl / monthlyGoal) * 100)) : 0}%` }}
                 />
               </div>
             </div>

@@ -71,10 +71,10 @@ export const TradeJournalTable: React.FC<TradeJournalTableProps> = ({
       return true;
     }).sort((a, b) => {
       if (sortBy === 'date_desc') {
-        return new Date(`${b.date}T${b.time}`).getTime() - new Date(`${a.date}T${a.time}`).getTime();
+        return new Date(`${b.date}T${b.time || '12:00'}`).getTime() - new Date(`${a.date}T${a.time || '12:00'}`).getTime();
       }
       if (sortBy === 'date_asc') {
-        return new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime();
+        return new Date(`${a.date}T${a.time || '12:00'}`).getTime() - new Date(`${b.date}T${b.time || '12:00'}`).getTime();
       }
       if (sortBy === 'pnl_desc') {
         return b.net_pnl - a.net_pnl;
