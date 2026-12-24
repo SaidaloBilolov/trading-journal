@@ -523,6 +523,7 @@ const mapTradeToSupabaseRow = (t: Trade) => ({
   session_sweep: Boolean(t.session_sweep || t.asia_sweep || t.london_sweep || t.ny_sweep),
   asia_sweep: Boolean(t.asia_sweep),
   london_sweep: Boolean(t.london_sweep),
+  ny_sweep: Boolean(t.ny_sweep),
   htf_fvg_ob: Boolean(t.htf_fvg_ob),
   ltf_confirmation: Boolean(t.ltf_confirmation),
   clear_target: Boolean(t.clear_target),
@@ -579,12 +580,12 @@ const safeSupabaseUpsert = async (
   return { error: { message: 'Upsert retries exhausted' } };
 };
 
-const mapSupabaseRowToTrade = (row: any): Trade => ({
+const mapSupabaseRowToTrade = (row: any, localFallback?: Trade): Trade => ({
   id: row.id,
-  account_id: row.account_id || 'acc-tradify',
-  account_name: row.account_name || 'Tradify 50K',
-  strategy_id: row.strategy_id || '',
-  strategy_name: row.strategy_name || '',
+  account_id: row.account_id || localFallback?.account_id || 'acc-tradify',
+  account_name: row.account_name || localFallback?.account_name || 'Tradify 50K',
+  strategy_id: row.strategy_id !== undefined ? (row.strategy_id || '') : (localFallback?.strategy_id || ''),
+  strategy_name: row.strategy_name !== undefined ? (row.strategy_name || '') : (localFallback?.strategy_name || ''),
   date: row.date,
   time: row.time || '',
   instrument: row.instrument,
@@ -601,13 +602,13 @@ const mapSupabaseRowToTrade = (row: any): Trade => ({
   checklist_total: Number(row.checklist_total) || 5,
   discipline: row.discipline || 'PARTIAL',
   session_sweep: Boolean(row.session_sweep),
-  asia_sweep: row.asia_sweep !== undefined ? Boolean(row.asia_sweep) : false,
-  london_sweep: row.london_sweep !== undefined ? Boolean(row.london_sweep) : false,
-  ny_sweep: row.ny_sweep !== undefined ? Boolean(row.ny_sweep) : false,
-  htf_fvg_ob: row.htf_fvg_ob !== undefined ? Boolean(row.htf_fvg_ob) : false,
-  ltf_confirmation: row.ltf_confirmation !== undefined ? Boolean(row.ltf_confirmation) : false,
-  clear_target: row.clear_target !== undefined ? Boolean(row.clear_target) : false,
-  risk_shield_ok: row.risk_shield_ok !== undefined ? Boolean(row.risk_shield_ok) : false,
+  asia_sweep: row.asia_sweep !== undefined ? Boolean(row.asia_sweep) : (localFallback?.asia_sweep ?? false),
+  london_sweep: row.london_sweep !== undefined ? Boolean(row.london_sweep) : (localFallback?.london_sweep ?? false),
+  ny_sweep: row.ny_sweep !== undefined ? Boolean(row.ny_sweep) : (localFallback?.ny_sweep ?? false),
+  htf_fvg_ob: row.htf_fvg_ob !== undefined ? Boolean(row.htf_fvg_ob) : (localFallback?.htf_fvg_ob ?? false),
+  ltf_confirmation: row.ltf_confirmation !== undefined ? Boolean(row.ltf_confirmation) : (localFallback?.ltf_confirmation ?? false),
+  clear_target: row.clear_target !== undefined ? Boolean(row.clear_target) : (localFallback?.clear_target ?? false),
+  risk_shield_ok: row.risk_shield_ok !== undefined ? Boolean(row.risk_shield_ok) : (localFallback?.risk_shield_ok ?? false),
   mental_state: row.mental_state || 'NO',
   risk_percent: Number(row.risk_percent) || 0.2,
   sl_pips: Number(row.sl_pips) || 0,
@@ -708,9 +709,10 @@ export const fetchAllTrades = async (settings?: UserSettings): Promise<{ trades:
           return { trades: [], isSupabase: true };
         }
 
-        // Map cloud rows while excluding any trades awaiting offline deletion
+        // Map cloud rows while excluding any trades awaiting offline deletion and preserving local optional fields
+        const localBeforeMap = new Map(localBeforeSync.map((t) => [t.id, t]));
         const mapped: Trade[] = data
-          .map(mapSupabaseRowToTrade)
+          .map((row) => mapSupabaseRowToTrade(row, localBeforeMap.get(row.id)))
           .filter((t) => !pendingDeleteIds.has(t.id));
         const mappedIds = new Set(mapped.map((t) => t.id));
 
