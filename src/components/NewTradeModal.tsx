@@ -53,16 +53,45 @@ interface NewTradeModalProps {
 }
 
 export const POPULAR_INSTRUMENTS = [
-  { symbol: 'MNQ', name: 'MNQ (Nasdaq)' },
-  { symbol: 'MES', name: 'MES (ES / SPX 500)' },
-  { symbol: 'MGC', name: 'MGC (Gold)' },
+  { symbol: 'NAS100', name: 'NAS100 (NASDAQ / US100)' },
+  { symbol: 'NASDAQ', name: 'NASDAQ (NAS100 CFD)' },
+  { symbol: 'XAUUSD', name: 'XAUUSD (Forex Gold)' },
+  { symbol: 'EURUSD', name: 'EURUSD (Forex)' },
+  { symbol: 'US30', name: 'US30 (Dow Jones)' },
+  { symbol: 'SPX500', name: 'SPX500 (S&P 500)' },
+  { symbol: 'MNQ', name: 'MNQ (Micro Nasdaq Futures)' },
+  { symbol: 'NQ', name: 'NQ (E-Mini Nasdaq Futures)' },
+  { symbol: 'MES', name: 'MES (Micro S&P 500 Futures)' },
+  { symbol: 'ES', name: 'ES (E-Mini S&P 500 Futures)' },
+  { symbol: 'MGC', name: 'MGC (Micro Gold Futures)' },
+  { symbol: 'GC', name: 'GC (Gold Futures)' },
   { symbol: 'BTCUSDT', name: 'BTCUSDT (Crypto Perp)' },
   { symbol: 'ETHUSDT', name: 'ETHUSDT (Crypto Perp)' },
   { symbol: 'SOLUSDT', name: 'SOLUSDT (Crypto Perp)' },
-  { symbol: 'XAUUSD', name: 'XAUUSD (Forex Gold)' },
-  { symbol: 'EURUSD', name: 'EURUSD (Forex)' },
   { symbol: 'CUSTOM', name: '✏️ Boshqa instrument (qo‘lda yozish)' },
 ];
+
+const detectAccountMarket = (acc?: PropAccount): 'backtest' | 'perps' | 'forex' | 'futures' => {
+  if (!acc) return 'futures';
+  const firm = (acc.firm || '').toLowerCase();
+  const name = (acc.name || '').toLowerCase();
+  if (acc.market_type === 'backtest' || acc.account_type === 'backtest' || firm === 'backtest' || name.includes('backtest')) {
+    return 'backtest';
+  }
+  if (acc.market_type === 'perps' || firm.includes('perp') || name.includes('perp') || firm.includes('hyro')) {
+    return 'perps';
+  }
+  if (acc.market_type === 'forex' || firm.includes('fx') || firm.includes('forex') || firm.includes('ftmo') || firm.includes('fundednext') || name.includes('fx') || name.includes('forex')) {
+    return 'forex';
+  }
+  return 'futures';
+};
+
+const getDefaultInstrumentForMarket = (market: 'backtest' | 'perps' | 'forex' | 'futures') => {
+  if (market === 'forex' || market === 'backtest') return 'NAS100';
+  if (market === 'perps') return 'BTCUSDT';
+  return 'MNQ';
+};
 
 export const SESSION_OPTIONS = [
   // ICT NY Macros (Boshlanishi va tugashi bilan)
@@ -203,12 +232,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
   // Selected Account & Backtest detection
   const selectedAccount = accounts.find((a) => a.id === accountId);
-  const isBacktest = Boolean(
-    selectedAccount?.market_type === 'backtest' || 
-    selectedAccount?.firm === 'Backtest' || 
-    selectedAccount?.id.includes('backtest') ||
-    selectedAccount?.name.toLowerCase().includes('backtest')
-  );
+  const selectedMarket = detectAccountMarket(selectedAccount);
+  const isBacktest = selectedMarket === 'backtest';
+  const isForexMarket = selectedMarket === 'forex' || selectedMarket === 'backtest';
+  const isPerpsMarket = selectedMarket === 'perps';
 
   // Order Name
   const [orderName, setOrderName] = useState('Order');
@@ -471,15 +498,17 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     } else {
       const savedDraft = loadNewTradeDraft();
       setActiveTab(savedDraft?.activeTab || 'main');
-      setAccountId(
+      const initialAccId =
         (savedDraft?.accountId && accounts.some((a) => a.id === savedDraft.accountId)
           ? savedDraft.accountId
           : accounts.find((a) => a.id === activeAccountId)?.id) ||
           accounts[0]?.id ||
-          'acc-tradify'
-      );
+          'acc-tradify';
+      const initialAccObj = accounts.find((a) => a.id === initialAccId);
+      const initialMarket = detectAccountMarket(initialAccObj);
+      setAccountId(initialAccId);
       setOrderName(savedDraft?.orderName ?? 'Order');
-      setInstrument(savedDraft?.instrument ?? 'MNQ');
+      setInstrument(savedDraft?.instrument ?? getDefaultInstrumentForMarket(initialMarket));
       setIsCustomInstrument(savedDraft?.isCustomInstrument ?? false);
       setDate(savedDraft?.date ?? getLocalDateStr());
       setTime(
@@ -492,7 +521,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setStopLoss(savedDraft?.stopLoss ?? '');
       setExitPrice(savedDraft?.exitPrice ?? '');
       setGrossPnl(savedDraft?.grossPnl ?? '');
-      setCommission(savedDraft?.commission ?? '1.24');
+      setCommission(savedDraft?.commission ?? (initialMarket === 'futures' ? '1.24' : '0'));
       setNetPnl(savedDraft?.netPnl ?? '');
       setDuration(savedDraft?.duration ?? '12m 30s');
 
@@ -678,6 +707,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       else if (inst.startsWith('MGC')) pointVal = 10;
       else if (inst.startsWith('NQ')) pointVal = 20;
       else if (inst.startsWith('ES')) pointVal = 50;
+      else if (inst === 'GC' || inst.startsWith('GC')) pointVal = 100;
+      else if (inst === 'XAUUSD') pointVal = 100;
+      else if (inst === 'EURUSD' || inst === 'GBPUSD') pointVal = 100000;
+      else if (inst.includes('NAS') || inst.includes('US100') || inst.includes('US30') || inst.includes('SPX')) pointVal = 1;
       else if (inst.endsWith('USDT') || inst.endsWith('USDC') || inst.includes('PERP') || inst === 'BTC' || inst === 'ETH' || inst === 'SOL') pointVal = 1;
 
       const calcGross = diff * pointVal * qty;
@@ -917,6 +950,15 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                         const newAccId = e.target.value;
                         setAccountId(newAccId);
                         const targetAcc = accounts.find((a) => a.id === newAccId);
+                        const newMarket = detectAccountMarket(targetAcc);
+                        if (!editTrade) {
+                          if (instrument === 'MNQ' || instrument === 'NAS100' || instrument === 'BTCUSDT') {
+                            setInstrument(getDefaultInstrumentForMarket(newMarket));
+                          }
+                          if (commission === '1.24' || commission === '0') {
+                            setCommission(newMarket === 'futures' ? '1.24' : '0');
+                          }
+                        }
                         const newBal = targetAcc?.initial_balance || 50000;
                         if (netPnl) {
                           const n = parseFloat(netPnl) || 0;
@@ -982,11 +1024,26 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
 
                     {/* Quick Select Badges */}
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
-                      {[
-                        { s: 'MNQ', l: 'MNQ (Nasdaq)' },
-                        { s: 'MES', l: 'MES (ES / SPX 500)' },
-                        { s: 'MGC', l: 'MGC (Gold)' },
-                      ].map((item) => (
+                      {(isForexMarket
+                        ? [
+                            { s: 'NAS100', l: 'NAS100 (NASDAQ)' },
+                            { s: 'XAUUSD', l: 'XAUUSD (Gold)' },
+                            { s: 'EURUSD', l: 'EURUSD' },
+                            { s: 'US30', l: 'US30' },
+                          ]
+                        : isPerpsMarket
+                        ? [
+                            { s: 'BTCUSDT', l: 'BTCUSDT' },
+                            { s: 'ETHUSDT', l: 'ETHUSDT' },
+                            { s: 'SOLUSDT', l: 'SOLUSDT' },
+                          ]
+                        : [
+                            { s: 'MNQ', l: 'MNQ (Micro)' },
+                            { s: 'NQ', l: 'NQ (Mini)' },
+                            { s: 'MES', l: 'MES (Micro)' },
+                            { s: 'MGC', l: 'MGC (Gold)' },
+                          ]
+                      ).map((item) => (
                         <button
                           key={item.s}
                           type="button"
@@ -1169,17 +1226,26 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                 {/* Qo'shimcha narxlar va parametrlar (Ixtiyoriy yashirin quti) */}
                 <details className="p-3 rounded-xl bg-slate-900/40 border border-slate-800 text-xs text-slate-400 group">
                   <summary className="cursor-pointer text-[11px] font-semibold text-slate-400 hover:text-slate-200 flex items-center justify-between select-none">
-                    <span>⚙️ Qo‘shimcha narxlar va kontrakt (ixtiyoriy)</span>
+                    <span>
+                      {isForexMarket
+                        ? '⚙️ Qo‘shimcha narxlar va lot (ixtiyoriy)'
+                        : isPerpsMarket
+                        ? '⚙️ Qo‘shimcha narxlar va hajm (ixtiyoriy)'
+                        : '⚙️ Qo‘shimcha narxlar va kontrakt (ixtiyoriy)'}
+                    </span>
                     <span className="text-[10px] text-slate-500 font-mono group-open:rotate-180 transition-transform">▼</span>
                   </summary>
                   
                   <div className="mt-3 pt-3 border-t border-slate-800/80 space-y-3">
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="block text-[10px] text-slate-500 mb-0.5">Kontrakt (Qty):</label>
+                        <label className="block text-[10px] text-slate-500 mb-0.5">
+                          {isForexMarket ? 'Lot (Volume):' : isPerpsMarket ? 'Hajm (Coin):' : 'Kontrakt (Qty):'}
+                        </label>
                         <input
                           type="number"
-                          min={1}
+                          step={isForexMarket ? '0.01' : isPerpsMarket ? '0.001' : '1'}
+                          min={isForexMarket ? 0.01 : isPerpsMarket ? 0.001 : 1}
                           value={quantity}
                           onChange={(e) => setQuantity(Number(e.target.value))}
                           className="w-full bg-[#131b2e] border border-slate-700 rounded-lg px-2 py-1 text-white font-mono text-[11px]"

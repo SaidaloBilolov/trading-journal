@@ -812,6 +812,8 @@ export function App() {
         onEdit={handleEditTrade}
         onDelete={handleDeleteTrade}
         onUpdateLink={handleUpdateLink}
+        accounts={visibleAccounts}
+        activeAccount={activeAccount}
       />
 
       {/* New / Edit Trade Modal with all Notion fields & checkboxes */}

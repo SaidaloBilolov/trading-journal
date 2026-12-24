@@ -22,7 +22,7 @@ import {
   AlertTriangle,
   Globe
 } from 'lucide-react';
-import { Trade } from '../types/journal';
+import { Trade, PropAccount } from '../types/journal';
 import { resolveChartImageUrl, isFxReplayUrl } from '../utils/chartUrlHelper';
 import { evaluateTradeReward } from '../utils/disciplineGamification';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -132,6 +132,8 @@ interface TradeDetailDrawerProps {
   onEdit: (trade: Trade) => void;
   onDelete: (id: string) => void;
   onUpdateLink?: (tradeId: string, newUrl: string) => void;
+  accounts?: PropAccount[];
+  activeAccount?: PropAccount;
 }
 
 export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
@@ -141,6 +143,8 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
   onEdit,
   onDelete,
   onUpdateLink,
+  accounts = [],
+  activeAccount,
 }) => {
   const { tr } = useLanguage();
   const [chartLinkInput, setChartLinkInput] = useState('');
@@ -743,10 +747,46 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                   <span className="text-slate-400 block text-[10px]">Davomiyligi</span>
                   <span className="text-white font-bold mt-0.5 block">{trade.duration}</span>
                 </div>
-                <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
-                  <span className="text-slate-400 block text-[10px]">Kontrakt Miqdori</span>
-                  <span className="text-white font-bold mt-0.5 block">{trade.quantity} mikro kontrakt</span>
-                </div>
+                {(() => {
+                  const tradeAcc = accounts.find((a) => a.id === trade.account_id) || activeAccount;
+                  const firm = (tradeAcc?.firm || '').toLowerCase();
+                  const name = (tradeAcc?.name || trade.account_name || '').toLowerCase();
+                  const inst = (trade.instrument || '').toUpperCase();
+                  const isPerps = tradeAcc?.market_type === 'perps' || firm.includes('perp') || name.includes('perp') || inst.endsWith('USDT') || inst.endsWith('USDC');
+                  const isFx =
+                    !isPerps &&
+                    (tradeAcc?.market_type === 'forex' ||
+                      tradeAcc?.market_type === 'backtest' ||
+                      firm.includes('fx') ||
+                      firm.includes('forex') ||
+                      firm.includes('ftmo') ||
+                      firm.includes('fundednext') ||
+                      name.includes('fx') ||
+                      name.includes('forex') ||
+                      inst.includes('NAS') ||
+                      inst.includes('US100') ||
+                      inst.includes('US30') ||
+                      inst.includes('SPX') ||
+                      inst.includes('USD') ||
+                      inst.includes('EUR') ||
+                      inst.includes('GBP'));
+                  const isMicroFutures = inst.startsWith('MNQ') || inst.startsWith('MES') || inst.startsWith('MGC');
+
+                  return (
+                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
+                      <span className="text-slate-400 block text-[10px]">
+                        {isFx ? 'Lot Miqdori' : isPerps ? 'Pozitsiya Hajmi' : 'Kontrakt Miqdori'}
+                      </span>
+                      <span className="text-white font-bold mt-0.5 block">
+                        {isFx
+                          ? `${trade.quantity} lot`
+                          : isPerps
+                          ? `${trade.quantity} ta`
+                          : `${trade.quantity} ${isMicroFutures ? 'mikro kontrakt' : 'kontrakt'}`}
+                      </span>
+                    </div>
+                  );
+                })()}
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
                   <span className="text-slate-400 block text-[10px]">Kirish Narxi</span>
                   <span className="text-white font-bold mt-0.5 block">{trade.entry_price.toLocaleString()}</span>

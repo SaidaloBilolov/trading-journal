@@ -190,8 +190,16 @@ export const exportTradesToPDF = (
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184); // Slate 400
+  const marketLabel =
+    activeAccount?.market_type === 'perps' || accountName.toLowerCase().includes('perp')
+      ? 'Crypto Perps'
+      : isStaticDD
+      ? 'FX Prop / Lot'
+      : activeAccount?.market_type === 'backtest'
+      ? 'Backtest Jurnali'
+      : 'Futures (MNQ/NQ/MES/MGC)';
   doc.text(
-    `Prop Hisob: ${accountName}   |   Sana: ${new Date().toLocaleString('uz-UZ')}   |   Jami sdelkalar: ${totalTrades} ta   |   Tradovate MNQ/MGC`, 
+    `Prop Hisob: ${accountName}   |   Sana: ${new Date().toLocaleString('uz-UZ')}   |   Jami sdelkalar: ${totalTrades} ta   |   ${marketLabel}`, 
     36, 48
   );
 
