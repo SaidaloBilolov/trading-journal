@@ -52,23 +52,41 @@ interface NewTradeModalProps {
   activeStrategyId?: string;
 }
 
-export const POPULAR_INSTRUMENTS = [
+export const FX_INSTRUMENTS = [
   { symbol: 'NAS100', name: 'NAS100 (NASDAQ / US100)' },
   { symbol: 'NASDAQ', name: 'NASDAQ (NAS100 CFD)' },
   { symbol: 'XAUUSD', name: 'XAUUSD (Forex Gold)' },
   { symbol: 'EURUSD', name: 'EURUSD (Forex)' },
+  { symbol: 'GBPUSD', name: 'GBPUSD (Forex)' },
+  { symbol: 'USDJPY', name: 'USDJPY (Forex)' },
   { symbol: 'US30', name: 'US30 (Dow Jones)' },
   { symbol: 'SPX500', name: 'SPX500 (S&P 500)' },
+  { symbol: 'CUSTOM', name: '✏️ Boshqa instrument (qo‘lda yozish)' },
+];
+
+export const FUTURES_INSTRUMENTS = [
   { symbol: 'MNQ', name: 'MNQ (Micro Nasdaq Futures)' },
   { symbol: 'NQ', name: 'NQ (E-Mini Nasdaq Futures)' },
   { symbol: 'MES', name: 'MES (Micro S&P 500 Futures)' },
   { symbol: 'ES', name: 'ES (E-Mini S&P 500 Futures)' },
   { symbol: 'MGC', name: 'MGC (Micro Gold Futures)' },
   { symbol: 'GC', name: 'GC (Gold Futures)' },
+  { symbol: 'CUSTOM', name: '✏️ Boshqa instrument (qo‘lda yozish)' },
+];
+
+export const PERPS_INSTRUMENTS = [
   { symbol: 'BTCUSDT', name: 'BTCUSDT (Crypto Perp)' },
   { symbol: 'ETHUSDT', name: 'ETHUSDT (Crypto Perp)' },
   { symbol: 'SOLUSDT', name: 'SOLUSDT (Crypto Perp)' },
+  { symbol: 'BNBUSDT', name: 'BNBUSDT (Crypto Perp)' },
+  { symbol: 'XRPUSDT', name: 'XRPUSDT (Crypto Perp)' },
   { symbol: 'CUSTOM', name: '✏️ Boshqa instrument (qo‘lda yozish)' },
+];
+
+export const POPULAR_INSTRUMENTS = [
+  ...FX_INSTRUMENTS.filter((i) => i.symbol !== 'CUSTOM'),
+  ...FUTURES_INSTRUMENTS.filter((i) => i.symbol !== 'CUSTOM'),
+  ...PERPS_INSTRUMENTS,
 ];
 
 const detectAccountMarket = (acc?: PropAccount): 'backtest' | 'perps' | 'forex' | 'futures' => {
@@ -236,6 +254,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const isBacktest = selectedMarket === 'backtest';
   const isForexMarket = selectedMarket === 'forex' || selectedMarket === 'backtest';
   const isPerpsMarket = selectedMarket === 'perps';
+  const marketInstruments = isForexMarket
+    ? FX_INSTRUMENTS
+    : isPerpsMarket
+    ? PERPS_INSTRUMENTS
+    : FUTURES_INSTRUMENTS;
 
   // Order Name
   const [orderName, setOrderName] = useState('Order');
@@ -986,10 +1009,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       )}
                     </label>
 
-                    {/* Instrument Selector Dropdown */}
+                    {/* Instrument Selector Dropdown (strictly filtered by account market) */}
                     <select
                       value={
-                        POPULAR_INSTRUMENTS.some((i) => i.symbol === instrument)
+                        marketInstruments.some((i) => i.symbol === instrument && i.symbol !== 'CUSTOM')
                           ? instrument
                           : 'CUSTOM'
                       }
@@ -1003,7 +1026,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       }}
                       className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500 font-medium"
                     >
-                      {POPULAR_INSTRUMENTS.map((inst) => (
+                      {marketInstruments.map((inst) => (
                         <option key={inst.symbol} value={inst.symbol}>
                           {inst.name}
                         </option>
@@ -1011,11 +1034,17 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                     </select>
 
                     {/* Custom input if "CUSTOM" or custom ticker entered */}
-                    {(isCustomInstrument || !POPULAR_INSTRUMENTS.some((i) => i.symbol === instrument)) && (
+                    {(isCustomInstrument || !marketInstruments.some((i) => i.symbol === instrument && i.symbol !== 'CUSTOM')) && (
                       <input
                         type="text"
                         required
-                        placeholder="Katirovkani kiriting: masalan MNQH7, SILVER..."
+                        placeholder={
+                          isForexMarket
+                            ? 'Katirovkani kiriting: masalan NAS100, GBPUSD...'
+                            : isPerpsMarket
+                            ? 'Katirovkani kiriting: masalan BTCUSDT, AVAXUSDT...'
+                            : 'Katirovkani kiriting: masalan MNQH7, SILVER...'
+                        }
                         value={instrument}
                         onChange={(e) => setInstrument(e.target.value.toUpperCase())}
                         className="w-full mt-1.5 bg-[#131b2e] border border-cyan-500/60 rounded-xl px-3 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-cyan-400 animate-in fade-in duration-100"
