@@ -485,10 +485,33 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
 
                       {/* HTF Trend */}
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#143327] text-[#86efac] border border-[#15803d]/40 flex items-center gap-1">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                          <span>Bullish</span>
-                        </span>
+                        {(() => {
+                          const rawTrend = (t.htf_trend || '🟢 Bullish').trim();
+                          const lower = rawTrend.toLowerCase();
+                          const cleanLabel = rawTrend.replace(/^[🟢🔴⚪🟡]\s*/u, '').trim() || 'Bullish';
+                          if (lower.includes('bearish')) {
+                            return (
+                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#43232c] text-[#fca5a5] border border-rose-800/40 flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                                <span>{cleanLabel}</span>
+                              </span>
+                            );
+                          }
+                          if (lower.includes('range') || lower.includes('choppy')) {
+                            return (
+                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                                <span>{cleanLabel}</span>
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#143327] text-[#86efac] border border-[#15803d]/40 flex items-center gap-1">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                              <span>{cleanLabel}</span>
+                            </span>
+                          );
+                        })()}
                       </td>
 
                       {/* Amallar */}

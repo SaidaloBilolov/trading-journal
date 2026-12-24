@@ -437,7 +437,14 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setIsCustomSession(!isKnownSess && !!editTrade.trading_session);
       setNews(editTrade.news || '');
       setMistakeCategory(editTrade.mistake_category || (editTrade.net_pnl >= 0 ? '🟢 Нет ошибки (TP)' : 'Fomo / Shoshilish'));
-      setHtfTrend(editTrade.htf_trend || '🟢 Bullish');
+      const rawHtf = (editTrade.htf_trend || '').toLowerCase();
+      setHtfTrend(
+        rawHtf.includes('bearish')
+          ? '🔴 Bearish'
+          : rawHtf.includes('range') || rawHtf.includes('choppy')
+          ? '⚪ Range / Choppy'
+          : '🟢 Bullish'
+      );
       setSmtDivergence(editTrade.smt_divergence || '');
       setSmtNq(editTrade.smt_nq || '');
       setSmtEs(editTrade.smt_es || '');
