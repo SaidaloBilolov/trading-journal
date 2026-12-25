@@ -23,7 +23,8 @@ import {
   ArrowUpRight,
   HelpCircle,
   Lock,
-  Unlock
+  Unlock,
+  Share2
 } from 'lucide-react';
 import { Trade } from '../types/journal';
 import { 
@@ -33,6 +34,7 @@ import {
   evaluateTradeReward 
 } from '../utils/disciplineGamification';
 import { useLanguage } from '../contexts/LanguageContext';
+import { DisciplineShareCardModal } from './DisciplineShareCardModal';
 
 interface DisciplineGamificationHubProps {
   trades: Trade[];
@@ -41,6 +43,8 @@ interface DisciplineGamificationHubProps {
   onSelectTrade: (trade: Trade) => void;
   onExportPDF: () => void;
   onExportExcel: () => void;
+  userName?: string;
+  userAvatar?: string;
 }
 
 export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps> = ({
@@ -50,11 +54,14 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
   onSelectTrade,
   onExportPDF,
   onExportExcel,
+  userName,
+  userAvatar,
 }) => {
   const { tr } = useLanguage();
   const gamification = useMemo(() => calculateDisciplineGamification(trades), [trades]);
 
   const [tradeFilter, setTradeFilter] = useState<'ALL' | 'PERFECT' | 'GOOD_LOSS' | 'BREACH'>('ALL');
+  const [isShareOpen, setIsShareOpen] = useState(false);
 
   // Filtrlangan sdelkalar
   const filteredTrades = useMemo(() => {
@@ -172,6 +179,14 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             >
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>{tr('+ Sdelka (Checklist)', '+ Сделка (Чек-лист)', '+ Trade (Checklist)')}</span>
+            </button>
+            <button
+              onClick={() => setIsShareOpen(true)}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold text-xs transition shadow-sm cursor-pointer"
+              title={tr('Post / Story uchun rasm va tekshirish linki', 'Карточка для Поста/Сторис и ссылка-аудит', 'Post/Story card & Audit link')}
+            >
+              <Share2 className="w-4 h-4" />
+              <span>{tr('Post / Story & Link', 'Пост / Сторис & Ссылка', 'Post / Story & Link')}</span>
             </button>
             <button
               onClick={onExportPDF}
@@ -857,6 +872,14 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
 
       </div>
 
+      <DisciplineShareCardModal
+        trades={trades}
+        accountName={accountName}
+        isOpen={isShareOpen}
+        onClose={() => setIsShareOpen(false)}
+        userName={userName}
+        userAvatar={userAvatar}
+      />
     </div>
   );
 };

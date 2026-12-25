@@ -11,6 +11,8 @@ import { SettingsModal } from './components/SettingsModal';
 import { PropAccountModal } from './components/PropAccountModal';
 import { DisciplineGamificationHub } from './components/DisciplineGamificationHub';
 import { TradeShareCardModal } from './components/TradeShareCardModal';
+import { DisciplineAuditView } from './components/DisciplineAuditView';
+import { decodeAuditFromUrl } from './utils/disciplineAuditLink';
 import { Trade, UserSettings, ChecklistItem, PropAccount } from './types/journal';
 import { 
   fetchAllTrades, 
@@ -73,6 +75,7 @@ export function App() {
   const [isNewTradeModalOpen, setIsNewTradeModalOpen] = useState(false);
   const [selectedTradeForDetail, setSelectedTradeForDetail] = useState<Trade | null>(null);
   const [shareTrade, setShareTrade] = useState<Trade | null>(null);
+  const [auditSnapshot, setAuditSnapshot] = useState(() => decodeAuditFromUrl());
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -608,6 +611,19 @@ export function App() {
       currentUser?.email?.toLowerCase() === OWNER_GOOGLE_EMAIL
   );
 
+  // Public Audit Verification View (accessible without login via ?audit=...)
+  if (auditSnapshot) {
+    return (
+      <DisciplineAuditView
+        snapshot={auditSnapshot}
+        onExitAudit={() => {
+          setAuditSnapshot(null);
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }}
+      />
+    );
+  }
+
   // Agar foydalanuvchi tizimga kirmagan bo'lsa, faqat Google kirishli Landing sahifasini ko'rsatamiz
   if (!currentUser) {
     return (
@@ -695,6 +711,8 @@ export function App() {
             onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             onExportPDF={handleExportPDF}
             onExportExcel={handleExportExcel}
+            userName={currentUser.name || currentUser.username}
+            userAvatar={currentUser.avatar_url || currentUser.google_avatar_url || currentUser.avatar || ''}
           />
         )}
 
