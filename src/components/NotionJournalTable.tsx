@@ -13,7 +13,8 @@ import {
   ArrowDownRight,
   Filter,
   Image as ImageIcon,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Share2
 } from 'lucide-react';
 import { Trade, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from '../utils/disciplineGamification';
@@ -26,6 +27,7 @@ interface NotionJournalTableProps {
   onSelectTrade: (trade: Trade) => void;
   onEditTrade: (trade: Trade) => void;
   onDeleteTrade: (id: string) => void;
+  onShareTrade?: (trade: Trade) => void;
   onOpenNewTrade: () => void;
   onExportExcel: () => void;
   onExportPDF: () => void;
@@ -38,6 +40,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   onSelectTrade,
   onEditTrade,
   onDeleteTrade,
+  onShareTrade,
   onOpenNewTrade,
   onExportExcel,
   onExportPDF,
@@ -517,6 +520,15 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                       {/* Amallar */}
                       <td className="py-3 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1">
+                          {onShareTrade && (
+                            <button
+                              onClick={() => onShareTrade(t)}
+                              className="p-1 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30"
+                              title={tr('Post / Story kartasi', 'Карточка для Поста/Истории', 'Share Card')}
+                            >
+                              <Share2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             onClick={() => onSelectTrade(t)}
                             className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white"

@@ -20,7 +20,8 @@ import {
   Building2,
   TrendingUp,
   AlertTriangle,
-  Globe
+  Globe,
+  Share2
 } from 'lucide-react';
 import { Trade, PropAccount } from '../types/journal';
 import { resolveChartImageUrl, isFxReplayUrl } from '../utils/chartUrlHelper';
@@ -132,6 +133,7 @@ interface TradeDetailDrawerProps {
   onEdit: (trade: Trade) => void;
   onDelete: (id: string) => void;
   onUpdateLink?: (tradeId: string, newUrl: string) => void;
+  onShare?: (trade: Trade) => void;
   accounts?: PropAccount[];
   activeAccount?: PropAccount;
 }
@@ -143,6 +145,7 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
   onEdit,
   onDelete,
   onUpdateLink,
+  onShare,
   accounts = [],
   activeAccount,
 }) => {
@@ -832,6 +835,17 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
             </button>
 
             <div className="flex items-center gap-2">
+              {onShare && (
+                <button
+                  onClick={() => onShare(trade)}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-bold text-cyan-300 transition-colors"
+                  title={tr('Post & Story uchun rasm yaratish', 'Создать карточку для Поста/Истории', 'Create Post/Story Card')}
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>{tr('Post / Story', 'Пост / Сторис', 'Share Card')}</span>
+                </button>
+              )}
+
               <button
                 onClick={() => {
                   onEdit(trade);

@@ -10,6 +10,7 @@ import { AnalyticsCharts } from './components/AnalyticsCharts';
 import { SettingsModal } from './components/SettingsModal';
 import { PropAccountModal } from './components/PropAccountModal';
 import { DisciplineGamificationHub } from './components/DisciplineGamificationHub';
+import { TradeShareCardModal } from './components/TradeShareCardModal';
 import { Trade, UserSettings, ChecklistItem, PropAccount } from './types/journal';
 import { 
   fetchAllTrades, 
@@ -71,6 +72,7 @@ export function App() {
   // Modals & Drawers state
   const [isNewTradeModalOpen, setIsNewTradeModalOpen] = useState(false);
   const [selectedTradeForDetail, setSelectedTradeForDetail] = useState<Trade | null>(null);
+  const [shareTrade, setShareTrade] = useState<Trade | null>(null);
   const [editingTrade, setEditingTrade] = useState<Trade | null>(null);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -705,6 +707,7 @@ export function App() {
             onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             onEditTrade={handleEditTrade}
             onDeleteTrade={handleDeleteTrade}
+            onShareTrade={(t) => setShareTrade(t)}
             onOpenNewTrade={handleOpenNewTrade}
             onExportExcel={handleExportExcel}
             onExportPDF={handleExportPDF}
@@ -812,8 +815,20 @@ export function App() {
         onEdit={handleEditTrade}
         onDelete={handleDeleteTrade}
         onUpdateLink={handleUpdateLink}
+        onShare={(t) => setShareTrade(t)}
         accounts={visibleAccounts}
         activeAccount={activeAccount}
+      />
+
+      {/* Strava-style Share Card Modal */}
+      <TradeShareCardModal
+        trade={shareTrade}
+        isOpen={Boolean(shareTrade)}
+        onClose={() => setShareTrade(null)}
+        accounts={visibleAccounts}
+        activeAccount={activeAccount}
+        userName={currentUser.name || currentUser.username}
+        userAvatar={currentUser.avatar_url || currentUser.google_avatar_url || currentUser.avatar || ''}
       />
 
       {/* New / Edit Trade Modal with all Notion fields & checkboxes */}
