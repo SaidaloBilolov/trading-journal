@@ -45,6 +45,12 @@ const getBuiltInPresets = (tr: (uz: string, ru: string, en: string) => string): 
     src: `${import.meta.env.BASE_URL}share-bg-trading-floor.jpg`,
   },
   {
+    id: 'bruce-wayne',
+    label: tr('Bruce Wayne', 'Брюс Уэйн', 'Bruce Wayne'),
+    type: 'image',
+    src: `${import.meta.env.BASE_URL}share-bg-bruce-wayne.jpg`,
+  },
+  {
     id: 'emerald-noir',
     label: tr('Zumrad Noir', 'Изумрудный Noir', 'Emerald Noir'),
     type: 'gradient',
