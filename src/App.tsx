@@ -699,6 +699,8 @@ export function App() {
             onExportExcel={handleExportExcel}
             onNavigateToGamification={() => setActiveTab('gamification')}
             monthlyGoal={currentUser.monthly_goal}
+            userName={currentUser.name || currentUser.username}
+            userAvatar={currentUser.avatar_url || currentUser.google_avatar_url || currentUser.avatar || ''}
           />
         )}
 
@@ -820,6 +822,8 @@ export function App() {
             drawdownType={activeAccount.drawdown_type}
             marketType={activeAccount.market_type}
             firm={activeAccount.firm}
+            userName={currentUser.name || currentUser.username}
+            userAvatar={currentUser.avatar_url || currentUser.google_avatar_url || currentUser.avatar || ''}
           />
         )}
 

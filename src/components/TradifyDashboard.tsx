@@ -18,11 +18,13 @@ import {
   FileText,
   Download,
   Trophy,
-  Star
+  Star,
+  Share2
 } from 'lucide-react';
 import { Trade, UserSettings } from '../types/journal';
 import { calculateDisciplineGamification } from '../utils/disciplineGamification';
 import { useLanguage, MONTH_NAMES } from '../contexts/LanguageContext';
+import { CalendarShareCardModal } from './CalendarShareCardModal';
 
 interface TradifyDashboardProps {
   trades: Trade[];
@@ -34,6 +36,8 @@ interface TradifyDashboardProps {
   onExportExcel?: () => void;
   onNavigateToGamification?: () => void;
   monthlyGoal?: number;
+  userName?: string;
+  userAvatar?: string;
 }
 
 export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
@@ -46,11 +50,14 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   onExportExcel,
   onNavigateToGamification,
   monthlyGoal = 0,
+  userName,
+  userAvatar,
 }) => {
   const { tr, lang } = useLanguage();
   // Calendar month state: Always default to the current real-world month & year
   const [currentYear, setCurrentYear] = useState<number>(() => new Date().getFullYear());
   const [currentMonth, setCurrentMonth] = useState<number>(() => new Date().getMonth());
+  const [isCalendarShareOpen, setIsCalendarShareOpen] = useState(false);
 
   const todayDateStr = useMemo(() => {
     const d = new Date();
@@ -267,6 +274,8 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   const monthlyMetrics = useMemo(() => {
     let mPnl = 0;
     let mTrades = 0;
+    let mWins = 0;
+    let mLosses = 0;
     let greenDays = 0;
     let redDays = 0;
 
@@ -279,12 +288,16 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
       if (dayData && dayData.count > 0) {
         mPnl += dayData.pnl;
         mTrades += dayData.count;
+        dayData.trades.forEach((trItem) => {
+          if (trItem.net_pnl > 0) mWins++;
+          else if (trItem.net_pnl < 0) mLosses++;
+        });
         if (dayData.pnl >= 0) greenDays++;
         else redDays++;
       }
     }
 
-    return { mPnl, mTrades, greenDays, redDays };
+    return { mPnl, mTrades, mWins, mLosses, greenDays, redDays };
   }, [currentYear, currentMonth, dailyDataMap]);
 
   const handlePrevMonth = () => {
@@ -748,8 +761,17 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               </div>
             </div>
 
-            {/* Month Switcher Controls */}
-            <div className="flex items-center gap-2">
+            {/* Month Switcher Controls + Calendar Share Button */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setIsCalendarShareOpen(true)}
+                className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                title={tr('Oylik kalendarni Post/Story uchun yuklab olish', 'Скачать календарь для Поста/Сторис', 'Share Monthly Calendar')}
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>{tr('Post / Story', 'Пост / Сторис', 'Post / Story')}</span>
+              </button>
               {!isViewingCurrentMonth && (
                 <button
                   onClick={handleGoToToday}
@@ -1014,6 +1036,23 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
       </div>
 
+      <CalendarShareCardModal
+        isOpen={isCalendarShareOpen}
+        onClose={() => setIsCalendarShareOpen(false)}
+        accountName={accountName || 'Tradify'}
+        monthLabel={`${monthNames[currentMonth]} ${currentYear}`}
+        weekdayLabels={weekdayLabels}
+        calendarWeeks={calendarWeeks}
+        monthlyPnl={monthlyMetrics.mPnl}
+        monthlyTradesCount={monthlyMetrics.mTrades}
+        monthlyWinsCount={monthlyMetrics.mWins}
+        monthlyLossesCount={monthlyMetrics.mLosses}
+        greenDaysCount={monthlyMetrics.greenDays}
+        redDaysCount={monthlyMetrics.redDays}
+        monthlyGoal={monthlyGoal}
+        userName={userName}
+        userAvatar={userAvatar}
+      />
     </div>
   );
 };

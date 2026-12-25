@@ -12,10 +12,12 @@ import {
   ArrowDownCircle,
   Award,
   Calendar,
-  Layers
+  Layers,
+  Share2
 } from 'lucide-react';
 import { Trade, UserSettings } from '../types/journal';
 import { useLanguage } from '../contexts/LanguageContext';
+import { EquityShareCardModal } from './EquityShareCardModal';
 
 interface AnalyticsChartsProps {
   trades: Trade[];
@@ -26,6 +28,8 @@ interface AnalyticsChartsProps {
   drawdownType?: 'trailing' | 'static';
   marketType?: 'futures' | 'forex' | 'perps' | 'backtest';
   firm?: string;
+  userName?: string;
+  userAvatar?: string;
 }
 
 export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ 
@@ -36,13 +40,16 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
   accountName = 'Tradify 50K',
   drawdownType,
   marketType = 'futures',
-  firm
+  firm,
+  userName,
+  userAvatar,
 }) => {
   const { tr } = useLanguage();
   // View mode for Equity Curve: 'daily' (Default - user requested) vs 'trades' (Micro)
   const [viewMode, setViewMode] = useState<'daily' | 'trades'>('daily');
   const [hoveredEquityPoint, setHoveredEquityPoint] = useState<any | null>(null);
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
+  const [isEquityShareOpen, setIsEquityShareOpen] = useState(false);
 
   const initBal = initialBalance || settings.initial_balance || 50000;
   const trailingAmount = trailingDrawdown || 2000;
@@ -366,6 +373,15 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setIsEquityShareOpen(true)}
+              className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+              title={tr('Balans grafigini Post/Story uchun yuklab olish', 'Скачать график для Поста/Сторис', 'Share Equity Curve')}
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>{tr('Post / Story', 'Пост / Сторис', 'Post / Story')}</span>
+            </button>
             {/* View Mode Switcher: Daily (EOD) vs All Trades */}
             <div className="flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium">
               <button
@@ -721,6 +737,27 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
 
       </div>
 
+      <EquityShareCardModal
+        isOpen={isEquityShareOpen}
+        onClose={() => setIsEquityShareOpen(false)}
+        accountName={accountName}
+        initialBalance={initBal}
+        currentBalance={currentBalance}
+        totalNetPnl={totalNetPnl}
+        winRate={Number(winRate)}
+        totalTrades={totalTrades}
+        isStaticDD={isStaticDD}
+        trailingAmount={trailingAmount}
+        chartPoints={activeEquityPoints.map((p) => ({
+          dateLabel: p.date === 'Boshlanish' ? 'Start' : p.date.slice(5),
+          fullDate: p.date,
+          balance: p.balance,
+          trailingLimit: p.drawdownLimit,
+          pnl: p.netPnl,
+        }))}
+        userName={userName}
+        userAvatar={userAvatar}
+      />
     </div>
   );
 };
