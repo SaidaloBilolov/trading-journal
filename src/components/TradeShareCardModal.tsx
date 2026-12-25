@@ -789,7 +789,7 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
               />
 
               {/* Card Inner Content */}
-              <div className={`relative z-10 h-full flex flex-col justify-between ${aspect === 'post' ? 'p-5 sm:p-7' : 'p-5'}`}>
+              <div className={`relative z-10 h-full flex flex-col justify-between ${aspect === 'post' ? 'p-4 sm:p-5' : 'p-5'}`}>
                 {/* Top Instrument Row */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
@@ -832,21 +832,21 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
                 </div>
 
                 {/* Middle Hero + Frosted Glass Stats */}
-                <div className="space-y-4 sm:space-y-5 my-auto">
+                <div className={aspect === 'post' ? 'space-y-2.5 sm:space-y-3 my-auto' : 'space-y-4 my-auto'}>
                   <div>
-                    <div className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-slate-300/80 mb-1">
+                    <div className="text-[10px] sm:text-[11px] font-bold tracking-widest uppercase text-slate-300/80 mb-0.5">
                       {labels.netPnl}
                     </div>
                     <div
                       className={`font-extrabold tracking-tight leading-none drop-shadow-[0_4px_18px_rgba(16,185,129,0.22)] ${
-                        aspect === 'post' ? 'text-4xl sm:text-5xl' : 'text-4xl'
+                        aspect === 'post' ? 'text-3xl sm:text-4xl' : 'text-4xl'
                       } ${isProfit ? 'text-white' : 'text-rose-300'}`}
                     >
                       {heroValue}
                     </div>
-                    <div className="mt-2.5">
+                    <div className="mt-1.5 sm:mt-2">
                       <span
-                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold border backdrop-blur-md ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold border backdrop-blur-md ${
                           isProfit
                             ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
                             : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
@@ -857,34 +857,34 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="inline-flex flex-wrap items-center rounded-2xl bg-slate-950/60 backdrop-blur-md border border-white/12 px-4 py-3 gap-5 sm:gap-7 shadow-lg">
+                  <div className="inline-flex flex-wrap items-center rounded-xl sm:rounded-2xl bg-slate-950/60 backdrop-blur-md border border-white/12 px-3.5 py-2 sm:px-4 sm:py-2.5 gap-4 sm:gap-6 shadow-lg">
                     {showPrices && (
                       <>
                         <div>
-                          <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
                             {labels.entry}
                           </div>
-                          <div className="text-sm sm:text-lg font-bold text-white font-mono mt-0.5">
+                          <div className="text-xs sm:text-base font-bold text-white font-mono mt-0.5">
                             {formatPrice(trade.entry_price)}
                           </div>
                         </div>
-                        <div className="w-px h-7 bg-white/10" />
+                        <div className="w-px h-6 bg-white/10" />
                         <div>
-                          <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
                             {labels.exit}
                           </div>
-                          <div className="text-sm sm:text-lg font-bold text-white font-mono mt-0.5">
+                          <div className="text-xs sm:text-base font-bold text-white font-mono mt-0.5">
                             {formatPrice(trade.exit_price)}
                           </div>
                         </div>
-                        <div className="w-px h-7 bg-white/10" />
+                        <div className="w-px h-6 bg-white/10" />
                       </>
                     )}
                     <div>
-                      <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
                         {labels.size}
                       </div>
-                      <div className="text-sm sm:text-lg font-bold text-white font-mono mt-0.5">
+                      <div className="text-xs sm:text-base font-bold text-white font-mono mt-0.5">
                         {sizeText}
                       </div>
                     </div>
@@ -892,7 +892,7 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
                 </div>
 
                 {/* Footer Brand × User */}
-                <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-5 h-5 rounded-md bg-emerald-500 flex items-center justify-center text-[11px] font-black text-emerald-950 shrink-0">
                       T
