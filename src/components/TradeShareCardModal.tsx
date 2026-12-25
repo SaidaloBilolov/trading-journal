@@ -77,7 +77,7 @@ const getBuiltInPresets = (tr: (uz: string, ru: string, en: string) => string): 
 const getInstrumentVisual = (symbol: string) => {
   const s = (symbol || 'NAS100').toUpperCase();
   if (s.includes('NAS') || s.includes('US100') || s.includes('MNQ') || s.includes('NQ')) {
-    return { badgeText: 'N', bg: '#0ea5e9', fg: '#ffffff' };
+    return { badgeText: '100', bg: '#0084b4', fg: '#ffffff' };
   }
   if (s.includes('XAU') || s.includes('MGC') || s === 'GC' || s.includes('GOLD')) {
     return { badgeText: 'Au', bg: '#eab308', fg: '#0f172a' };
@@ -344,10 +344,14 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
     ctx.fill();
 
     ctx.fillStyle = instVisual.fg;
-    ctx.font = `800 ${isStory ? 30 : 26}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+    const badgeFontSize =
+      instVisual.badgeText.length >= 3
+        ? isStory ? 22 : 19
+        : isStory ? 30 : 26;
+    ctx.font = `800 ${badgeFontSize}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(instVisual.badgeText, padX + badgeR, topY + badgeR + 2);
+    ctx.fillText(instVisual.badgeText, padX + badgeR, topY + badgeR + 1);
 
     let cursorX = padX + badgeR * 2 + 20;
     ctx.textAlign = 'left';
@@ -597,7 +601,9 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
                 {/* Top Instrument Row */}
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <div
-                    className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-extrabold text-xs sm:text-sm shadow"
+                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-extrabold shadow ${
+                      instVisual.badgeText.length >= 3 ? 'text-[10px] sm:text-[11px] tracking-tighter' : 'text-xs sm:text-sm'
+                    }`}
                     style={{ backgroundColor: instVisual.bg, color: instVisual.fg }}
                   >
                     {instVisual.badgeText}
