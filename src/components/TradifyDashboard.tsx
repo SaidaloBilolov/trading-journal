@@ -276,6 +276,8 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     let mTrades = 0;
     let mWins = 0;
     let mLosses = 0;
+    let mGrossProfit = 0;
+    let mGrossLoss = 0;
     let greenDays = 0;
     let redDays = 0;
 
@@ -289,15 +291,23 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         mPnl += dayData.pnl;
         mTrades += dayData.count;
         dayData.trades.forEach((trItem) => {
-          if (trItem.net_pnl > 0) mWins++;
-          else if (trItem.net_pnl < 0) mLosses++;
+          if (trItem.net_pnl > 0) {
+            mWins++;
+            mGrossProfit += trItem.net_pnl;
+          } else if (trItem.net_pnl < 0) {
+            mLosses++;
+            mGrossLoss += Math.abs(trItem.net_pnl);
+          }
         });
         if (dayData.pnl >= 0) greenDays++;
         else redDays++;
       }
     }
 
-    return { mPnl, mTrades, mWins, mLosses, greenDays, redDays };
+    const mProfitFactor =
+      mTrades === 0 ? '0.00' : mGrossLoss === 0 ? (mGrossProfit > 0 ? 'MAX' : '0.00') : (mGrossProfit / mGrossLoss).toFixed(2);
+
+    return { mPnl, mTrades, mWins, mLosses, mProfitFactor, greenDays, redDays };
   }, [currentYear, currentMonth, dailyDataMap]);
 
   const handlePrevMonth = () => {
@@ -1047,6 +1057,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         monthlyTradesCount={monthlyMetrics.mTrades}
         monthlyWinsCount={monthlyMetrics.mWins}
         monthlyLossesCount={monthlyMetrics.mLosses}
+        monthlyProfitFactor={monthlyMetrics.mProfitFactor}
         greenDaysCount={monthlyMetrics.greenDays}
         redDaysCount={monthlyMetrics.redDays}
         monthlyGoal={monthlyGoal}
