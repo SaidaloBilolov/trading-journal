@@ -429,6 +429,13 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
     ctx.fillStyle = vertGrad;
     ctx.fillRect(0, 0, W, H);
 
+    // Subtle ambient accent glow behind P&L
+    const glowGrad = ctx.createRadialGradient(W * 0.18, H * 0.42, 10, W * 0.18, H * 0.42, W * 0.45);
+    glowGrad.addColorStop(0, isProfit ? 'rgba(16, 185, 129, 0.18)' : 'rgba(244, 63, 94, 0.18)');
+    glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(0, 0, W, H);
+
     const padX = isStory ? 86 : 96;
     const topY = isStory ? 130 : 94;
 
@@ -457,22 +464,23 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
     ctx.fillText(trade.instrument.toUpperCase(), cursorX, topY + badgeR + 2);
     cursorX += ctx.measureText(trade.instrument.toUpperCase()).width + 20;
 
-    // Direction pill
-    const dirText = trade.direction.toUpperCase();
+    // Direction pill (Green for Long, Rose for Short)
+    const isLongDir = trade.direction === 'Long';
+    const dirText = `${isLongDir ? '↗' : '↘'} ${trade.direction.toUpperCase()}`;
     ctx.font = `800 ${isStory ? 24 : 20}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
     const dirTextW = ctx.measureText(dirText).width;
-    const pillW = dirTextW + 30;
-    const pillH = isStory ? 42 : 36;
+    const pillW = dirTextW + 32;
+    const pillH = isStory ? 44 : 38;
     const pillY = topY + badgeR - pillH / 2;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.fillStyle = isLongDir ? 'rgba(16, 185, 129, 0.22)' : 'rgba(244, 63, 94, 0.22)';
     ctx.beginPath();
-    ctx.roundRect(cursorX, pillY, pillW, pillH, 10);
+    ctx.roundRect(cursorX, pillY, pillW, pillH, 12);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.strokeStyle = isLongDir ? 'rgba(52, 211, 153, 0.65)' : 'rgba(251, 113, 133, 0.65)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = isLongDir ? '#34d399' : '#fb7185';
     ctx.textAlign = 'center';
     ctx.fillText(dirText, cursorX + pillW / 2, topY + badgeR + 1);
     cursorX += pillW + 20;
@@ -483,25 +491,67 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
     ctx.font = `600 ${isStory ? 30 : 25}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
     ctx.fillText(shortDate, cursorX, topY + badgeR + 2);
 
+    // Top-right A+ Setup / Strategy badge
+    const topRightLabel =
+      trade.discipline === 'A_PLUS'
+        ? '★ A+ SETUP'
+        : trade.strategy_name
+        ? trade.strategy_name
+        : `${trade.checklist_score}/${trade.checklist_total || 5}`;
+    if (topRightLabel) {
+      ctx.font = `700 ${isStory ? 22 : 18}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+      const trW = ctx.measureText(topRightLabel).width + 28;
+      const trH = isStory ? 40 : 34;
+      const trX = W - padX - trW;
+      const trY = topY + badgeR - trH / 2;
+      ctx.fillStyle = trade.discipline === 'A_PLUS' ? 'rgba(16, 185, 129, 0.16)' : 'rgba(15, 23, 42, 0.65)';
+      ctx.beginPath();
+      ctx.roundRect(trX, trY, trW, trH, 999);
+      ctx.fill();
+      ctx.strokeStyle = trade.discipline === 'A_PLUS' ? 'rgba(52, 211, 153, 0.45)' : 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = trade.discipline === 'A_PLUS' ? '#6ee7b7' : 'rgba(226, 232, 240, 0.85)';
+      ctx.textAlign = 'center';
+      ctx.fillText(topRightLabel, trX + trW / 2, topY + badgeR + 1);
+    }
+
     // 4. Hero P&L Section
-    const heroY = isStory ? H * 0.38 : 285;
+    const heroY = isStory ? H * 0.36 : 275;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
     ctx.font = `700 ${isStory ? 28 : 22}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
     ctx.fillText(labels.netPnl, padX, heroY);
 
+    ctx.save();
+    ctx.shadowColor = isProfit ? 'rgba(16, 185, 129, 0.35)' : 'rgba(244, 63, 94, 0.35)';
+    ctx.shadowBlur = 24;
     ctx.fillStyle = isProfit ? '#ffffff' : '#fda4af';
     const heroFontSize = isStory ? 132 : 124;
     ctx.font = `800 ${heroFontSize}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
     ctx.fillText(heroValue, padX, heroY + (isStory ? 132 : 122));
+    ctx.restore();
 
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-    ctx.font = `500 ${isStory ? 38 : 32}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
-    ctx.fillText(subMetricText, padX, heroY + (isStory ? 194 : 178));
+    // R-multiple / ROI glass pill below hero
+    const subY = heroY + (isStory ? 162 : 148);
+    ctx.font = `700 ${isStory ? 30 : 25}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+    const subTextW = ctx.measureText(subMetricText).width;
+    const subPadX = 24;
+    const subH = isStory ? 54 : 44;
+    ctx.fillStyle = isProfit ? 'rgba(16, 185, 129, 0.16)' : 'rgba(244, 63, 94, 0.16)';
+    ctx.beginPath();
+    ctx.roundRect(padX, subY, subTextW + subPadX * 2, subH, 999);
+    ctx.fill();
+    ctx.strokeStyle = isProfit ? 'rgba(52, 211, 153, 0.4)' : 'rgba(251, 113, 133, 0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = isProfit ? '#6ee7b7' : '#fda4af';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(subMetricText, padX + subPadX, subY + subH / 2 + 1);
 
-    // 5. Execution 3-column metrics
-    const statsY = isStory ? H * 0.62 : 595;
+    // 5. Execution 3-column Frosted Glass Card
+    const statsY = isStory ? H * 0.60 : 565;
     const cols = showPrices
       ? [
           { label: labels.entry, value: formatPrice(trade.entry_price) },
@@ -510,23 +560,61 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
         ]
       : [{ label: labels.size, value: sizeText }];
 
-    let colX = padX;
-    const colGap = isStory ? 90 : 120;
-    cols.forEach((col) => {
-      ctx.fillStyle = 'rgba(203, 213, 225, 0.68)';
-      ctx.font = `700 ${isStory ? 24 : 20}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
-      ctx.fillText(col.label, colX, statsY);
+    const colWidths = cols.map((col) => {
+      ctx.font = `700 ${isStory ? 22 : 18}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+      const lw = ctx.measureText(col.label).width;
+      ctx.font = `700 ${isStory ? 42 : 36}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      const vw = ctx.measureText(col.value).width;
+      return Math.max(lw, vw);
+    });
+    const innerPadX = isStory ? 34 : 36;
+    const innerPadY = isStory ? 28 : 24;
+    const colGap = isStory ? 56 : 74;
+    const boxW =
+      colWidths.reduce((a, b) => a + b, 0) +
+      colGap * Math.max(0, cols.length - 1) +
+      innerPadX * 2;
+    const boxH = isStory ? 136 : 118;
+
+    ctx.fillStyle = 'rgba(10, 15, 28, 0.62)';
+    ctx.beginPath();
+    ctx.roundRect(padX, statsY, Math.min(boxW, W - padX * 2), boxH, 22);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    let colX = padX + innerPadX;
+    ctx.textBaseline = 'alphabetic';
+    cols.forEach((col, idx) => {
+      if (idx > 0) {
+        const divX = colX - colGap / 2;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(divX, statsY + 22);
+        ctx.lineTo(divX, statsY + boxH - 22);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.88)';
+      ctx.font = `700 ${isStory ? 22 : 18}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+      ctx.fillText(col.label, colX, statsY + innerPadY + (isStory ? 22 : 18));
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = `700 ${isStory ? 44 : 38}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-      ctx.fillText(col.value, colX, statsY + (isStory ? 54 : 48));
+      ctx.font = `700 ${isStory ? 42 : 36}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.fillText(col.value, colX, statsY + innerPadY + (isStory ? 76 : 64));
 
-      const w = Math.max(ctx.measureText(col.label).width, ctx.measureText(col.value).width);
-      colX += w + colGap;
+      colX += colWidths[idx] + colGap;
     });
 
-    // 6. Footer Bar: TradeRank × User Name ✓   |   traderank.app
-    const footerY = H - (isStory ? 110 : 76);
+    // 6. Footer Bar: hairline divider + TradeRank × User Name ✓   |   traderank.app
+    const footerY = H - (isStory ? 105 : 72);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(padX, footerY - (isStory ? 46 : 38));
+    ctx.lineTo(W - padX, footerY - (isStory ? 46 : 38));
+    ctx.stroke();
 
     // Brand icon mark
     const brandR = isStory ? 20 : 17;
@@ -692,70 +780,108 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
                 }}
               />
 
+              {/* Subtle Ambient Glow */}
+              <div
+                className="absolute -left-10 top-1/4 w-64 h-64 rounded-full blur-3xl pointer-events-none"
+                style={{
+                  background: isProfit ? 'rgba(16,185,129,0.16)' : 'rgba(244,63,94,0.16)',
+                }}
+              />
+
               {/* Card Inner Content */}
               <div className={`relative z-10 h-full flex flex-col justify-between ${aspect === 'post' ? 'p-5 sm:p-7' : 'p-5'}`}>
                 {/* Top Instrument Row */}
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <div
-                    className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-extrabold shadow ${
-                      instVisual.badgeText.length >= 3 ? 'text-[10px] sm:text-[11px] tracking-tighter' : 'text-xs sm:text-sm'
-                    }`}
-                    style={{ backgroundColor: instVisual.bg, color: instVisual.fg }}
-                  >
-                    {instVisual.badgeText}
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                    <div
+                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-extrabold shadow ${
+                        instVisual.badgeText.length >= 3 ? 'text-[10px] sm:text-[11px] tracking-tighter' : 'text-xs sm:text-sm'
+                      }`}
+                      style={{ backgroundColor: instVisual.bg, color: instVisual.fg }}
+                    >
+                      {instVisual.badgeText}
+                    </div>
+                    <span className="text-white font-extrabold text-base sm:text-xl tracking-tight">
+                      {trade.instrument.toUpperCase()}
+                    </span>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-lg border text-[10px] sm:text-xs font-extrabold uppercase tracking-wider ${
+                        trade.direction === 'Long'
+                          ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                          : 'bg-rose-500/20 border-rose-400/60 text-rose-300'
+                      }`}
+                    >
+                      {trade.direction === 'Long' ? '↗ LONG' : '↘ SHORT'}
+                    </span>
+                    <span className="text-xs sm:text-sm text-slate-200/80 font-medium">
+                      {shortDate}
+                    </span>
                   </div>
-                  <span className="text-white font-extrabold text-base sm:text-xl tracking-tight">
-                    {trade.instrument.toUpperCase()}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-white/15 border border-white/15 text-[10px] sm:text-xs font-extrabold text-slate-100 uppercase tracking-wider">
-                    {trade.direction}
-                  </span>
-                  <span className="text-xs sm:text-sm text-slate-200/80 font-medium">
-                    {shortDate}
+
+                  <span
+                    className={`hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md shrink-0 ${
+                      trade.discipline === 'A_PLUS'
+                        ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                        : 'bg-slate-900/60 border-white/15 text-slate-200/85'
+                    }`}
+                  >
+                    {trade.discipline === 'A_PLUS'
+                      ? '★ A+ SETUP'
+                      : trade.strategy_name || `${trade.checklist_score}/${trade.checklist_total || 5}`}
                   </span>
                 </div>
 
-                {/* Middle Hero + Stats */}
+                {/* Middle Hero + Frosted Glass Stats */}
                 <div className="space-y-4 sm:space-y-5 my-auto">
                   <div>
                     <div className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-slate-300/80 mb-1">
                       {labels.netPnl}
                     </div>
                     <div
-                      className={`font-extrabold tracking-tight leading-none ${
+                      className={`font-extrabold tracking-tight leading-none drop-shadow-[0_4px_18px_rgba(16,185,129,0.22)] ${
                         aspect === 'post' ? 'text-4xl sm:text-5xl' : 'text-4xl'
                       } ${isProfit ? 'text-white' : 'text-rose-300'}`}
                     >
                       {heroValue}
                     </div>
-                    <div className="text-xs sm:text-base text-slate-200/85 font-medium mt-1.5">
-                      {subMetricText}
+                    <div className="mt-2.5">
+                      <span
+                        className={`inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-bold border backdrop-blur-md ${
+                          isProfit
+                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                            : 'bg-rose-500/15 border-rose-400/40 text-rose-300'
+                        }`}
+                      >
+                        {subMetricText}
+                      </span>
                     </div>
                   </div>
 
-                  <div className={`flex flex-wrap items-end ${aspect === 'post' ? 'gap-6 sm:gap-10' : 'gap-4'}`}>
+                  <div className="inline-flex flex-wrap items-center rounded-2xl bg-slate-950/60 backdrop-blur-md border border-white/12 px-4 py-3 gap-5 sm:gap-7 shadow-lg">
                     {showPrices && (
                       <>
                         <div>
-                          <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-300/70">
+                          <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">
                             {labels.entry}
                           </div>
                           <div className="text-sm sm:text-lg font-bold text-white font-mono mt-0.5">
                             {formatPrice(trade.entry_price)}
                           </div>
                         </div>
+                        <div className="w-px h-7 bg-white/10" />
                         <div>
-                          <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-300/70">
+                          <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">
                             {labels.exit}
                           </div>
                           <div className="text-sm sm:text-lg font-bold text-white font-mono mt-0.5">
                             {formatPrice(trade.exit_price)}
                           </div>
                         </div>
+                        <div className="w-px h-7 bg-white/10" />
                       </>
                     )}
                     <div>
-                      <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-300/70">
+                      <div className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         {labels.size}
                       </div>
                       <div className="text-sm sm:text-lg font-bold text-white font-mono mt-0.5">
@@ -766,7 +892,7 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
                 </div>
 
                 {/* Footer Brand × User */}
-                <div className="flex items-center justify-between gap-2 pt-2">
+                <div className="flex items-center justify-between gap-2 pt-3 border-t border-white/10">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-5 h-5 rounded-md bg-emerald-500 flex items-center justify-center text-[11px] font-black text-emerald-950 shrink-0">
                       T
