@@ -25,38 +25,25 @@ const extractFieldUrls = (raw?: string): string[] => {
   return trimmed.includes('.') ? [normalizeUrl(trimmed)] : [];
 };
 
-const getTradeChartLinks = (t: Trade): ChartLinkItem[] => {
-  const sources: { tag: string; raw?: string }[] = [
-    { tag: 'Before', raw: t.before_photo },
-    { tag: 'In Trade', raw: t.in_trade_photo },
-    { tag: 'After', raw: t.after_photo },
-    { tag: 'Asosiy', raw: t.chart_url },
-    { tag: 'SMT NQ', raw: t.smt_nq },
-    { tag: 'SMT ES', raw: t.smt_es },
-  ];
+const CHART_COLUMN_DEFS: Array<{
+  key: 'before_photo' | 'in_trade_photo' | 'after_photo' | 'chart_url' | 'smt_nq' | 'smt_es';
+  label: string;
+}> = [
+  { key: 'before_photo', label: 'Before' },
+  { key: 'in_trade_photo', label: 'In Trade' },
+  { key: 'after_photo', label: 'After' },
+  { key: 'chart_url', label: 'Asosiy' },
+  { key: 'smt_nq', label: 'SMT NQ' },
+  { key: 'smt_es', label: 'SMT ES' },
+];
 
+const getFieldUniqueUrls = (raw?: string): string[] => {
   const seen = new Set<string>();
-  const collected: { tag: string; url: string }[] = [];
-
-  for (const src of sources) {
-    const urls = extractFieldUrls(src.raw);
-    for (const url of urls) {
-      if (!seen.has(url)) {
-        seen.add(url);
-        collected.push({ tag: src.tag, url });
-      }
-    }
-  }
-
-  if (collected.length === 0) return [];
-  if (collected.length === 1) {
-    return [{ label: 'Grafik (Link)', url: collected[0].url }];
-  }
-
-  return collected.map((item) => ({
-    label: `${item.tag}: Grafik (Link)`,
-    url: item.url,
-  }));
+  return extractFieldUrls(raw).filter((u) => {
+    if (seen.has(u)) return false;
+    seen.add(u);
+    return true;
+  });
 };
 
 export const exportTradesToPDF = (
@@ -495,12 +482,20 @@ export const exportTradesToPDF = (
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(13);
   doc.setFont('helvetica', 'bold');
-  doc.text(`TRADERANK — SDELKALAR RO‘YXATI (${accountName})`, 36, 26);
+  doc.text(`TRADERANK — SDELKALAR RO‘YXATI (${accountName})`, 24, 26);
 
   doc.setFontSize(8);
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(148, 163, 184);
-  doc.text(`Jami: ${totalTrades} ta sdelka  |  Yutuq: ${wins.length}  |  Zarar: ${losses.length}  |  Intizom: ${gamification.disciplineScore}% (${gamification.totalXp} XP)`, pageWidth - 340, 26);
+  doc.text(`Jami: ${totalTrades} ta sdelka  |  Yutuq: ${wins.length}  |  Zarar: ${losses.length}  |  Intizom: ${gamification.disciplineScore}% (${gamification.totalXp} XP)`, pageWidth - 330, 26);
+
+  // Determine active separate chart columns present across exported trades
+  const usedChartCols = CHART_COLUMN_DEFS.filter((col) =>
+    trades.some((t) => getFieldUniqueUrls(t[col.key]).length > 0)
+  );
+  const activeChartCols = usedChartCols.length > 0 ? usedChartCols : CHART_COLUMN_DEFS.slice(0, 4);
+  const baseColCount = 14; // indices 0..13 (Davomiylik olib tashlandi)
+  const chartColWidth = Math.min(80, Math.floor((pageWidth - 48 - 498) / activeChartCols.length));
 
   // Table Data Mapping
   const tableData = trades.map((t, idx) => {
@@ -509,7 +504,12 @@ export const exportTradesToPDF = (
     const resultText = isWin ? 'Yutuq' : isLoss ? 'Zarar' : 'B/E';
     const rulesText = (t.followed_rules !== undefined ? t.followed_rules : t.session_sweep) ? 'DA' : 'NET';
     const reward = evaluateTradeReward(t);
-    const links = getTradeChartLinks(t);
+
+    const chartCells = activeChartCols.map((col) => {
+      const urls = getFieldUniqueUrls(t[col.key]);
+      if (urls.length === 0) return '-';
+      return urls.length === 1 ? 'Grafik' : urls.map((_, i) => `Grafik ${i + 1}`).join('\n');
+    });
 
     return [
       idx + 1,
@@ -526,9 +526,32 @@ export const exportTradesToPDF = (
       reward.shortTag,
       resultText,
       t.rr_ratio !== undefined ? `${t.rr_ratio}` : '-',
-      t.duration || '-',
-      links.length > 0 ? links.map((l) => l.label).join('\n') : '-',
+      ...chartCells,
     ];
+  });
+
+  const dynamicColumnStyles: Record<number, any> = {
+    0: { halign: 'center', cellWidth: 18 },
+    1: { halign: 'center', cellWidth: 46 },
+    2: { halign: 'center', cellWidth: 28 },
+    3: { halign: 'center', fontStyle: 'bold', cellWidth: 38 },
+    4: { halign: 'center', cellWidth: 36 },
+    5: { halign: 'center', cellWidth: 22 },
+    6: { halign: 'right', cellWidth: 42 },
+    7: { halign: 'right', cellWidth: 42 },
+    8: { halign: 'right', cellWidth: 42 },
+    9: { halign: 'right', fontStyle: 'bold', cellWidth: 48 },
+    10: { halign: 'center', fontStyle: 'bold', cellWidth: 28 },
+    11: { halign: 'center', cellWidth: 54 },
+    12: { halign: 'center', cellWidth: 30 },
+    13: { halign: 'center', cellWidth: 24 },
+  };
+  activeChartCols.forEach((_, idx) => {
+    dynamicColumnStyles[baseColCount + idx] = {
+      halign: 'center',
+      fontStyle: 'bold',
+      cellWidth: chartColWidth,
+    };
   });
 
   autoTable(doc, {
@@ -548,8 +571,7 @@ export const exportTradesToPDF = (
       'Mukofot & XP',
       'Natija',
       'R:R',
-      'Davomiylik',
-      'Grafik Link',
+      ...activeChartCols.map((c) => c.label),
     ]],
     body: tableData,
     theme: 'grid',
@@ -557,35 +579,20 @@ export const exportTradesToPDF = (
     headStyles: {
       fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
-      fontSize: 7.5,
+      fontSize: 7.2,
       fontStyle: 'bold',
       halign: 'center',
+      cellPadding: 3,
     },
     bodyStyles: {
-      fontSize: 7,
+      fontSize: 6.8,
       textColor: [30, 41, 59],
+      cellPadding: 3,
     },
     alternateRowStyles: {
       fillColor: [248, 250, 252],
     },
-    columnStyles: {
-      0: { halign: 'center', cellWidth: 18 },
-      1: { halign: 'center', cellWidth: 48 },
-      2: { halign: 'center', cellWidth: 32 },
-      3: { halign: 'center', fontStyle: 'bold', cellWidth: 42 },
-      4: { halign: 'center', cellWidth: 36 },
-      5: { halign: 'center', cellWidth: 22 },
-      6: { halign: 'right', cellWidth: 48 },
-      7: { halign: 'right', cellWidth: 48 },
-      8: { halign: 'right', cellWidth: 48 },
-      9: { halign: 'right', fontStyle: 'bold', cellWidth: 54 },
-      10: { halign: 'center', fontStyle: 'bold', cellWidth: 32 },
-      11: { halign: 'center', cellWidth: 68 },
-      12: { halign: 'center', cellWidth: 34 },
-      13: { halign: 'center', cellWidth: 28 },
-      14: { halign: 'center', cellWidth: 42 },
-      15: { halign: 'center', fontStyle: 'bold', cellWidth: 105 },
-    },
+    columnStyles: dynamicColumnStyles,
     didParseCell: (data) => {
       // Color Sof P&L column
       if (data.section === 'body' && data.column.index === 9) {
@@ -605,51 +612,59 @@ export const exportTradesToPDF = (
           data.cell.styles.textColor = [244, 63, 94];
         }
       }
-      // Reserve vertical space for all stacked chart links in Grafik Link column (index 15)
-      if (data.section === 'body' && data.column.index === 15) {
+      // Separate clickable chart columns
+      if (data.section === 'body' && data.column.index >= baseColCount) {
+        const chartCol = activeChartCols[data.column.index - baseColCount];
         const tr = trades[data.row.index];
-        const links = tr ? getTradeChartLinks(tr) : [];
-        if (links.length > 0) {
+        const urls = tr && chartCol ? getFieldUniqueUrls(tr[chartCol.key]) : [];
+        if (urls.length > 0) {
           data.cell.styles.textColor = [37, 99, 235]; // Royal blue link
-          data.cell.styles.minCellHeight = links.length * 9.5 + 6;
+          if (urls.length > 1) {
+            data.cell.styles.minCellHeight = urls.length * 9.5 + 6;
+          }
+        } else {
+          data.cell.styles.textColor = [148, 163, 184];
+          data.cell.styles.fontStyle = 'normal';
         }
       }
     },
     willDrawCell: (data) => {
-      // Clear default autoTable text on Grafik Link cells with URLs so we draw each clickable line precisely
-      if (data.section === 'body' && data.column.index === 15) {
+      // Clear default text on chart cells with URLs so each link draws cleanly with exact hit box
+      if (data.section === 'body' && data.column.index >= baseColCount) {
+        const chartCol = activeChartCols[data.column.index - baseColCount];
         const tr = trades[data.row.index];
-        const links = tr ? getTradeChartLinks(tr) : [];
-        if (links.length > 0) {
+        const urls = tr && chartCol ? getFieldUniqueUrls(tr[chartCol.key]) : [];
+        if (urls.length > 0) {
           data.cell.text = [];
         }
       }
     },
     didDrawCell: (data) => {
-      // Draw each chart link in sequence with its own clickable link region
-      if (data.section === 'body' && data.column.index === 15) {
+      if (data.section === 'body' && data.column.index >= baseColCount) {
+        const chartCol = activeChartCols[data.column.index - baseColCount];
         const tr = trades[data.row.index];
-        const links = tr ? getTradeChartLinks(tr) : [];
-        if (links.length > 0) {
+        const urls = tr && chartCol ? getFieldUniqueUrls(tr[chartCol.key]) : [];
+        if (urls.length > 0) {
           const fontSize = 6.8;
           const lineStep = 9.5;
-          const startY = data.cell.y + Math.max(3, (data.cell.height - links.length * lineStep) / 2);
+          const startY = data.cell.y + Math.max(3, (data.cell.height - urls.length * lineStep) / 2);
           const centerX = data.cell.x + data.cell.width / 2;
 
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(fontSize);
           doc.setTextColor(37, 99, 235);
 
-          links.forEach((item, i) => {
+          urls.forEach((url, i) => {
+            const label = urls.length === 1 ? 'Grafik' : `Grafik ${i + 1}`;
             const boxTopY = startY + i * lineStep;
             const baselineY = boxTopY + fontSize * 0.85;
-            doc.text(item.label, centerX, baselineY, { align: 'center' });
-            doc.link(data.cell.x + 2, boxTopY, data.cell.width - 4, lineStep, { url: item.url });
+            doc.text(label, centerX, baselineY, { align: 'center' });
+            doc.link(data.cell.x + 2, boxTopY, data.cell.width - 4, lineStep, { url });
           });
         }
       }
     },
-    margin: { left: 36, right: 36, bottom: 20 },
+    margin: { left: 24, right: 24, bottom: 20 },
   });
 
   // Save the PDF file
