@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { Trade, UserSettings, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from './disciplineGamification';
 import { buildExportFileName } from './excelExport';
+import { getEffectiveTradeTimes } from './macroTime';
 
 interface ChartLinkItem {
   label: string;
@@ -514,7 +515,7 @@ export const exportTradesToPDF = (
     return [
       idx + 1,
       t.date,
-      t.time,
+      getEffectiveTradeTimes(t.date, t.time, t.trading_session).uzbTimeStr || t.time,
       t.instrument,
       t.direction,
       t.quantity,

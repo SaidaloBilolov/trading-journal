@@ -37,6 +37,8 @@ import {
   detectMacroFromUzbTime,
   resolveUzbTimeForSessionSelection,
   convertUzbToNyTime,
+  convertNyToUzbTime,
+  getEffectiveTradeTimes,
   MACRO_DEFINITIONS,
   formatMacroUzbRange,
 } from '../utils/macroTime';
@@ -454,7 +456,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setInstrument(editTrade.instrument || 'MNQ');
       setIsCustomInstrument(!isKnownInst && !!editTrade.instrument);
       setDate(editTrade.date);
-      setTime(editTrade.time);
+      const effectiveEditTimes = getEffectiveTradeTimes(editTrade.date, editTrade.time, editTrade.trading_session);
+      setTime(effectiveEditTimes.uzbTimeStr || editTrade.time);
       setDirection(editTrade.direction);
       setQuantity(editTrade.quantity);
       setEntryPrice(editTrade.entry_price ? String(editTrade.entry_price) : '');
@@ -789,6 +792,17 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     setTime(nextTime);
     if (!isBacktest && /^\d{1,2}:\d{2}$/.test(nextTime)) {
       const detected = detectMacroFromUzbTime(date, nextTime);
+      setTradingSession(detected.sessionValue);
+      setIsCustomSession(false);
+    }
+  };
+
+  const handleNyTimeChange = (nextNyTime: string) => {
+    if (!/^\d{1,2}:\d{2}$/.test(nextNyTime)) return;
+    const { uzbTimeStr } = convertNyToUzbTime(date, nextNyTime);
+    setTime(uzbTimeStr);
+    if (!isBacktest) {
+      const detected = detectMacroFromUzbTime(date, uzbTimeStr);
       setTradingSession(detected.sessionValue);
       setIsCustomSession(false);
     }
@@ -1179,8 +1193,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                   </div>
                 </div>
 
-                {/* Date, Editable UZB Time (with auto NY Macro sync) & Emotion */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {/* Date, Dual UZB <-> NY Time Inputs & Emotion */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
                     <label className="block text-slate-300 font-medium mb-1">
                       Дата (Sana) <span className="text-emerald-400">*</span>
@@ -1195,16 +1209,9 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                   </div>
 
                   <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-slate-300 font-medium">
-                        Vaqt (UZB) <span className="text-emerald-400">*</span>
-                      </label>
-                      {!isBacktest && (
-                        <span className="text-[10px] font-mono text-cyan-400">
-                          NY: {liveMacroDetection.nyInfo.nyTimeStr} {liveMacroDetection.nyInfo.tzLabel}
-                        </span>
-                      )}
-                    </div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      Vaqt (UZB 🇺🇿)
+                    </label>
                     <input
                       type="time"
                       value={time}
@@ -1212,13 +1219,30 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-500"
                     />
                     {!isBacktest && (
-                      <div className="mt-1 flex items-center justify-between gap-1 text-[10px] font-mono">
-                        <span className="text-emerald-400 truncate" title={liveMacroDetection.sessionValue}>
-                          {liveMacroDetection.isMacro ? '⏰ ' : '📍 '}
-                          {MACRO_DEFINITIONS.find((m) => m.value === liveMacroDetection.sessionValue)?.shortLabel || liveMacroDetection.sessionValue}
-                        </span>
-                        <span className="text-slate-400 shrink-0">{liveMacroDetection.uzbRange}</span>
-                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 mt-1 block truncate">
+                        {liveMacroDetection.uzbRange}
+                      </span>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 font-medium mb-1">
+                      NY Vaqti ({liveMacroDetection.nyInfo.tzLabel} 🇺🇸)
+                    </label>
+                    <input
+                      type="time"
+                      value={liveMacroDetection.nyInfo.nyTimeStr}
+                      onChange={(e) => handleNyTimeChange(e.target.value)}
+                      className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-500"
+                    />
+                    {!isBacktest && (
+                      <span
+                        className="text-[10px] font-mono text-emerald-400 mt-1 block truncate"
+                        title={liveMacroDetection.sessionValue}
+                      >
+                        {liveMacroDetection.isMacro ? '⏰ ' : '📍 '}
+                        {MACRO_DEFINITIONS.find((m) => m.value === liveMacroDetection.sessionValue)?.shortLabel || liveMacroDetection.sessionValue}
+                      </span>
                     )}
                   </div>
 

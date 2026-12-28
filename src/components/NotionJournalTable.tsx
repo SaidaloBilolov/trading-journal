@@ -16,7 +16,7 @@ import {
 import { Trade, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from '../utils/disciplineGamification';
 import { useLanguage } from '../contexts/LanguageContext';
-import { convertUzbToNyTime, detectMacroFromUzbTime } from '../utils/macroTime';
+import { getEffectiveTradeTimes } from '../utils/macroTime';
 
 interface NotionJournalTableProps {
   trades: Trade[];
@@ -402,21 +402,25 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                         )}
                       </td>
 
-                      {/* Date + Time (UZB & NY Macro) */}
+                      {/* Date + Time (UZB & NY Macro resolved from custom session time if specified) */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="font-mono text-xs text-white leading-tight">{t.date}</div>
-                        {t.time && (
-                          <div
-                            className="font-mono text-[10px] text-slate-400 flex items-center gap-1 mt-0.5"
-                            title={detectMacroFromUzbTime(t.date, t.time).sessionValue}
-                          >
-                            <span>{t.time}</span>
-                            <span>•</span>
-                            <span className="text-emerald-400">
-                              {convertUzbToNyTime(t.date, t.time).nyTimeStr} {convertUzbToNyTime(t.date, t.time).tzLabel}
-                            </span>
-                          </div>
-                        )}
+                        {(() => {
+                          const eff = getEffectiveTradeTimes(t.date, t.time, t.trading_session);
+                          if (!eff.uzbTimeStr) return null;
+                          return (
+                            <div
+                              className="font-mono text-[10px] text-slate-400 flex items-center gap-1 mt-0.5"
+                              title={eff.macroValue}
+                            >
+                              <span>{eff.uzbTimeStr}</span>
+                              <span>•</span>
+                              <span className="text-emerald-400">
+                                {eff.nyTimeStr} {eff.tzLabel}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       {/* Risk & R:R Unified */}

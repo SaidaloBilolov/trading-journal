@@ -25,6 +25,7 @@ import { Trade, UserSettings } from '../types/journal';
 import { calculateDisciplineGamification } from '../utils/disciplineGamification';
 import { useLanguage, MONTH_NAMES } from '../contexts/LanguageContext';
 import { CalendarShareCardModal } from './CalendarShareCardModal';
+import { getEffectiveTradeTimes } from '../utils/macroTime';
 
 interface TradifyDashboardProps {
   trades: Trade[];
@@ -1246,7 +1247,10 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                           </span>
                         </div>
                         <span className="text-[10px] text-slate-500 font-mono mt-0.5 block">
-                          {t.date}{t.time ? ` • ${t.time}` : ''}
+                          {(() => {
+                            const eff = getEffectiveTradeTimes(t.date, t.time, t.trading_session);
+                            return eff.uzbTimeStr ? `${t.date} • ${eff.uzbTimeStr} (${eff.nyTimeStr} ${eff.tzLabel})` : t.date;
+                          })()}
                         </span>
                       </div>
 

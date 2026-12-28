@@ -191,9 +191,108 @@ export const getNyToUzbOffsetHours = (dateStr: string): number => {
   return convertUzbToNyTime(dateStr, '19:50').uzbOffsetHours;
 };
 
+/**
+ * Converts a trade date + New York time (EST/EDT) into exact Uzbekistan local time (UTC+5).
+ */
+export const convertNyToUzbTime = (dateStr: string, nyTimeStr: string): { uzbTimeStr: string; tzLabel: 'EST' | 'EDT'; offsetHours: number } => {
+  const parsed = parseTimeParts(nyTimeStr) || { hour: 9, minute: 50 };
+  const nyInfo = convertUzbToNyTime(dateStr, '19:50'); // determines EST (+10) vs EDT (+9) on that date
+  const totalUzbMin = parsed.hour * 60 + parsed.minute + nyInfo.uzbOffsetHours * 60;
+  return {
+    uzbTimeStr: formatMinutes(totalUzbMin),
+    tzLabel: nyInfo.tzLabel,
+    offsetHours: nyInfo.uzbOffsetHours,
+  };
+};
+
 export const formatMacroUzbRange = (dateStr: string, def: MacroDefinition): string => {
   const offsetMin = getNyToUzbOffsetHours(dateStr) * 60;
   return `${formatMinutes(def.nyStartMin + offsetMin)}–${formatMinutes(def.nyEndMin + offsetMin)} UZB`;
+};
+
+const PRESET_SESSION_VALUES = new Set(MACRO_DEFINITIONS.map((m) => m.value));
+
+/**
+ * Extracts a user-typed clock time from a custom trading_session string
+ * (e.g. "После открытия рынка (9:38) 9:38 da bozorga kirdm" -> NY 09:38 -> UZB 19:38),
+ * ignoring built-in preset labels.
+ */
+export const extractExplicitTimeFromCustomSession = (
+  dateStr: string,
+  sessionText?: string
+): { uzbTimeStr: string; nyTimeStr: string; tzLabel: 'EST' | 'EDT' } | null => {
+  if (!sessionText) return null;
+  const trimmed = sessionText.trim();
+  if (!trimmed || PRESET_SESSION_VALUES.has(trimmed)) return null;
+
+  // Match all HH:MM or H:MM tokens
+  const matches = Array.from(trimmed.matchAll(/(\d{1,2})[:.](\d{2})/g));
+  if (matches.length === 0) return null;
+
+  // Use the last single explicit time if multiple exist, or the first if range
+  const lastMatch = matches[matches.length - 1];
+  const h = Number(lastMatch[1]);
+  const m = Number(lastMatch[2]);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+
+  const padded = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  const lower = trimmed.toLowerCase();
+
+  // Explicitly tagged UZB or Tashkent evening/late-night hours (16:01..23:59 or 00:00..01:59)
+  const isExplicitUzb =
+    lower.includes('uzb') ||
+    lower.includes('toshk') ||
+    lower.includes('tashk') ||
+    h >= 16 ||
+    h <= 1;
+
+  // Explicitly tagged NY/EST/EDT/AM/PM/открытия or standard NY session hours (02:00..15:59 without uzb tag)
+  const isExplicitNy =
+    !lower.includes('uzb') &&
+    (lower.includes('ny') ||
+      lower.includes('est') ||
+      lower.includes('edt') ||
+      lower.includes('открытия') ||
+      lower.includes('am') ||
+      lower.includes('pm') ||
+      lower.includes('macro') ||
+      (h >= 2 && h <= 15));
+
+  if (isExplicitNy && !isExplicitUzb) {
+    const conv = convertNyToUzbTime(dateStr, padded);
+    return { uzbTimeStr: conv.uzbTimeStr, nyTimeStr: padded, tzLabel: conv.tzLabel };
+  }
+
+  const nyInfo = convertUzbToNyTime(dateStr, padded);
+  return { uzbTimeStr: padded, nyTimeStr: nyInfo.nyTimeStr, tzLabel: nyInfo.tzLabel };
+};
+
+export const getEffectiveTradeTimes = (
+  dateStr: string,
+  rawUzbTime?: string,
+  tradingSession?: string
+): { uzbTimeStr: string; nyTimeStr: string; tzLabel: 'EST' | 'EDT'; macroValue: string } => {
+  const fromCustom = extractExplicitTimeFromCustomSession(dateStr, tradingSession);
+  if (fromCustom) {
+    const detected = detectMacroFromUzbTime(dateStr, fromCustom.uzbTimeStr);
+    return {
+      uzbTimeStr: fromCustom.uzbTimeStr,
+      nyTimeStr: fromCustom.nyTimeStr,
+      tzLabel: fromCustom.tzLabel,
+      macroValue: detected.sessionValue,
+    };
+  }
+  const safeUzb = rawUzbTime && /^\d{1,2}[:.]\d{2}$/.test(rawUzbTime.trim()) ? rawUzbTime.trim() : '';
+  if (!safeUzb) {
+    return { uzbTimeStr: '', nyTimeStr: '', tzLabel: 'EST', macroValue: tradingSession || '' };
+  }
+  const detected = detectMacroFromUzbTime(dateStr, safeUzb);
+  return {
+    uzbTimeStr: safeUzb.padStart(5, '0'),
+    nyTimeStr: detected.nyInfo.nyTimeStr,
+    tzLabel: detected.nyInfo.tzLabel,
+    macroValue: detected.sessionValue,
+  };
 };
 
 /**
@@ -277,19 +376,14 @@ export const resolveUzbTimeForSessionSelection = (
     };
   }
 
-  // Also support manual text like "19:50", "19:50-20:10", "20:00 UZB", etc.
-  const customTimeMatch = sessionValue.match(/(\d{1,2})[:.](\d{2})/);
-  if (customTimeMatch) {
-    const h = Number(customTimeMatch[1]);
-    const m = Number(customTimeMatch[2]);
-    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
-      const uzbCandidate = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-      const detected = detectMacroFromUzbTime(dateStr, uzbCandidate);
-      return {
-        uzbTime: uzbCandidate,
-        resolvedSession: detected.sessionValue,
-      };
-    }
+  // Support manual NY or UZB time text like "9:38 da bozorga kirdm", "19:50-20:10", "20:00 UZB", etc.
+  const extracted = extractExplicitTimeFromCustomSession(dateStr, sessionValue);
+  if (extracted) {
+    const detected = detectMacroFromUzbTime(dateStr, extracted.uzbTimeStr);
+    return {
+      uzbTime: extracted.uzbTimeStr,
+      resolvedSession: detected.sessionValue,
+    };
   }
 
   return null;
