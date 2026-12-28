@@ -874,49 +874,42 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                             if (tradeOnDay) onSelectTrade(tradeOnDay);
                           }
                         }}
-                        className={`min-h-[64px] sm:min-h-[72px] rounded-2xl p-2 flex flex-col justify-between border transition-all select-none ${
+                        className={`min-h-[68px] sm:min-h-[76px] rounded-xl p-2.5 flex flex-col justify-between border transition-all select-none ${
                           hasTrades
                             ? isGreen
-                              ? 'bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/40 shadow-lg shadow-emerald-950/30 cursor-pointer hover:scale-102'
-                              : 'bg-rose-950/50 hover:bg-rose-900/60 border-rose-500/40 shadow-lg shadow-rose-950/30 cursor-pointer hover:scale-102'
+                              ? 'bg-emerald-950/35 hover:bg-emerald-900/45 border-emerald-500/35 shadow-sm cursor-pointer'
+                              : 'bg-rose-950/35 hover:bg-rose-900/45 border-rose-500/35 shadow-sm cursor-pointer'
                             : isToday
-                            ? 'bg-cyan-950/30 border-cyan-400/70 text-cyan-200'
-                            : 'bg-slate-950/70 border-slate-900/80 text-slate-600'
-                        } ${isToday ? 'ring-2 ring-cyan-400/70 shadow-lg shadow-cyan-950/40' : ''}`}
+                            ? 'bg-cyan-950/25 border-cyan-400/60 text-cyan-200'
+                            : 'bg-[#080d18] border-slate-800/60 text-slate-600'
+                        } ${isToday ? 'ring-1 ring-cyan-400/60' : ''}`}
                       >
                         {/* Day number */}
                         <div className="flex items-center justify-between gap-1">
-                          <span className={`text-[10px] font-mono font-bold ${isToday ? 'text-cyan-300' : 'text-slate-400'}`}>
-                            {String(day.dayNumber).padStart(2, '0')}
+                          <span className={`text-[11px] font-semibold tabular-nums ${isToday ? 'text-cyan-300' : hasTrades ? 'text-slate-200' : 'text-slate-600'}`}>
+                            {day.dayNumber}
                           </span>
-                          <div className="flex items-center gap-1">
-                            {isToday && (
-                              <span className="text-[8px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-mono font-bold uppercase">
-                                {tr('Bugun', 'Сег.', 'Today')}
-                              </span>
-                            )}
-                            {hasTrades && (
-                              <span className="text-[9px] font-mono text-slate-400 hidden sm:inline">
-                                {day.count} ⇄
-                              </span>
-                            )}
-                          </div>
+                          {isToday && (
+                            <span className="text-[8px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-bold uppercase">
+                              {tr('Bugun', 'Сег.', 'Today')}
+                            </span>
+                          )}
                         </div>
 
-                        {/* Day P&L content */}
+                        {/* Day P&L content (FundingPips bottom-right clean alignment) */}
                         {hasTrades ? (
-                          <div className="mt-1 text-right">
-                            <div className={`text-xs sm:text-[13px] font-bold font-mono tracking-tight ${
-                              day.pnl > 0 ? 'text-emerald-300' : day.pnl < 0 ? 'text-rose-300' : 'text-slate-300'
+                          <div className="mt-1 text-right leading-tight">
+                            <span className="text-[10px] text-slate-400 font-medium block">
+                              {day.count} ⇄
+                            </span>
+                            <div className={`text-xs sm:text-[13px] font-bold tabular-nums tracking-tight ${
+                              day.pnl > 0 ? 'text-emerald-400' : day.pnl < 0 ? 'text-rose-400' : 'text-slate-300'
                             }`}>
                               {day.pnl > 0 ? '+' : day.pnl < 0 ? '-' : ''}${Math.abs(day.pnl).toFixed(2)}
                             </div>
-                            <span className="text-[9px] font-mono text-slate-400 block sm:hidden">
-                              {day.count} ⇄
-                            </span>
                           </div>
                         ) : (
-                          <div className="text-[10px] text-slate-700 font-mono">-</div>
+                          <div className="text-[10px] text-slate-800 font-medium">—</div>
                         )}
                       </div>
                     );
@@ -1024,12 +1017,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                       </div>
 
                       <div className="text-right">
-                        <div className={`text-xs font-mono font-bold tracking-tight ${
-                          isGreen ? 'text-emerald-400' : 'text-rose-400'
+                        <div className={`text-xs font-bold tabular-nums tracking-tight ${
+                          t.net_pnl > 0 ? 'text-emerald-400' : t.net_pnl < 0 ? 'text-rose-400' : 'text-slate-300'
                         }`}>
-                          {isGreen ? '+' : ''}${t.net_pnl.toFixed(2)}
+                          {t.net_pnl > 0 ? '+' : t.net_pnl < 0 ? '-' : ''}${Math.abs(t.net_pnl).toFixed(2)}
                         </div>
-                        <span className="text-[10px] text-slate-500 font-mono">
+                        <span className="text-[10px] text-slate-500 tabular-nums">
                           {t.duration || '0m'}
                         </span>
                       </div>
