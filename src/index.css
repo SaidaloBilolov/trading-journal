@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Onest", "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Manrope", "Onest", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -14,30 +14,31 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   body {
-    background-color: #050811;
+    background-color: #05070e;
     background-image:
-      radial-gradient(ellipse 90% 50% at 50% -15%, rgba(16, 185, 129, 0.08), transparent 70%),
-      radial-gradient(ellipse 60% 45% at 88% -5%, rgba(56, 189, 248, 0.05), transparent 70%);
+      radial-gradient(ellipse 85% 45% at 50% -12%, rgba(16, 185, 129, 0.11), transparent 70%),
+      radial-gradient(ellipse 55% 40% at 90% 4%, rgba(6, 182, 212, 0.08), transparent 70%),
+      radial-gradient(ellipse 45% 35% at 8% 18%, rgba(139, 92, 246, 0.06), transparent 70%);
     background-attachment: fixed;
     color: #f8fafc;
     font-family: var(--font-sans);
     overflow-x: hidden;
-    letter-spacing: -0.011em;
+    letter-spacing: 0em;
     transition: background-color 0.25s ease, color 0.2s ease;
   }
 
   code, kbd, samp, pre, .font-mono {
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.005em;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    letter-spacing: -0.022em;
+    font-family: "Manrope", var(--font-sans);
+    letter-spacing: -0.015em;
   }
 
   /* Sleek thin scrollbar */

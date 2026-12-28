@@ -85,14 +85,14 @@ export function App() {
   const [prefillChecklistTotal, setPrefillChecklistTotal] = useState(7);
   const [prefillSessionSweep, setPrefillSessionSweep] = useState(false);
 
-  // Toast feedback & UI Theme ('light' FundingPips Daylight | 'dark' Carbon Obsidian)
+  // Toast feedback & UI Theme ('dark' Modern Carbon Obsidian default | 'light' optional)
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
-      const saved = localStorage.getItem('traderank_theme_v1');
-      return saved === 'dark' ? 'dark' : 'light';
+      const saved = localStorage.getItem('traderank_theme_v2');
+      return saved === 'light' ? 'light' : 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   });
   const lastHydratedUserIdRef = useRef<string | null>(null);
@@ -100,7 +100,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
-      localStorage.setItem('traderank_theme_v1', theme);
+      localStorage.setItem('traderank_theme_v2', theme);
     } catch {
       // ignore
     }

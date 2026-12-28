@@ -63,7 +63,7 @@ export const EquityShareCardModal: React.FC<EquityShareCardModalProps> = ({
   const { tr } = useLanguage();
   const [aspect, setAspect] = useState<'post' | 'story'>('post');
   const [hideDollar, setHideDollar] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'emerald' | 'blue' | 'gold'>('light');
+  const [theme, setTheme] = useState<'light' | 'emerald' | 'blue' | 'gold'>('emerald');
   const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState(false);
 

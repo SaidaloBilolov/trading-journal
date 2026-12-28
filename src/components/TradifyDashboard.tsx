@@ -391,94 +391,100 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   return (
     <div className="space-y-6">
 
-      {/* ⭐ 0. FUNDINGPIPS BENTO OVERVIEW STRIP (4 Clean Summary Cards) ⭐ */}
+      {/* ⭐ 0. MODERN FINTECH BENTO OVERVIEW STRIP (4 Sleek Cards) ⭐ */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
-          <span className="text-[11px] font-semibold text-slate-400 block">
-            {tr('Hisob Hajmi', 'Размер счёта', 'Account Size')}
+        <div className="bg-[#0b101d]/90 border border-white/[0.08] hover:border-emerald-500/30 transition-colors rounded-2xl p-4 shadow-lg">
+          <span className="text-[11px] font-medium text-slate-400 block">
+            {tr('Joriy Balans', 'Текущий баланс', 'Current Balance')}
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-1">
-            ${initialBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          <div className="text-xl sm:text-2xl font-extrabold text-white tabular-nums mt-1">
+            ${effectiveBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">{accountName}</span>
+          <span className="text-[11px] text-slate-400 mt-0.5 block">
+            {tr('Boshlang‘ich:', 'Старт:', 'Start:')} ${initialBalance.toLocaleString('en-US')}
+          </span>
         </div>
 
-        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
-          <span className="text-[11px] font-semibold text-slate-400 block">
-            {tr('Bugungi Foyda', 'Прибыль за сегодня', "Today's Profit")}
+        <div className="bg-[#0b101d]/90 border border-white/[0.08] hover:border-emerald-500/30 transition-colors rounded-2xl p-4 shadow-lg">
+          <span className="text-[11px] font-medium text-slate-400 block">
+            {tr('Umumiy Sof Foyda', 'Общая прибыль', 'Total Net P&L')}
           </span>
-          <div className={`text-lg sm:text-xl font-extrabold tabular-nums mt-1 ${
+          <div className={`text-xl sm:text-2xl font-extrabold tabular-nums mt-1 ${
+            totalNetPnl > 0 ? 'text-emerald-400' : totalNetPnl < 0 ? 'text-rose-400' : 'text-white'
+          }`}>
+            {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)}
+          </div>
+          <span className={`text-[11px] font-semibold mt-0.5 block tabular-nums ${totalNetPnl >= 0 ? 'text-emerald-400/90' : 'text-rose-400/90'}`}>
+            {initialBalance > 0 ? `${((totalNetPnl / initialBalance) * 100) >= 0 ? '+' : ''}${((totalNetPnl / initialBalance) * 100).toFixed(2)}% ROI` : '0.00%'}
+          </span>
+        </div>
+
+        <div className="bg-[#0b101d]/90 border border-white/[0.08] hover:border-cyan-500/30 transition-colors rounded-2xl p-4 shadow-lg">
+          <span className="text-[11px] font-medium text-slate-400 block">
+            {tr('Bugungi Natija', 'Итог за сегодня', "Today's P&L")}
+          </span>
+          <div className={`text-xl sm:text-2xl font-extrabold tabular-nums mt-1 ${
             todayNetPnl > 0 ? 'text-emerald-400' : todayNetPnl < 0 ? 'text-rose-400' : 'text-white'
           }`}>
             {todayNetPnl > 0 ? '+' : todayNetPnl < 0 ? '-' : ''}${Math.abs(todayNetPnl).toFixed(2)}
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block">
+          <span className="text-[11px] text-slate-400 mt-0.5 block">
             {todayTradeCount} {tr('ta sdelka bugun', 'сделок сегодня', 'trades today')}
           </span>
         </div>
 
-        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
-          <span className="text-[11px] font-semibold text-slate-400 block">
-            {tr('Joriy Balans', 'Текущий баланс', 'Current Balance')}
-          </span>
-          <div className="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-1">
-            ${effectiveBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </div>
-          <span className={`text-[10px] font-bold mt-0.5 block tabular-nums ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)} ({initialBalance > 0 ? `${((totalNetPnl / initialBalance) * 100) >= 0 ? '+' : ''}${((totalNetPnl / initialBalance) * 100).toFixed(2)}%` : '0%'})
-          </span>
-        </div>
-
-        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
-          <span className="text-[11px] font-semibold text-slate-400 block">
+        <div className="bg-[#0b101d]/90 border border-white/[0.08] hover:border-amber-500/30 transition-colors rounded-2xl p-4 shadow-lg">
+          <span className="text-[11px] font-medium text-slate-400 block">
             {tr('Intizom & Daraja', 'Дисциплина и ранг', 'Discipline & Rank')}
           </span>
-          <div className="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-1 flex items-center gap-1.5">
+          <div className="text-xl sm:text-2xl font-extrabold text-white tabular-nums mt-1 flex items-center gap-1.5">
             <span>{gamification.currentRank.badgeIcon}</span>
             <span>{gamification.disciplineScore}%</span>
           </div>
-          <span className="text-[10px] text-amber-400 font-bold mt-0.5 block">
+          <span className="text-[11px] text-amber-400 font-semibold mt-0.5 block">
             LVL {gamification.currentRank.level} • {gamification.totalXp > 0 ? `+${gamification.totalXp}` : gamification.totalXp} XP
           </span>
         </div>
       </div>
 
-      {/* ⭐ FUNDINGPIPS 2-COLUMN HERO: SCORE RADAR (LEFT) & BALANCE/EQUITY PROGRESS (RIGHT) ⭐ */}
+      {/* ⭐ ULTRA-MODERN 2-COLUMN BENTO HERO: EDGE RADAR (LEFT) & RISK SHIELD (RIGHT) ⭐ */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Left: Royal Navy Score Radar Card */}
+        {/* Left: Cyber Glass Edge Score & Execution Radar */}
         <div
           onClick={onNavigateToGamification}
-          className="keep-dark-card rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer group transition-transform hover:-translate-y-0.5"
+          className="relative overflow-hidden bg-gradient-to-br from-[#0c1424] via-[#0e192d] to-[#080d18] border border-emerald-500/25 hover:border-emerald-400/50 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer group transition-all"
         >
-          <div className="flex flex-col justify-between h-full w-full sm:w-auto space-y-4">
+          <div className="absolute -top-16 -left-16 w-48 h-48 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-16 -right-16 w-48 h-48 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col justify-between h-full w-full sm:w-auto space-y-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-sky-300">
-                  TradeRank Score
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  Edge Score
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white font-semibold">
+                <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">
                   {gamification.currentRank.titleUz}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-300/80 mt-1 max-w-[210px]">
-                {tr('Consistency, SL, WR va R:R asosida umumiy reyting', 'Рейтинг по дисциплине, SL, WR и R:R', 'Composite score from Consistency, SL, WR & R:R')}
+              <p className="text-xs text-slate-400 mt-1.5 max-w-[230px]">
+                {tr('Consistency, SL intizomi, Win Rate va R:R ko‘rsatkichi', 'Рейтинг по дисциплине, SL, Win Rate и R:R', 'Execution rating across Consistency, SL, WR & R:R')}
               </p>
             </div>
 
             <div>
-              <div className="text-4xl font-extrabold text-white tabular-nums tracking-tight">
+              <div className="text-4xl font-extrabold bg-gradient-to-r from-white via-emerald-200 to-cyan-300 bg-clip-text text-transparent tabular-nums tracking-tight">
                 {radarScore}
               </div>
-              <span className="text-[11px] text-emerald-300 font-semibold mt-1 inline-flex items-center gap-1 group-hover:underline">
-                {tr('Intizom & XP bo‘limini ochish →', 'Открыть Дисциплину и XP →', 'Open Discipline & XP →')}
+              <span className="text-xs text-cyan-400 font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                {tr('Intizom & XP markaziga o‘tish →', 'Открыть Дисциплину и XP →', 'Open Discipline & XP Hub →')}
               </span>
             </div>
           </div>
 
           {/* Diamond Radar SVG */}
-          <div className="shrink-0">
+          <div className="relative z-10 shrink-0">
             <svg viewBox="0 0 150 140" className="w-44 h-40">
-              {/* Concentric Diamonds */}
               {[1, 0.75, 0.5, 0.25].map((scale) => {
                 const r = rScale * scale;
                 return (
@@ -486,34 +492,30 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                     key={scale}
                     points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
                     fill="none"
-                    stroke="rgba(148, 163, 184, 0.25)"
+                    stroke="rgba(148, 163, 184, 0.2)"
                     strokeWidth="1"
                   />
                 );
               })}
-              {/* Cross Axes */}
-              <line x1={cx} y1={cy - rScale} x2={cx} y2={cy + rScale} stroke="rgba(148,163,184,0.22)" strokeWidth="1" />
-              <line x1={cx - rScale} y1={cy} x2={cx + rScale} y2={cy} stroke="rgba(148,163,184,0.22)" strokeWidth="1" />
+              <line x1={cx} y1={cy - rScale} x2={cx} y2={cy + rScale} stroke="rgba(148,163,184,0.18)" strokeWidth="1" />
+              <line x1={cx - rScale} y1={cy} x2={cx + rScale} y2={cy} stroke="rgba(148,163,184,0.18)" strokeWidth="1" />
 
-              {/* User Data Polygon */}
               <polygon
                 points={radarPolyPoints}
-                fill="rgba(56, 189, 248, 0.24)"
-                stroke="#ffffff"
+                fill="rgba(16, 185, 129, 0.22)"
+                stroke="#34d399"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
-              {/* Vertex Dots */}
               {[
                 [cx, cy - clampR(consistencyRatio)],
                 [cx + clampR(slUsageRatio), cy],
                 [cx, cy + clampR(wrRatio)],
                 [cx - clampR(rrRatioNorm), cy],
               ].map(([px, py], i) => (
-                <circle key={i} cx={px} cy={py} r="3" fill="#ffffff" />
+                <circle key={i} cx={px} cy={py} r="3.5" fill="#34d399" />
               ))}
 
-              {/* Axis Labels */}
               <text x={cx} y={11} textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontWeight="600">Consistency</text>
               <text x={cx + rScale + 6} y={cy + 3} textAnchor="start" fill="#cbd5e1" fontSize="9.5" fontWeight="600">SL</text>
               <text x={cx} y={135} textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontWeight="600">WR</text>
@@ -523,63 +525,62 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Right: Balance, Drawdown Buffer & Quick Actions Card */}
-        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+        <div className="bg-[#0b101d]/90 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col justify-between space-y-4">
           {/* Balance Progress */}
           <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-slate-400 font-semibold">{tr('Balans', 'Баланс', 'Balance')}</span>
+            <div className="flex items-center justify-between text-xs mb-2">
+              <span className="text-slate-400 font-semibold">{tr('Balans Dinamikasi', 'Динамика баланса', 'Balance Trajectory')}</span>
               <span className="text-base sm:text-lg font-extrabold text-white tabular-nums">
                 ${effectiveBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-slate-900 border border-white/[0.08] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#0b2a5b] transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-500"
                 style={{ width: `${balanceGrowthPct}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
-              <span>{tr('Sliv', 'Лимит', 'Limit')}: ${ddLim.toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 tabular-nums">
+              <span>{tr('Sliv chegarasi', 'Лимит просадки', 'Drawdown Limit')}: <strong className="text-rose-400">${ddLim.toLocaleString('en-US', { maximumFractionDigits: 0 })}</strong></span>
               <span>
-                ${effectivePeak.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
-                <strong className="text-emerald-400">Max</strong>
+                {tr('Pik:', 'Пик:', 'Peak:')} ${effectivePeak.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
           </div>
 
           {/* Safe Drawdown Buffer Progress */}
           <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
+            <div className="flex items-center justify-between text-xs mb-2">
               <span className="text-slate-400 font-semibold">
                 {isStaticDD ? tr('Statik Bufer', 'Статик Буфер', 'Static Buffer') : tr('Trailing Bufer', 'Trailing Буфер', 'Trailing Buffer')}
               </span>
-              <span className="text-base sm:text-lg font-extrabold text-emerald-400 tabular-nums">
+              <span className={`text-base sm:text-lg font-extrabold tabular-nums ${bufferPct <= 25 ? 'text-rose-400' : 'text-emerald-400'}`}>
                 ${safeBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-slate-900 border border-white/[0.08] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${
-                  bufferPct <= 25 ? 'bg-rose-500' : bufferPct <= 50 ? 'bg-amber-500' : 'bg-emerald-500'
+                  bufferPct <= 25 ? 'bg-rose-500' : bufferPct <= 50 ? 'bg-amber-400' : 'bg-gradient-to-r from-emerald-500 to-teal-400'
                 }`}
                 style={{ width: `${bufferPct}%` }}
               />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-              <span>Streak: <strong className="text-white">{gamification.streakNoBreach}</strong></span>
-              <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
+              <span>{tr('Seriya:', 'Серия:', 'Clean Streak:')} <strong className="text-white">{gamification.streakNoBreach}</strong></span>
+              <div className="flex items-center gap-2.5">
                 {onAddTrade && (
-                  <button onClick={onAddTrade} className="text-emerald-400 font-bold hover:underline cursor-pointer">
+                  <button onClick={onAddTrade} className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold hover:bg-emerald-500/25 transition cursor-pointer">
                     + {tr('Sdelka', 'Сделка', 'Trade')}
                   </button>
                 )}
                 {onExportPDF && (
-                  <button onClick={onExportPDF} className="text-slate-400 hover:text-white font-semibold cursor-pointer">
+                  <button onClick={onExportPDF} className="px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 font-semibold transition cursor-pointer">
                     PDF
                   </button>
                 )}
                 {onExportExcel && (
-                  <button onClick={onExportExcel} className="text-slate-400 hover:text-white font-semibold cursor-pointer">
+                  <button onClick={onExportExcel} className="px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 font-semibold transition cursor-pointer">
                     CSV
                   </button>
                 )}

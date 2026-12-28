@@ -122,7 +122,7 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
 }) => {
   const { tr } = useLanguage();
   const [aspect, setAspect] = useState<'post' | 'story'>('post');
-  const [selectedBgId, setSelectedBgId] = useState<string>('fundingpips-light');
+  const [selectedBgId, setSelectedBgId] = useState<string>('default-dark');
   const [customBgs, setCustomBgs] = useState<BackgroundPreset[]>(() => {
     try {
       const raw = localStorage.getItem(CUSTOM_BG_STORAGE_KEY);
