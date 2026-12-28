@@ -120,142 +120,132 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
   };
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      
-      {/* 1. HERO SPOTLIGHT BANNER: RANK, XP PROGRESS & HIGH-IMPACT METRICS */}
+    <div className="space-y-5 animate-fadeIn">
+      {/* 1. CLEAN RANK & XP PROGRESS CARD */}
       <div className={`bg-[#0b101b] rounded-2xl p-5 sm:p-6 shadow-sm space-y-5 border ${
         isNegativeXp ? 'border-rose-500/40' : 'border-slate-800'
       }`}>
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 pb-5 border-b border-slate-800">
-          
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-800">
           {/* Rank Title & Level Info */}
-          <div className="flex items-center gap-4 sm:gap-5">
-            <div className={`w-16 h-16 sm:w-20 sm:h-20 rounded-3xl border-2 flex items-center justify-center text-3xl sm:text-4xl shadow-xl shrink-0 transform hover:scale-105 transition-transform duration-300 ${
+          <div className="flex items-center gap-4">
+            <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center text-2xl shrink-0 ${
               isNegativeXp
-                ? 'bg-rose-500/15 border-rose-500/40 shadow-rose-950/40'
-                : `${rankColorStyles.badgeBg} ${rankColorStyles.badgeBorder} shadow-emerald-950/50`
+                ? 'bg-rose-500/15 border-rose-500/35'
+                : `${rankColorStyles.badgeBg} ${rankColorStyles.badgeBorder}`
             }`}>
               {isNegativeXp ? '⚠️' : gamification.currentRank.badgeIcon}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full ${rankColorStyles.badgeBg} ${rankColorStyles.badgeText} border ${rankColorStyles.badgeBorder} font-bold shadow-sm`}>
+                <span className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md ${rankColorStyles.badgeBg} ${rankColorStyles.badgeText} font-semibold`}>
                   LEVEL {gamification.currentRank.level}
                 </span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-200 border border-slate-700/70 font-medium">
+                <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-slate-400 font-medium">
                   {accountName}
                 </span>
                 {isNegativeXp && (
-                  <span className="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/35 font-bold">
-                    {tr('Intizom Qarzi • Recovery', 'Долг дисциплины • Восстановление', 'Discipline Debt • Recovery')}
+                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 font-semibold">
+                    {tr('Tiklanish', 'Восстановление', 'Recovery')}
                   </span>
                 )}
               </div>
-              <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight mt-1.5">
+              <h2 className="text-lg sm:text-2xl font-bold text-white tracking-tight mt-1">
                 {gamification.currentRank.titleUz}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
                 {tr(
-                  'Miyani puldan ($ PnL) emas, 100% intizomli harakatdan dopamin olishga o‘rgatamiz! (One Good Trade)',
-                  'Учим мозг получать дофамин не от денег ($), а от 100% дисциплины! (One Good Trade)',
-                  'Train your brain to seek dopamine from 100% disciplined execution over random P&L!'
+                  'Pulga emas, 100% intizomli ijroga e’tibor qarating (One Good Trade).',
+                  'Фокус не на деньгах, а на 100% дисциплине исполнения (One Good Trade).',
+                  'Focus on 100% disciplined execution over random P&L (One Good Trade).'
                 )}
               </p>
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end">
+          {/* Single-line Compact Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={onOpenNewTrade}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>{tr('Sdelka (Checklist)', 'Сделка (Чек-лист)', 'Trade (Checklist)')}</span>
+              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+              <span>{tr('Checklist Sdelka', 'Сделка', 'Checklist Trade')}</span>
             </button>
             <button
+              type="button"
               onClick={() => setIsShareOpen(true)}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-medium text-xs transition cursor-pointer"
-              title={tr('Post / Story uchun rasm va tekshirish linki', 'Карточка для Поста/Сторис и ссылка-аудит', 'Post/Story card & Audit link')}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-medium text-xs transition cursor-pointer whitespace-nowrap"
+              title={tr('Post / Story kartasi va audit linki', 'Карточка для Поста/Сторис и ссылка', 'Post/Story card & Audit link')}
             >
               <Share2 className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{tr('Post / Story & Link', 'Пост / Сторис & Ссылка', 'Post / Story & Link')}</span>
+              <span>{tr('Post / Story', 'Пост / Сторис', 'Post / Story')}</span>
             </button>
             <button
+              type="button"
               onClick={onExportPDF}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 text-slate-200 font-semibold text-xs transition shadow-sm"
-              title={tr('Intizom auditi va hisobotini PDF formatida yuklab olish', 'Скачать PDF-аудит дисциплины', 'Download PDF discipline audit')}
+              className="p-2 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium text-xs flex items-center gap-1 transition cursor-pointer"
+              title={tr('PDF Audit yuklab olish', 'Скачать PDF', 'Download PDF')}
             >
-              <FileText className="w-4 h-4 text-rose-400" />
-              <span>PDF Audit</span>
+              <FileText className="w-3.5 h-3.5 text-rose-400" />
+              <span>PDF</span>
             </button>
             <button
+              type="button"
               onClick={onExportExcel}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 hover:border-slate-600 text-slate-200 font-semibold text-xs transition shadow-sm"
-              title={tr('Sdelkalar va intizom ballarini CSV (.csv) jadvaliga ko‘chirish', 'Экспорт сделок и баллов XP в CSV', 'Export trades & XP to CSV')}
+              className="p-2 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-medium text-xs flex items-center gap-1 transition cursor-pointer"
+              title={tr('CSV yuklab olish', 'Скачать CSV', 'Download CSV')}
             >
-              <Download className="w-4 h-4 text-emerald-400" />
-              <span>CSV (.csv)</span>
+              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <span>CSV</span>
             </button>
           </div>
         </div>
 
-        {/* XP Progress Bar & Formula Ledger */}
-        <div className={`relative z-10 space-y-3 bg-slate-950/70 border p-4 sm:p-5 rounded-2xl ${
-          isNegativeXp ? 'border-rose-500/35' : 'border-slate-800/80'
-        }`}>
-          <div className="flex flex-wrap items-center justify-between text-xs gap-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="text-slate-400 font-medium">{tr('Jami Sof Ballar:', 'Итого чистых XP:', 'Total Net XP:')}</span>
-              <span className={`text-lg sm:text-xl font-extrabold font-mono px-2.5 py-0.5 rounded-xl border ${
-                isNegativeXp
-                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
-                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+        {/* Flat XP Progress Bar */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between text-xs gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-slate-400 font-medium">{tr('Jami XP:', 'Итого XP:', 'Net XP:')}</span>
+              <span className={`text-base font-bold font-mono px-2.5 py-0.5 rounded-lg ${
+                isNegativeXp ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'
               }`}>
                 {formattedTotalXp}
               </span>
-              {/* Transparent Formula Breakdown */}
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                  +{gamification.earnedXp.toLocaleString()} XP {tr('yutuq', 'награда', 'earned')}
-                </span>
-                <span className="text-slate-600">/</span>
-                <span className="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-300 border border-rose-500/20">
-                  -{gamification.lostXp.toLocaleString()} XP {tr('jarima', 'штраф', 'penalty')}
-                </span>
-              </div>
+              <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
+                +{gamification.earnedXp.toLocaleString()} {tr('yutuq', 'плюс', 'earned')}
+              </span>
+              <span className="text-[11px] font-mono text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-md">
+                -{gamification.lostXp.toLocaleString()} {tr('jarima', 'штраф', 'penalty')}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 text-slate-400">
+            <div className="flex items-center gap-1.5 text-slate-400 text-xs">
               {gamification.nextRank ? (
                 <>
-                  <span>{tr('Keyingi unvon:', 'Следующий ранг:', 'Next rank:')}</span>
-                  <span className="font-bold text-white flex items-center gap-1">
-                    <span>{gamification.nextRank.badgeIcon}</span>
-                    <span>{gamification.nextRank.titleUz}</span>
+                  <span>{tr('Keyingi unvon:', 'След. ранг:', 'Next:')}</span>
+                  <span className="font-semibold text-white">
+                    {gamification.nextRank.badgeIcon} {gamification.nextRank.titleUz}
                   </span>
                   <span className={`font-mono font-semibold ${isNegativeXp ? 'text-amber-400' : 'text-emerald-400'}`}>
-                    ({(gamification.nextRank.minXp - gamification.totalXp).toLocaleString()} XP {tr('qoldi', 'осталось', 'left')})
+                    ({(gamification.nextRank.minXp - gamification.totalXp).toLocaleString()} XP)
                   </span>
                 </>
               ) : (
-                <span className="text-purple-400 font-bold flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  {tr('Maksimal Darajaga Erishildi!', 'Максимальный ранг достигнут!', 'Max Rank Reached!')}
-                </span>
+                <span className="text-emerald-400 font-semibold">{tr('Maksimal daraja!', 'Макс. ранг!', 'Max Rank!')}</span>
               )}
             </div>
           </div>
 
-          <div className="w-full bg-slate-900 rounded-full h-3.5 overflow-hidden p-0.5 border border-slate-700/60">
+          <div className="w-full bg-slate-800/80 rounded-full h-2 overflow-hidden">
             {isNegativeXp ? (
               <div
-                className="h-full rounded-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500 transition-all duration-700 shadow-md"
+                className="h-full rounded-full bg-rose-500 transition-all duration-500"
                 style={{ width: `${Math.min(100, Math.max(8, Math.round((Math.abs(gamification.totalXp) / 1000) * 100)))}%` }}
               />
             ) : (
               <div
-                className={`h-full rounded-full bg-gradient-to-r ${rankColorStyles.progressFill} transition-all duration-700 shadow-md`}
+                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
                 style={{ width: `${gamification.totalXp === 0 ? 0 : Math.max(3, gamification.levelProgressPct)}%` }}
               />
             )}
@@ -263,18 +253,20 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             {isNegativeXp ? (
-              <span className="text-rose-300 font-medium">
-                ⚠️ Manfiy balansni <strong className="text-white font-mono">0 XP</strong> ga tiklash uchun yana <strong className="text-emerald-400 font-mono">+{Math.abs(gamification.totalXp).toLocaleString()} XP</strong> ({Math.ceil(Math.abs(gamification.totalXp) / 100)} ta mukammal sdelka) kerak.
+              <span className="text-rose-400">
+                {tr('0 XP ga tiklash uchun yana', 'Для выхода в 0 XP нужно ещё', 'To recover to 0 XP:')} <strong className="font-mono">+{Math.abs(gamification.totalXp).toLocaleString()} XP</strong>
               </span>
             ) : (
               <span className="text-slate-400">
-                Daraja progressi: <strong className="text-white font-mono">{gamification.levelProgressPct}%</strong>
+                {tr('Daraja progressi:', 'Прогресс уровня:', 'Level progress:')} <strong className="text-white font-mono">{gamification.levelProgressPct}%</strong>
               </span>
             )}
 
             {recentTenTrades.length > 0 && (
               <div className="flex items-center gap-1.5">
-                <span className="text-slate-500 text-[10px] uppercase tracking-wider font-semibold">Oxirgi sdelkalar:</span>
+                <span className="text-slate-400 text-[10px] uppercase tracking-wider font-medium">
+                  {tr('Oxirgi 10 sdelka:', 'Последние 10:', 'Last 10:')}
+                </span>
                 <div className="flex items-center gap-1">
                   {recentTenTrades.map(({ trade, reward }) => (
                     <button
@@ -282,12 +274,12 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                       type="button"
                       onClick={() => onSelectTrade(trade)}
                       title={`${trade.instrument} (${trade.date}): ${reward.xp > 0 ? `+${reward.xp}` : reward.xp} XP`}
-                      className={`w-5 h-5 rounded-md text-[10px] font-bold flex items-center justify-center border transition hover:scale-110 cursor-pointer ${
+                      className={`w-5 h-5 rounded-md text-[10px] font-bold flex items-center justify-center transition hover:scale-110 cursor-pointer ${
                         reward.type === 'ONE_GOOD_TRADE'
-                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                          ? 'bg-emerald-500/15 text-emerald-400'
                           : reward.type === 'GOOD_LOSS'
-                          ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
-                          : 'bg-rose-500/20 border-rose-500/40 text-rose-300'
+                          ? 'bg-cyan-500/15 text-cyan-400'
+                          : 'bg-rose-500/15 text-rose-400'
                       }`}
                     >
                       {reward.type === 'ONE_GOOD_TRADE' ? '✓' : reward.type === 'GOOD_LOSS' ? '🛡' : '✕'}
@@ -298,347 +290,250 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             )}
           </div>
         </div>
-
-        {/* 4 High-Impact Summary Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-          
-          {/* Card 1: Discipline Score */}
-          <div className="bg-[#0b1220]/90 border border-slate-800 rounded-2xl p-4 shadow-inner flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 text-emerald-400">
-                <CheckCircle2 className="w-4 h-4" />
-                {tr('Intizom Foizi', 'Индекс дисциплины', 'Discipline Score')}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                {gamification.perfectTradesCount + gamification.goodLossCount}/{trades.length}
-              </span>
-            </div>
-            <div className="mt-3">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
-                  {gamification.disciplineScore}%
-                </span>
-                <span className="text-[11px] text-slate-400 font-medium">{tr('qoidali', 'по плану', 'compliant')}</span>
-              </div>
-              <p className="text-[10px] text-slate-500 mt-1">
-                {gamification.disciplineScore >= 80 ? tr('🟢 Ajoyib professional intizom', '🟢 Отличная про-дисциплина', '🟢 Great pro discipline') : tr('🟡 Rejaga bo‘ysunishni oshiring', '🟡 Повышайте соблюдение плана', '🟡 Improve rule adherence')}
-              </p>
-            </div>
-          </div>
-
-          {/* Card 2: Current Streak (No-Breach) */}
-          <div className="bg-[#0b1220]/90 border border-slate-800 rounded-2xl p-4 shadow-inner flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 text-amber-400">
-                <Flame className="w-4 h-4" />
-                {tr('Joriy Seriya (Streak)', 'Текущая серия', 'Current Streak')}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                NO-BREACH
-              </span>
-            </div>
-            <div className="mt-3">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono">
-                  {gamification.streakNoBreach}
-                </span>
-                <span className="text-[11px] text-slate-400 font-medium">{tr('sdelka', 'сделок', 'trades')}</span>
-              </div>
-              <p className="text-[10px] text-slate-500 mt-1">
-                {tr('Ketma-ket 100% qoidaga amal qilingan', 'Подряд сделок строго по правилам', 'Consecutive 100% rule-compliant trades')}
-              </p>
-            </div>
-          </div>
-
-          {/* Card 3: Best Streak Record */}
-          <div className="bg-[#0b1220]/90 border border-slate-800 rounded-2xl p-4 shadow-inner flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 text-cyan-400">
-                <Zap className="w-4 h-4" />
-                {tr('Rekord Seriya', 'Рекордная серия', 'Best Streak')}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                {tr('ENG YUQORI', 'РЕКОРД', 'PEAK')}
-              </span>
-            </div>
-            <div className="mt-3">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl sm:text-3xl font-extrabold text-cyan-400 font-mono">
-                  {gamification.bestStreakNoBreach}
-                </span>
-                <span className="text-[11px] text-slate-400 font-medium">{tr('sdelka', 'сделок', 'trades')}</span>
-              </div>
-              <p className="text-[10px] text-slate-500 mt-1">
-                {tr('Tarixdagi eng uzoq intizomli seriya', 'Самая длинная серия без нарушений', 'Longest streak in history')}
-              </p>
-            </div>
-          </div>
-
-          {/* Card 4: Rule Breaches vs Good Losses */}
-          <div className="bg-[#0b1220]/90 border border-slate-800 rounded-2xl p-4 shadow-inner flex flex-col justify-between">
-            <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-              <span className="flex items-center gap-1.5 text-rose-400">
-                <AlertTriangle className="w-4 h-4" />
-                {tr('Qoida Buzilishlari', 'Нарушения правил', 'Rule Breaches')}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-300 border border-rose-500/20">
-                -{gamification.lostXp.toLocaleString()} XP
-              </span>
-            </div>
-            <div className="mt-3">
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl sm:text-3xl font-extrabold text-rose-400 font-mono">
-                  {gamification.breachCount}
-                </span>
-                <span className="text-[11px] text-slate-400">{tr('ta xato', 'ошибок', 'breaches')}</span>
-              </div>
-              <p className="text-[10px] text-slate-500 mt-1">
-                {tr('Intizomli zararlar:', 'Дисциплинированных SL:', 'Good Losses:')} <span className="text-emerald-400 font-bold">{gamification.goodLossCount}</span> (+50 XP)
-              </p>
-            </div>
-          </div>
-
-        </div>
-
       </div>
 
-      {/* 2. XP YIG'ISH VA INTIZOM QOIDALARI (HOW TO EARN XP & AVOID MISTAKES) */}
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-emerald-400" />
-            <span>{tr('XP Ballari va Intizom Qoidalari', 'Баллы XP и правила дисциплины', 'XP Scoring & Discipline Rules')}</span>
-          </h2>
-          <p className="text-xs text-slate-400">
-            {tr('Har bir sdelka o‘z natijasiga emas, bajarilgan qoidalar sifatiga qarab baholanadi.', 'Каждая сделка оценивается не по деньгам, а по качеству исполнения.', 'Every trade is scored by rule execution quality rather than luck or random P&L.')}
-          </p>
+      {/* 2. SKYMETRICS 4-COLUMN KPI METRIC ROW */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {/* KPI 1: Discipline Score */}
+        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-400">{tr('Intizom Foizi', 'Дисциплина', 'Discipline')}</span>
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">
+              {gamification.perfectTradesCount + gamification.goodLossCount}/{trades.length}
+            </span>
+          </div>
+          <div className="my-2 flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-white font-mono">{gamification.disciplineScore}%</span>
+            <span className="text-[11px] text-slate-400">{tr('qoidali', 'по плану', 'compliant')}</span>
+          </div>
+          <span className="text-[11px] text-slate-400">
+            {gamification.disciplineScore >= 80
+              ? tr('Yaxshi professional intizom', 'Отличная про-дисциплина', 'Strong pro discipline')
+              : tr('Rejaga bo‘ysunishni oshiring', 'Повышайте соблюдение плана', 'Improve rule adherence')}
+          </span>
+        </div>
+
+        {/* KPI 2: Current Streak */}
+        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-400">{tr('Joriy Seriya', 'Текущая серия', 'Current Streak')}</span>
+            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400">
+              NO-BREACH
+            </span>
+          </div>
+          <div className="my-2 flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-white font-mono">{gamification.streakNoBreach}</span>
+            <span className="text-[11px] text-slate-400">{tr('sdelka', 'сделок', 'trades')}</span>
+          </div>
+          <span className="text-[11px] text-slate-400">
+            {tr('Ketma-ket qoidali sdelkalar', 'Подряд строго по плану', 'Consecutive clean trades')}
+          </span>
+        </div>
+
+        {/* KPI 3: Best Streak */}
+        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-400">{tr('Rekord Seriya', 'Рекордная серия', 'Best Streak')}</span>
+            <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400">
+              {tr('REKORD', 'РЕКОРД', 'PEAK')}
+            </span>
+          </div>
+          <div className="my-2 flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-white font-mono">{gamification.bestStreakNoBreach}</span>
+            <span className="text-[11px] text-slate-400">{tr('sdelka', 'сделок', 'trades')}</span>
+          </div>
+          <span className="text-[11px] text-slate-400">
+            {tr('Tarixdagi eng uzun seriya', 'Лучшая серия в истории', 'All-time clean record')}
+          </span>
+        </div>
+
+        {/* KPI 4: Rule Breaches */}
+        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-slate-400">{tr('Qoida Buzilishi', 'Нарушения', 'Rule Breaches')}</span>
+            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400">
+              -{gamification.lostXp.toLocaleString()} XP
+            </span>
+          </div>
+          <div className="my-2 flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-white font-mono">{gamification.breachCount}</span>
+            <span className="text-[11px] text-slate-400">{tr('ta xato', 'ошибок', 'breaches')}</span>
+          </div>
+          <span className="text-[11px] text-slate-400">
+            {tr('Intizomli SL:', 'Хороших SL:', 'Good Losses:')} <strong className="text-emerald-400 font-mono">{gamification.goodLossCount}</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* 3. XP YIG'ISH VA INTIZOM QOIDALARI */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-white">
+              {tr('XP Ballari va Baholash Tizimi', 'Баллы XP и правила оценки', 'XP Scoring Rules')}
+            </h3>
+            <p className="text-xs text-slate-400">
+              {tr('Har bir sdelka natijasi emas, qoidalar ijrosiga qarab baholanadi', 'Оценка по качеству исполнения правил, а не по деньгам', 'Trades are graded strictly by playbook compliance')}
+            </p>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          
           {/* Card 1: One Good Trade */}
-          <div className="bg-gradient-to-b from-emerald-950/30 to-[#07131b] border border-emerald-500/40 rounded-3xl p-5 shadow-lg relative overflow-hidden flex flex-col justify-between">
-            <div className="space-y-3">
+          <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-xl text-emerald-400">
-                  🏆
+                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+                  <Trophy className="w-4 h-4" />
                 </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono font-bold text-xs">
+                <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono font-semibold text-xs">
                   +100 XP
                 </span>
               </div>
-              <h3 className="text-base font-bold text-white">One Good Trade (Mukammal Ijro)</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                100% barcha checklist qoidalariga amal qilingan va foyda bilan yopilgan sdelka. Barcha shartlar bekamu-ko‘st bajarilgan!
+              <h4 className="text-sm font-semibold text-white">One Good Trade</h4>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {tr(
+                  '100% barcha checklist qoidalariga amal qilingan va foyda bilan yopilgan mukammal sdelka.',
+                  'Сделка, закрытая в плюс при 100% соблюдении всех правил чек-листа.',
+                  'Winning trade executed with 100% checklist compliance.'
+                )}
               </p>
-              <div className="bg-emerald-950/40 border border-emerald-500/20 rounded-xl p-3 text-[11px] text-emerald-300 italic">
-                “Bitta ajoyib sdelka qiling, keyin navbatdagi ajoyib sdelka ustida ishlang. Foyda esa to‘g‘ri harakatlarning nojo‘ya natijasidir.”
-              </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-emerald-900/40 flex items-center justify-between text-xs text-emerald-400 font-semibold">
-              <span>Sizda: {gamification.perfectTradesCount} ta</span>
-              <span>Jami: +{gamification.perfectTradesCount * 100} XP</span>
+            <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{gamification.perfectTradesCount} {tr('ta sdelka', 'сд.', 'trades')}</span>
+              <span className="text-emerald-400 font-semibold">+{gamification.perfectTradesCount * 100} XP</span>
             </div>
           </div>
 
           {/* Card 2: Good Loss */}
-          <div className="bg-gradient-to-b from-cyan-950/30 to-[#07131b] border border-cyan-500/40 rounded-3xl p-5 shadow-lg relative overflow-hidden flex flex-col justify-between">
-            <div className="space-y-3">
+          <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-xl text-cyan-400">
-                  🛡️
+                <div className="w-8 h-8 rounded-xl bg-cyan-500/15 flex items-center justify-center text-cyan-400">
+                  <ShieldCheck className="w-4 h-4" />
                 </div>
-                <span className="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono font-bold text-xs">
+                <span className="px-2.5 py-0.5 rounded-md bg-cyan-500/15 text-cyan-400 font-mono font-semibold text-xs">
                   +50 XP
                 </span>
               </div>
-              <h3 className="text-base font-bold text-white">Good Loss (Intizomli Zarar)</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Stop Loss urildi, lekin sdelka 100% qoidalar (sweep, POI, risk nazorati) asosida ochilgan. SL surilmadi, risk qat’iy saqlandi!
+              <h4 className="text-sm font-semibold text-white">Good Loss ({tr('Intizomli Zarar', 'Дисциплинированный SL', 'Clean SL')})</h4>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {tr(
+                  'Stop Loss urildi, lekin sweep, POI va risk qoidalari 100% saqlandi. SL orqaga surilmadi.',
+                  'Сработал Stop Loss, но sweep, POI и риск соблюдены на 100% без сдвига SL.',
+                  'Stopped out while following sweep, POI and fixed risk with zero SL widening.'
+                )}
               </p>
-              <div className="bg-cyan-950/40 border border-cyan-500/20 rounded-xl p-3 text-[11px] text-cyan-300 italic">
-                “Zarar — bu treyding biznesining tabiiy xarajatidir. Intizomli zarar qilgan treyder g‘olibdir, chunki uning kapitali omon qoladi.”
-              </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-cyan-900/40 flex items-center justify-between text-xs text-cyan-400 font-semibold">
-              <span>Sizda: {gamification.goodLossCount} ta</span>
-              <span>Jami: +{gamification.goodLossCount * 50} XP</span>
+            <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{gamification.goodLossCount} {tr('ta sdelka', 'сд.', 'trades')}</span>
+              <span className="text-cyan-400 font-semibold">+{gamification.goodLossCount * 50} XP</span>
             </div>
           </div>
 
           {/* Card 3: Rule Breach */}
-          <div className="bg-gradient-to-b from-rose-950/30 to-[#15070a] border border-rose-500/40 rounded-3xl p-5 shadow-lg relative overflow-hidden flex flex-col justify-between">
-            <div className="space-y-3">
+          <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-2xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-xl text-rose-400">
-                  ⚠️
+                <div className="w-8 h-8 rounded-xl bg-rose-500/15 flex items-center justify-center text-rose-400">
+                  <AlertTriangle className="w-4 h-4" />
                 </div>
-                <span className="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-mono font-bold text-xs">
+                <span className="px-2.5 py-0.5 rounded-md bg-rose-500/15 text-rose-400 font-mono font-semibold text-xs">
                   -200 XP
                 </span>
               </div>
-              <h3 className="text-base font-bold text-white">Rule Breach (Qoida Buzilishi)</h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Qoidalar buzildi: FOMO, likvidlik olinmasdan kirish, Stop Loss surish, avtobusda/ko‘chada savdo qilish yoki riskni oshirib yuborish.
+              <h4 className="text-sm font-semibold text-white">Rule Breach ({tr('Qoida Buzilishi', 'Нарушение правил', 'Breach')})</h4>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {tr(
+                  'FOMO, likvidliksiz kirish, Stop Loss surish yoki ruxsat etilgan risk limitini oshirib yuborish.',
+                  'FOMO, вход без ликвидности, сдвиг Stop Loss или превышение допустимого риска.',
+                  'FOMO entry, no liquidity sweep, widening Stop Loss, or oversizing risk.'
+                )}
               </p>
-              <div className="bg-rose-950/40 border border-rose-500/20 rounded-xl p-3 text-[11px] text-rose-300 italic">
-                “Qoida buzilgan sdelkadan hatto foyda ko‘rsangiz ham, bu yomon trade hisoblanadi. Chunki bu miyani noto‘g‘ri odatga o‘rgatadi.”
-              </div>
             </div>
-            <div className="mt-4 pt-3 border-t border-rose-900/40 flex items-center justify-between text-xs text-rose-400 font-semibold">
-              <span>Sizda: {gamification.breachCount} ta</span>
-              <span className="font-mono">Jami: -{gamification.lostXp.toLocaleString()} XP</span>
+            <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono">
+              <span className="text-slate-400">{gamification.breachCount} {tr('ta xato', 'ошиб.', 'breaches')}</span>
+              <span className="text-rose-400 font-semibold">-{gamification.lostXp.toLocaleString()} XP</span>
             </div>
           </div>
-
         </div>
       </div>
 
-      {/* 3. IDEAL TRADE'NING 5 OLTIN QOIDASI (ONE GOOD TRADE PLAYBOOK) */}
-      <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-6 sm:p-7 shadow-xl space-y-6">
+      {/* 4. IDEAL TRADE'NING 5 OLTIN QOIDASI */}
+      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div>
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Compass className="w-5 h-5 text-cyan-400" />
-            <span>100% Ideal Trade'ning 5 Oltin Qoidasi (One Good Trade Playbook)</span>
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Har bir sdelkaga kirishdan avval o‘zingizdan ushbu 5 ta shart to‘liq bajarilganini so‘rang. Ularga rioya qilsangiz, avtomatik +100 XP olasiz!
+          <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+            <Compass className="w-4 h-4 text-emerald-400" />
+            <span>{tr('Ideal Sdelkaning 5 Oltin Qoidasi', '5 золотых правил идеальной сделки', '5 Golden Rules of One Good Trade')}</span>
+          </h3>
+          <p className="text-xs text-slate-400 mt-0.5">
+            {tr('Kirishdan oldin ushbu 5 ta shart bajarilganiga ishonch hosil qiling', 'Убедитесь, что все 5 условий выполнены перед входом', 'Verify all 5 execution conditions before opening a position')}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3 sm:gap-4">
-          
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/40 transition">
-            <div className="space-y-2">
-              <span className="text-xs font-mono font-bold text-emerald-400 px-2 py-0.5 rounded-md bg-emerald-500/10 inline-block">
-                1-QOIDA
-              </span>
-              <h4 className="text-sm font-bold text-white">Likvidlik Sweep (Asia / London / NY)</h4>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Kamida 1 ta sessiya (Osiyo, London yoki Pre-market/NY) High yoki Low likvidligi olingan bo‘lishi shart. Likvidliksiz kirish taqiqlanadi!
-              </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {[
+            { num: '01', color: 'text-emerald-400 bg-emerald-500/15', title: tr('Likvidlik Sweep', 'Сбор ликвидности', 'Liquidity Sweep'), desc: tr('Asia, London yoki NY High/Low likvidligi olingan bo‘lishi shart.', 'Должна быть снята ликвидность Asia, London или NY.', 'Session High/Low liquidity must be swept first.') },
+            { num: '02', color: 'text-cyan-400 bg-cyan-500/15', title: 'HTF POI Zona', desc: tr('Katta taymfreymda aniq FVG yoki Order Block zonasi.', 'Чёткая зона FVG или Order Block на старшем TF.', 'Clear higher-timeframe FVG or Order Block POI.') },
+            { num: '03', color: 'text-purple-400 bg-purple-500/15', title: 'LTF Tasdiq (MSS)', desc: tr('M1 / M5 da struktura sinishi yoki iFVG tasdig‘i.', 'Слом структуры (MSS) или iFVG на M1 / M5.', 'Wait for M1/M5 MSS or iFVG displacement.') },
+            { num: '04', color: 'text-amber-400 bg-amber-500/15', title: tr('Aniq Target (DOL)', 'Чёткая цель (DOL)', 'Clear Target (DOL)'), desc: tr('Take Profit qarama-qarshi likvidlik zonasi (PDH/PDL)ga qo‘yiladi.', 'Take Profit ставится на противоположную ликвидность.', 'Target opposing liquidity pool cleanly.') },
+            { num: '05', color: 'text-rose-400 bg-rose-500/15', title: tr('Qat’iy Risk', 'Строгий риск', 'Strict Risk'), desc: tr('Stop Loss aslo surilmaydi, kunlik limit va risk qat’iy saqlanadi.', 'Stop Loss не двигается, риск строго в рамках плана.', 'Never widen Stop Loss; honor daily shield limits.') },
+          ].map((rule) => (
+            <div key={rule.num} className="bg-[#070b14] border border-slate-800 rounded-xl p-3.5 flex flex-col justify-between space-y-2">
+              <div className="space-y-1.5">
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md inline-block ${rule.color}`}>
+                  #{rule.num}
+                </span>
+                <h4 className="text-xs font-semibold text-white">{rule.title}</h4>
+                <p className="text-[11px] text-slate-400 leading-relaxed">{rule.desc}</p>
+              </div>
             </div>
-            <div className="mt-3 text-[10px] text-emerald-400 font-medium flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Yonilg‘i olindi</span>
-            </div>
-          </div>
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/40 transition">
-            <div className="space-y-2">
-              <span className="text-xs font-mono font-bold text-cyan-400 px-2 py-0.5 rounded-md bg-cyan-500/10 inline-block">
-                2-QOIDA
-              </span>
-              <h4 className="text-sm font-bold text-white">HTF POI (H4 / H1 FVG yoki OB)</h4>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Katta taymfreymda aniq manzil: narx nima sababdan qaytmoqda? FVG yoki Order Block zonasi bormi? O‘rtada savdo qilmang.
-              </p>
-            </div>
-            <div className="mt-3 text-[10px] text-cyan-400 font-medium flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Kontekst tasdiqlandi</span>
-            </div>
-          </div>
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/40 transition">
-            <div className="space-y-2">
-              <span className="text-xs font-mono font-bold text-purple-400 px-2 py-0.5 rounded-md bg-purple-500/10 inline-block">
-                3-QOIDA
-              </span>
-              <h4 className="text-sm font-bold text-white">LTF Tasdiq (M1 / M5 MSS yoki iFVG)</h4>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Bozor strukturasi sinishini (Market Structure Shift) yoki iFVG hosil bo‘lishini kuting. Shoshilmang, bozor o‘z yo‘lini ko‘rsatsin.
-              </p>
-            </div>
-            <div className="mt-3 text-[10px] text-purple-400 font-medium flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Struktura o‘zgardi</span>
-            </div>
-          </div>
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/40 transition">
-            <div className="space-y-2">
-              <span className="text-xs font-mono font-bold text-amber-400 px-2 py-0.5 rounded-md bg-amber-500/10 inline-block">
-                4-QOIDA
-              </span>
-              <h4 className="text-sm font-bold text-white">Aniq Target (Draw on Liquidity)</h4>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Take Profit havoga qo‘yilmaydi! Eng yaqin qarama-qarshi likvidlik maydoni (PDH/PDL yoki sessiya ekstremumi)ga qo‘yiladi.
-              </p>
-            </div>
-            <div className="mt-3 text-[10px] text-amber-400 font-medium flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Maqsad aniq</span>
-            </div>
-          </div>
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between hover:border-emerald-500/40 transition">
-            <div className="space-y-2">
-              <span className="text-xs font-mono font-bold text-rose-400 px-2 py-0.5 rounded-md bg-rose-500/10 inline-block">
-                5-QOIDA
-              </span>
-              <h4 className="text-sm font-bold text-white">Qat’iy Risk ($40–$45 / 1-2 mikro)</h4>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                Stop Loss qo‘yildimi — uni aslo orqaga surmang! Bitta sdelkaga 0.2% dan ortiq xavf qilmang. Kunlik qalqon limitini buzmang.
-              </p>
-            </div>
-            <div className="mt-3 text-[10px] text-rose-400 font-medium flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Kapital himoyalangan</span>
-            </div>
-          </div>
-
+          ))}
         </div>
       </div>
 
-      {/* 4. XATOLAR TAHLILI VA PSIXOLOGIK RETSEPTLAR (MISTAKES DIAGNOSTICS & ANTIDOTES) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        
+      {/* 5. XATOLAR DIAGNOSTIKASI & TREDER UNVONLARI */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Left: Dynamic Mistake Breakdown */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-6 shadow-xl space-y-4">
+        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-400" />
-                <span>Qaysi Xatolar Sababli XP Yo‘qotildi?</span>
+              <h3 className="text-sm font-semibold text-white">
+                {tr('Xatolar Diagnostikasi', 'Диагностика ошибок', 'Mistake Diagnostics')}
               </h3>
-              <p className="text-xs text-slate-400">Jurnalga kiritilgan sdelkalaringizdagi xatolar diagnostikasi</p>
+              <p className="text-xs text-slate-400">{tr('Qaysi xatolar sabab XP yo‘qotildi', 'Причины потери XP баллов', 'XP lost per mistake category')}</p>
             </div>
-            <span className="text-xs font-mono px-2 py-1 rounded-lg bg-rose-500/10 text-rose-300 border border-rose-500/20 font-bold">
+            <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 font-semibold">
               -{gamification.breachCount * 200} XP
             </span>
           </div>
 
           {gamification.mistakes.length === 0 ? (
-            <div className="py-8 text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 mx-auto flex items-center justify-center text-xl">
-                ✨
-              </div>
-              <p className="text-sm font-bold text-white">Qoida buzilishlari topilmadi!</p>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                Siz hozirgacha barcha sdelkalaringizda intizomni mukammal saqlagansiz. Shunday davom eting!
+            <div className="py-8 text-center space-y-1.5">
+              <p className="text-sm font-semibold text-white">{tr('Qoida buzilishlari topilmadi', 'Нарушений не найдено', 'Zero rule breaches')}</p>
+              <p className="text-xs text-slate-400">
+                {tr('Barcha sdelkalarda intizom saqlangan.', 'Дисциплина соблюдена во всех сделках.', 'Clean discipline across all trades.')}
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {gamification.mistakes.map((m, idx) => (
-                <div key={idx} className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 space-y-2">
+                <div key={idx} className="bg-[#070b14] border border-slate-800 rounded-xl p-3.5 space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-rose-300 flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-rose-400" />
+                    <span className="text-xs font-semibold text-white flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
                       {m.category}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-slate-300">
-                        {m.count} marta
-                      </span>
-                      <span className="text-xs font-mono font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
+                    <div className="flex items-center gap-2 text-xs font-mono">
+                      <span className="text-slate-400">{m.count}x</span>
+                      <span className="font-semibold text-rose-400 bg-rose-500/15 px-2 py-0.5 rounded-md">
                         -{m.lostXp} XP
                       </span>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-400 bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/60">
-                    <strong className="text-emerald-400">Dori (Maslahat): </strong> {m.tipUz}
+                  <p className="text-[11px] text-slate-400">
+                    <strong className="text-emerald-400">{tr('Yechim:', 'Решение:', 'Fix:')} </strong>
+                    {m.tipUz}
                   </p>
                 </div>
               ))}
@@ -647,154 +542,139 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
         </div>
 
         {/* Right: Trader Rank Roadmap */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-6 shadow-xl space-y-4">
+        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Award className="w-4 h-4 text-emerald-400" />
-                <span>Treder Unvonlari Yo‘l Xaritasi</span>
+              <h3 className="text-sm font-semibold text-white">
+                {tr('Treder Unvonlari Yo‘l Xaritasi', 'Карта рангов трейдера', 'Trader Rank Roadmap')}
               </h3>
-              <p className="text-xs text-slate-400">XP to‘plab yangi professional pog‘onalarni oching</p>
+              <p className="text-xs text-slate-400">{tr('XP yig‘ib yangi bosqichlarni oching', 'Открывайте новые уровни за XP', 'Unlock higher tiers with clean XP')}</p>
             </div>
-            <span className={`text-xs font-mono font-bold ${isNegativeXp ? 'text-rose-400' : 'text-emerald-400'}`}>
+            <span className={`text-xs font-mono font-semibold ${isNegativeXp ? 'text-rose-400' : 'text-emerald-400'}`}>
               {formattedTotalXp}
             </span>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {TRADER_RANKS.map((rank) => {
               const isCurrent = rank.level === gamification.currentRank.level;
               const isUnlocked = gamification.totalXp >= rank.minXp;
               const neededXp = rank.minXp - gamification.totalXp;
 
               return (
-                <div 
+                <div
                   key={rank.level}
-                  className={`p-4 rounded-2xl border transition-all ${
+                  className={`p-3.5 rounded-xl border transition-colors flex items-center justify-between gap-3 ${
                     isCurrent
                       ? isNegativeXp
-                        ? 'bg-rose-950/20 border-rose-500/40 shadow-lg shadow-rose-950/30 ring-1 ring-rose-500/25'
-                        : 'bg-emerald-950/25 border-emerald-500/50 shadow-lg shadow-emerald-950/40 ring-1 ring-emerald-500/30'
+                        ? 'bg-rose-500/10 border-rose-500/40'
+                        : 'bg-emerald-500/10 border-emerald-500/40'
                       : isUnlocked
-                      ? 'bg-slate-900/40 border-slate-800 text-slate-300'
-                      : 'bg-slate-950/40 border-slate-800/50 opacity-65'
+                      ? 'bg-[#070b14] border-slate-800'
+                      : 'bg-[#070b14] border-slate-800 opacity-60'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="text-2xl">{rank.badgeIcon}</div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold">
-                            Level {rank.level}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-xl shrink-0">{rank.badgeIcon}</span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                          LVL {rank.level}
+                        </span>
+                        <h4 className="text-xs font-semibold text-white truncate">{rank.titleUz}</h4>
+                        {isCurrent && (
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
+                            isNegativeXp ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'
+                          }`}>
+                            {isNegativeXp ? 'RECOVERY' : tr('FAOL', 'АКТИВ', 'ACTIVE')}
                           </span>
-                          <h4 className="text-sm font-bold text-white">{rank.titleUz}</h4>
-                          {isCurrent && (
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${
-                              isNegativeXp
-                                ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
-                                : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                            }`}>
-                              {isNegativeXp ? 'RECOVERY' : 'HOZIRGI FAOL'}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
-                          {rank.level === 1 && 'Boshlang‘ich intizom, Stop Loss qo‘yish va xatolarni kamaytirish.'}
-                          {rank.level === 2 && '10+ ketma-ket qoidali sdelka va hissiyotlarni to‘liq jilovlash.'}
-                          {rank.level === 3 && 'Benuqson likvidlik sweep va POI zonalarni tanlash mahorati.'}
-                          {rank.level === 4 && 'Institut darajasidagi intizom, sovuqqon ijro va eng yuqori daraja.'}
-                        </p>
+                        )}
                       </div>
+                      <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                        {rank.level === 1 && 'Stop Loss intizomi va xatolarni kamaytirish.'}
+                        {rank.level === 2 && '10+ ketma-ket qoidali sdelka va barqaror ijro.'}
+                        {rank.level === 3 && 'Aniq likvidlik sweep va POI zonalarni tanlash.'}
+                        {rank.level === 4 && 'Institut darajasidagi sovuqqon intizom.'}
+                      </p>
                     </div>
+                  </div>
 
-                    <div className="text-right shrink-0">
-                      <span className="text-xs font-mono font-bold text-slate-200 block">
-                        {rank.minXp} XP
+                  <div className="text-right shrink-0 font-mono">
+                    <span className="text-xs font-semibold text-white block">{rank.minXp} XP</span>
+                    {isUnlocked ? (
+                      <span className="text-[10px] text-emerald-400 flex items-center gap-1 justify-end mt-0.5">
+                        <Unlock className="w-3 h-3" /> {tr('Ochiq', 'Открыт', 'Open')}
                       </span>
-                      {isUnlocked ? (
-                        <span className="text-[10px] text-emerald-400 flex items-center gap-1 justify-end mt-0.5">
-                          <Unlock className="w-3 h-3" /> Ochiq
-                        </span>
-                      ) : (
-                        <span className={`text-[10px] flex items-center gap-1 justify-end mt-0.5 font-mono ${
-                          rank.level === 1 ? 'text-rose-400' : 'text-slate-500'
-                        }`}>
-                          <Lock className="w-3 h-3" /> {neededXp.toLocaleString()} XP kerak
-                        </span>
-                      )}
-                    </div>
+                    ) : (
+                      <span className={`text-[10px] flex items-center gap-1 justify-end mt-0.5 ${
+                        rank.level === 1 ? 'text-rose-400' : 'text-slate-400'
+                      }`}>
+                        <Lock className="w-3 h-3" /> {neededXp.toLocaleString()} XP
+                      </span>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
         </div>
-
       </div>
 
-      {/* 5. SDELKALAR INTIZOM AUDITI VA XP FEED (DETAILED AUDIT LIST) */}
-      <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-6 shadow-xl space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      {/* 6. SDELKALAR INTIZOM AUDITI VA XP FEED */}
+      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-emerald-400" />
-              <span>{tr('Sdelkalar Intizom Auditi va Tarixi', 'Аудит дисциплины и история сделок', 'Trade Discipline Audit & Feed')}</span>
+            <h3 className="text-sm font-semibold text-white">
+              {tr('Sdelkalar Intizom Auditi', 'Аудит дисциплины сделок', 'Trade Discipline Audit')}
             </h3>
             <p className="text-xs text-slate-400">
-              {tr('Har bir sdelkangiz qoidaga amal qilganligiga qarab baholangan ro‘yxat', 'Список всех сделок с оценкой соблюдения правил', 'Every trade graded by your playbook compliance')}
+              {tr('Har bir sdelkaning qoidaga muvofiqligi va XP natijasi', 'Оценка соблюдения правил по каждой сделке', 'Playbook adherence score per trade')}
             </p>
           </div>
 
-          {/* Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             <button
+              type="button"
               onClick={() => setTradeFilter('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                tradeFilter === 'ALL'
-                  ? 'bg-slate-800 text-white border border-slate-700'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                tradeFilter === 'ALL' ? 'bg-slate-800 text-white font-semibold' : 'text-slate-400 hover:text-white'
               }`}
             >
               {tr('Barchasi', 'Все', 'All')} ({gamification.evaluatedTrades.length})
             </button>
             <button
+              type="button"
               onClick={() => setTradeFilter('PERFECT')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                tradeFilter === 'PERFECT'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-900'
+              className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                tradeFilter === 'PERFECT' ? 'bg-emerald-500/15 text-emerald-400 font-semibold' : 'text-slate-400 hover:text-emerald-400'
               }`}
             >
-              🏆 Perfect (+100 XP) ({gamification.perfectTradesCount})
+              +100 XP ({gamification.perfectTradesCount})
             </button>
             <button
+              type="button"
               onClick={() => setTradeFilter('GOOD_LOSS')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                tradeFilter === 'GOOD_LOSS'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                  : 'text-slate-400 hover:text-cyan-400 hover:bg-slate-900'
+              className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                tradeFilter === 'GOOD_LOSS' ? 'bg-cyan-500/15 text-cyan-400 font-semibold' : 'text-slate-400 hover:text-cyan-400'
               }`}
             >
-              🛡️ Good Loss (+50 XP) ({gamification.goodLossCount})
+              +50 XP ({gamification.goodLossCount})
             </button>
             <button
+              type="button"
               onClick={() => setTradeFilter('BREACH')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                tradeFilter === 'BREACH'
-                  ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                  : 'text-slate-400 hover:text-rose-400 hover:bg-slate-900'
+              className={`px-3 py-1 rounded-xl text-xs font-medium whitespace-nowrap transition cursor-pointer ${
+                tradeFilter === 'BREACH' ? 'bg-rose-500/15 text-rose-400 font-semibold' : 'text-slate-400 hover:text-rose-400'
               }`}
             >
-              ⚠️ Qoida Buzilgan (-200 XP) ({gamification.breachCount})
+              -200 XP ({gamification.breachCount})
             </button>
           </div>
         </div>
 
-        {/* Trade Feed */}
         {filteredTrades.length === 0 ? (
-          <div className="py-10 text-center text-slate-400 text-xs">
-            Ushbu filtr bo‘yicha sdelkalar topilmadi.
+          <div className="py-8 text-center text-slate-400 text-xs">
+            {tr('Ushbu filtr bo‘yicha sdelkalar topilmadi.', 'Сделки не найдены.', 'No trades match this filter.')}
           </div>
         ) : (
           <div className="divide-y divide-slate-800/60">
@@ -802,23 +682,28 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
               <div
                 key={trade.id}
                 onClick={() => onSelectTrade(trade)}
-                className="py-3.5 px-3 rounded-2xl hover:bg-slate-900/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 cursor-pointer transition-colors group"
+                className="py-3 px-2 rounded-xl hover:bg-slate-900/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 cursor-pointer transition-colors group"
               >
-                {/* Left: Trade info & Instrument */}
                 <div className="flex items-center gap-3">
-                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
                     reward.type === 'ONE_GOOD_TRADE'
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                      ? 'bg-emerald-500/15 text-emerald-400'
                       : reward.type === 'GOOD_LOSS'
-                      ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30'
-                      : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                      ? 'bg-cyan-500/15 text-cyan-400'
+                      : 'bg-rose-500/15 text-rose-400'
                   }`}>
-                    {reward.type === 'ONE_GOOD_TRADE' ? '🏆' : reward.type === 'GOOD_LOSS' ? '🛡️' : '⚠️'}
+                    {reward.type === 'ONE_GOOD_TRADE' ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : reward.type === 'GOOD_LOSS' ? (
+                      <ShieldCheck className="w-4 h-4" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4" />
+                    )}
                   </div>
 
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-white text-xs px-2 py-0.5 bg-slate-800 rounded-lg">
+                      <span className="font-mono font-semibold text-white text-xs px-2 py-0.5 bg-slate-900 border border-slate-800 rounded-md">
                         {trade.instrument}
                       </span>
                       <span className={`text-xs font-semibold ${trade.direction === 'Long' ? 'text-emerald-400' : 'text-rose-400'}`}>
@@ -829,40 +714,38 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                       </span>
                     </div>
                     <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">
-                      {trade.notes || trade.entry_reason || trade.mental_state || 'Izohsiz sdelka'}
+                      {trade.notes || trade.entry_reason || trade.mental_state || tr('Izohsiz sdelka', 'Без комментария', 'No note')}
                     </p>
                   </div>
                 </div>
 
-                {/* Right: Badge, Checklist score & Net PnL */}
-                <div className="flex items-center justify-between w-full md:w-auto md:justify-end gap-4 shrink-0">
-                  <span className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-xl border ${
+                <div className="flex items-center justify-between w-full md:w-auto md:justify-end gap-3 shrink-0">
+                  <span className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full ${
                     reward.type === 'ONE_GOOD_TRADE'
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                      ? 'bg-emerald-500/15 text-emerald-400'
                       : reward.type === 'GOOD_LOSS'
-                      ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
-                      : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                      ? 'bg-cyan-500/15 text-cyan-400'
+                      : 'bg-rose-500/15 text-rose-400'
                   }`}>
                     {reward.shortTag}
                   </span>
 
                   <span className="text-xs font-mono text-slate-400 hidden sm:inline">
-                    Checklist: {trade.checklist_score}/{trade.checklist_total}
+                    {trade.checklist_score}/{trade.checklist_total}
                   </span>
 
-                  <div className="text-right min-w-[90px]">
+                  <div className="text-right min-w-[85px]">
                     <span className={`text-sm font-mono font-bold ${trade.net_pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {trade.net_pnl >= 0 ? '+' : ''}${trade.net_pnl.toFixed(2)}
+                      {trade.net_pnl > 0 ? '+' : trade.net_pnl < 0 ? '-' : ''}${Math.abs(trade.net_pnl).toFixed(2)}
                     </span>
                   </div>
 
-                  <ChevronRight className="w-4 h-4 text-slate-600 group-hover:text-slate-300 transition-colors" />
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" />
                 </div>
               </div>
             ))}
           </div>
         )}
-
       </div>
 
       <DisciplineShareCardModal
