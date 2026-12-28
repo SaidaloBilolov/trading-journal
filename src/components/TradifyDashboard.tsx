@@ -473,7 +473,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             </div>
 
             <div>
-              <div className="text-4xl font-extrabold bg-gradient-to-r from-white via-emerald-200 to-cyan-300 bg-clip-text text-transparent tabular-nums tracking-tight">
+              <div className="edge-score-value text-4xl font-extrabold bg-gradient-to-r from-white via-emerald-200 to-cyan-300 bg-clip-text text-transparent tabular-nums tracking-tight">
                 {radarScore}
               </div>
               <span className="text-xs text-cyan-400 font-semibold mt-1 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">

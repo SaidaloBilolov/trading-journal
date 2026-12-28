@@ -1,6 +1,15 @@
 <!doctype html>
-<html lang="uz" data-theme="dark">
+<html lang="uz">
   <head>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('traderank_theme_pref_v1') || 'system';
+          var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="./traderank-logo.png" />
     <link rel="apple-touch-icon" href="./traderank-logo.png" />

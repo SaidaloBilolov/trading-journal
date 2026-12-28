@@ -625,7 +625,7 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
           {/* Preview */}
           <div className={`lg:col-span-9 rounded-2xl border p-3 sm:p-4 ${isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#060911] border-slate-800/80'}`}>
             <div
-              className={`relative rounded-2xl border overflow-hidden p-4 space-y-3 ${isLight ? 'border-slate-200 shadow-sm' : 'border-white/10'}`}
+              className={`relative rounded-2xl border overflow-hidden p-4 space-y-3 ${isLight ? 'border-slate-200 shadow-sm' : 'keep-dark-card share-preview-surface border-white/10'}`}
               style={{
                 backgroundColor: isLight ? '#ffffff' : '#050811',
                 backgroundImage:

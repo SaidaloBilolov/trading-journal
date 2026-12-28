@@ -16,6 +16,7 @@ import {
   Plus,
   Sun,
   Moon,
+  Monitor,
   FileText,
   Download,
 } from 'lucide-react';
@@ -41,8 +42,9 @@ interface HeaderProps {
   onExportExcel: () => void;
   onExportPDF: () => void;
   showSupabaseMenu?: boolean;
-  theme?: 'light' | 'dark';
-  onToggleTheme?: () => void;
+  themePref?: 'system' | 'light' | 'dark';
+  resolvedTheme?: 'light' | 'dark';
+  onChangeThemePref?: (pref: 'system' | 'light' | 'dark') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -62,8 +64,9 @@ export const Header: React.FC<HeaderProps> = ({
   onExportExcel,
   onExportPDF,
   showSupabaseMenu = false,
-  theme = 'light',
-  onToggleTheme,
+  themePref = 'system',
+  resolvedTheme = 'dark',
+  onChangeThemePref,
 }) => {
   const { tr } = useLanguage();
   const isPerpsAccount =
@@ -214,19 +217,48 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {onToggleTheme && (
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition cursor-pointer"
-              title={
-                theme === 'light'
-                  ? tr('Qora mavzuga o‘tish', 'Тёмная тема', 'Switch to Dark Mode')
-                  : tr('Oq (FundingPips) mavzuga o‘tish', 'Светлая тема', 'Switch to Daylight Mode')
-              }
+          {onChangeThemePref && (
+            <div
+              className="flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-800"
+              title={tr('Mavzu: Avto (Kompyuter) / Oq / Qora', 'Тема: Авто (Система) / Светлая / Тёмная', 'Theme: Auto (System) / Light / Dark')}
             >
-              {theme === 'light' ? <Moon className="w-4 h-4 text-slate-700" /> : <Sun className="w-4 h-4 text-amber-400" />}
-            </button>
+              <button
+                type="button"
+                onClick={() => onChangeThemePref('system')}
+                className={`p-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer ${
+                  themePref === 'system'
+                    ? 'bg-emerald-500/20 text-emerald-400'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+                title={tr('Avto (Kompyuterga qarab)', 'Авто (как в системе)', 'Auto (OS theme)')}
+              >
+                <Monitor className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeThemePref('light')}
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  themePref === 'light'
+                    ? 'bg-amber-500/20 text-amber-400'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+                title={tr('Oq mavzu', 'Светлая тема', 'Light mode')}
+              >
+                <Sun className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeThemePref('dark')}
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
+                  themePref === 'dark'
+                    ? 'bg-cyan-500/20 text-cyan-400'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+                title={tr('Qora mavzu', 'Тёмная тема', 'Dark mode')}
+              >
+                <Moon className="w-3.5 h-3.5" />
+              </button>
+            </div>
           )}
         </div>
 
@@ -417,13 +449,24 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Mobile quick controls */}
               <div className="flex lg:hidden items-center gap-1.5">
-                {onToggleTheme && (
+                {onChangeThemePref && (
                   <button
                     type="button"
-                    onClick={onToggleTheme}
+                    onClick={() =>
+                      onChangeThemePref(
+                        themePref === 'system' ? 'light' : themePref === 'light' ? 'dark' : 'system'
+                      )
+                    }
                     className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
+                    title={tr('Avto / Oq / Qora', 'Авто / Светлая / Тёмная', 'Auto / Light / Dark')}
                   >
-                    {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
+                    {themePref === 'system' ? (
+                      <Monitor className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : resolvedTheme === 'light' ? (
+                      <Sun className="w-3.5 h-3.5 text-amber-400" />
+                    ) : (
+                      <Moon className="w-3.5 h-3.5 text-cyan-400" />
+                    )}
                   </button>
                 )}
                 <LanguageSwitcher compact />

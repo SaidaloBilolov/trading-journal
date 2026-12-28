@@ -448,7 +448,7 @@ export const EquityShareCardModal: React.FC<EquityShareCardModalProps> = ({
           <div className={`lg:col-span-8 flex items-center justify-center rounded-2xl border p-4 ${isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#060911] border-slate-800/80'}`}>
             <div
               className={`relative rounded-2xl border overflow-hidden p-4 sm:p-5 flex flex-col justify-between ${
-                isLight ? 'bg-white border-slate-200 shadow-sm' : 'border-white/10 bg-gradient-to-br from-[#060a14] via-[#0b1324] to-[#050811]'
+                isLight ? 'bg-white border-slate-200 shadow-sm' : 'keep-dark-card share-preview-surface border-white/10 bg-gradient-to-br from-[#060a14] via-[#0b1324] to-[#050811]'
               } ${aspect === 'post' ? 'w-full aspect-video' : 'w-[270px] aspect-[9/16]'}`}
             >
               <div>

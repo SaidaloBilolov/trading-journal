@@ -85,26 +85,43 @@ export function App() {
   const [prefillChecklistTotal, setPrefillChecklistTotal] = useState(7);
   const [prefillSessionSweep, setPrefillSessionSweep] = useState(false);
 
-  // Toast feedback & UI Theme ('dark' Modern Carbon Obsidian default | 'light' optional)
+  // Toast feedback & UI Theme ('system' follows Mac/Windows OS theme | 'light' | 'dark')
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [themePref, setThemePref] = useState<'system' | 'light' | 'dark'>(() => {
     try {
-      const saved = localStorage.getItem('traderank_theme_v2');
-      return saved === 'light' ? 'light' : 'dark';
+      const saved = localStorage.getItem('traderank_theme_pref_v1');
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      return 'system';
     } catch {
-      return 'dark';
+      return 'system';
     }
   });
+  const [osIsDark, setOsIsDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)').matches
+      : true
+  );
   const lastHydratedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setOsIsDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const resolvedTheme: 'light' | 'dark' =
+    themePref === 'system' ? (osIsDark ? 'dark' : 'light') : themePref;
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme;
     try {
-      localStorage.setItem('traderank_theme_v2', theme);
+      localStorage.setItem('traderank_theme_pref_v1', themePref);
     } catch {
       // ignore
     }
-  }, [theme]);
+  }, [resolvedTheme, themePref]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -695,8 +712,9 @@ export function App() {
         onExportExcel={handleExportExcel}
         onExportPDF={handleExportPDF}
         showSupabaseMenu={isOwnerAccount}
-        theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+        themePref={themePref}
+        resolvedTheme={resolvedTheme}
+        onChangeThemePref={setThemePref}
       />
 
       {/* Main Content Area (shifted right of desktop sidebar) */}
