@@ -16,7 +16,7 @@ import {
 import { Trade, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from '../utils/disciplineGamification';
 import { useLanguage } from '../contexts/LanguageContext';
-import { getEffectiveTradeTimes } from '../utils/macroTime';
+import { getEffectiveTradeTimes, evaluateMacroEntry } from '../utils/macroTime';
 
 interface NotionJournalTableProps {
   trades: Trade[];
@@ -367,6 +367,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                   const rawTrend = (t.htf_trend || 'Bullish').trim();
                   const lowerTrend = rawTrend.toLowerCase();
                   const cleanTrend = rawTrend.replace(/^[🟢🔴⚪🟡]\s*/u, '').trim() || 'Bullish';
+                  const macroEval = evaluateMacroEntry(t.date, t.time, t.trading_session);
 
                   return (
                     <tr
@@ -402,21 +403,43 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                         )}
                       </td>
 
-                      {/* Date + Time (UZB & NY Macro resolved from custom session time if specified) */}
+                      {/* Date + Time + Macro Status */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="font-mono text-xs text-white leading-tight">{t.date}</div>
                         {(() => {
                           const eff = getEffectiveTradeTimes(t.date, t.time, t.trading_session);
                           if (!eff.uzbTimeStr) return null;
                           return (
-                            <div
-                              className="font-mono text-[10px] text-slate-400 flex items-center gap-1 mt-0.5"
-                              title={eff.macroValue}
-                            >
-                              <span>{eff.uzbTimeStr}</span>
-                              <span>•</span>
-                              <span className="text-emerald-400">
-                                {eff.nyTimeStr} {eff.tzLabel}
+                            <div className="space-y-1 mt-0.5">
+                              <div
+                                className="font-mono text-[10px] text-slate-400 flex items-center gap-1"
+                                title={macroEval.longStatusUz}
+                              >
+                                <span>{eff.uzbTimeStr}</span>
+                                <span>•</span>
+                                <span className="text-emerald-400">
+                                  {eff.nyTimeStr} {eff.tzLabel}
+                                </span>
+                              </div>
+                              <span
+                                title={macroEval.longStatusUz}
+                                className={`inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                                  macroEval.inMacro
+                                    ? 'bg-[#17382d] text-[#86efac]'
+                                    : macroEval.isNyOpenWindow
+                                    ? 'bg-[#1c2c44] text-[#93c5fd]'
+                                    : macroEval.sessionMismatch
+                                    ? 'bg-[#423223] text-amber-400'
+                                    : 'bg-slate-800 text-slate-400'
+                                }`}
+                              >
+                                {macroEval.inMacro
+                                  ? `✓ Macro (${macroEval.uzbRange.replace(' UZB', '')})`
+                                  : macroEval.isNyOpenWindow
+                                  ? '9:30 Open'
+                                  : macroEval.sessionMismatch
+                                  ? '⚠ Vaqt ≠ Macro'
+                                  : 'Macro emas'}
                               </span>
                             </div>
                           );
@@ -509,9 +532,23 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                             </span>
                           </td>
                           <td className="py-3 px-3 whitespace-nowrap">
-                            <span className="px-2 py-0.5 rounded-md text-[11px] bg-[#271d3d] text-[#c084fc]">
-                              {t.trading_session || 'NY Session'}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="px-2 py-0.5 rounded-md text-[11px] bg-[#271d3d] text-[#c084fc]">
+                                {t.trading_session || 'NY Session'}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                                  macroEval.inMacro
+                                    ? 'bg-[#17382d] text-[#86efac]'
+                                    : macroEval.isNyOpenWindow
+                                    ? 'bg-[#1c2c44] text-[#93c5fd]'
+                                    : 'bg-[#43232c] text-[#fca5a5]'
+                                }`}
+                              >
+                                {macroEval.inMacro ? '✓ ' : ''}
+                                {macroEval.longStatusUz}
+                              </span>
+                            </div>
                           </td>
                           <td className="py-3 px-3 text-slate-300 max-w-[200px] truncate">
                             {t.entry_reason || t.notes || '-'}

@@ -27,6 +27,7 @@ import { Trade, PropAccount } from '../types/journal';
 import { resolveChartImageUrl, isFxReplayUrl } from '../utils/chartUrlHelper';
 import { evaluateTradeReward } from '../utils/disciplineGamification';
 import { useLanguage } from '../contexts/LanguageContext';
+import { evaluateMacroEntry } from '../utils/macroTime';
 
 interface ChartImageViewerProps {
   rawUrl: string;
@@ -707,12 +708,27 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
                 )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                  {trade.trading_session && (
-                    <div className="p-2 rounded-xl bg-slate-950 border border-slate-800">
-                      <span className="text-slate-400 block">Sessiya:</span>
-                      <span className="text-purple-300 font-medium">{trade.trading_session}</span>
-                    </div>
-                  )}
+                  {(() => {
+                    const macroEval = evaluateMacroEntry(trade.date, trade.time, trade.trading_session);
+                    return (
+                      <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
+                        <span className="text-slate-400 block">Sessiya & Macro tekshiruvi:</span>
+                        <span className="text-purple-300 font-medium block">{trade.trading_session || macroEval.matchedMacro?.value || 'NY Session'}</span>
+                        <span
+                          className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md ${
+                            macroEval.inMacro
+                              ? 'bg-[#17382d] text-[#86efac]'
+                              : macroEval.isNyOpenWindow
+                              ? 'bg-[#1c2c44] text-[#93c5fd]'
+                              : 'bg-[#43232c] text-[#fca5a5]'
+                          }`}
+                        >
+                          {macroEval.inMacro ? '✓ ' : ''}
+                          {macroEval.longStatusUz}
+                        </span>
+                      </div>
+                    );
+                  })()}
                   {trade.mistake_category && (
                     <div className="p-2 rounded-xl bg-slate-950 border border-slate-800">
                       <span className="text-slate-400 block">Xato / Kategoriya:</span>
@@ -744,7 +760,14 @@ export const TradeDetailDrawer: React.FC<TradeDetailDrawerProps> = ({
               <div className="grid grid-cols-2 gap-3 text-xs font-mono">
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
                   <span className="text-slate-400 block text-[10px]">Sana va Vaqt</span>
-                  <span className="text-white font-bold mt-0.5 block">{trade.date} {trade.time}</span>
+                  {(() => {
+                    const macroEval = evaluateMacroEntry(trade.date, trade.time, trade.trading_session);
+                    return (
+                      <span className="text-white font-bold mt-0.5 block">
+                        {trade.date} • {macroEval.uzbTimeStr} ({macroEval.nyTimeStr} {macroEval.tzLabel})
+                      </span>
+                    );
+                  })()}
                 </div>
                 <div className="bg-slate-950 p-3 rounded-xl border border-slate-800">
                   <span className="text-slate-400 block text-[10px]">Davomiyligi</span>

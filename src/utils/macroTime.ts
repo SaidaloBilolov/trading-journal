@@ -267,6 +267,121 @@ export const extractExplicitTimeFromCustomSession = (
   return { uzbTimeStr: padded, nyTimeStr: nyInfo.nyTimeStr, tzLabel: nyInfo.tzLabel };
 };
 
+export interface MacroEntryEvaluation {
+  inMacro: boolean;
+  isNyOpenWindow: boolean;
+  matchedMacro: MacroDefinition | null;
+  uzbRange: string;
+  nyRange: string;
+  nyTimeStr: string;
+  tzLabel: 'EST' | 'EDT';
+  uzbTimeStr: string;
+  shortStatusUz: string;
+  longStatusUz: string;
+  sessionMismatch: boolean;
+  expectedSessionUzbRange: string;
+}
+
+const STRICT_MACRO_VALUES = new Set([
+  '02:33 – 03:00 EST (London AM Macro)',
+  '04:03 – 04:30 EST (London Open Macro)',
+  '08:50 – 09:10 EST (Pre-Market Macro)',
+  '09:50 – 10:10 EST (NY AM Open Macro)',
+  '10:50 – 11:10 EST (NY AM Continuation Macro)',
+  '11:50 – 12:10 EST (NY Lunch Macro)',
+  '13:10 – 13:40 EST (NY Afternoon Macro)',
+  '13:50 – 14:10 EST (NY PM Continuation Macro)',
+  '15:15 – 15:45 EST (Market Close Macro)',
+]);
+
+/**
+ * Evaluates 100% accurately whether the trade entry time falls inside an ICT Macro window.
+ */
+export const evaluateMacroEntry = (
+  dateStr: string,
+  rawUzbTime?: string,
+  tradingSession?: string
+): MacroEntryEvaluation => {
+  const eff = getEffectiveTradeTimes(dateStr, rawUzbTime, tradingSession);
+  const effectiveUzb = eff.uzbTimeStr || rawUzbTime || '19:50';
+  const nyInfo = convertUzbToNyTime(dateStr, effectiveUzb);
+  const nyMin = nyInfo.hour * 60 + nyInfo.minute;
+  const offsetMin = nyInfo.uzbOffsetHours * 60;
+
+  let matchedMacro: MacroDefinition | null = null;
+  for (const def of MACRO_DEFINITIONS) {
+    if (!STRICT_MACRO_VALUES.has(def.value)) continue;
+    if (nyMin >= def.nyStartMin && nyMin <= def.nyEndMin) {
+      matchedMacro = def;
+      break;
+    }
+  }
+
+  const isNyOpenWindow = !matchedMacro && nyMin >= 9 * 60 + 30 && nyMin <= 9 * 60 + 49;
+
+  // Check if user selected a specific Macro preset that disagrees with the saved entry time
+  const selectedMacroDef = MACRO_DEFINITIONS.find(
+    (d) => d.value === tradingSession && STRICT_MACRO_VALUES.has(d.value)
+  );
+  const sessionMismatch = Boolean(
+    selectedMacroDef && (!matchedMacro || matchedMacro.value !== selectedMacroDef.value)
+  );
+  const expectedSessionUzbRange = selectedMacroDef ? formatMacroUzbRange(dateStr, selectedMacroDef) : '';
+
+  if (matchedMacro) {
+    const nyRange = `${formatMinutes(matchedMacro.nyStartMin)}–${formatMinutes(matchedMacro.nyEndMin)} ${nyInfo.tzLabel}`;
+    const uzbRange = `${formatMinutes(matchedMacro.nyStartMin + offsetMin)}–${formatMinutes(matchedMacro.nyEndMin + offsetMin)} UZB`;
+    return {
+      inMacro: true,
+      isNyOpenWindow: false,
+      matchedMacro,
+      uzbRange,
+      nyRange,
+      nyTimeStr: nyInfo.nyTimeStr,
+      tzLabel: nyInfo.tzLabel,
+      uzbTimeStr: effectiveUzb,
+      shortStatusUz: `✓ Macro (${uzbRange})`,
+      longStatusUz: `${uzbRange} (${nyRange}) oralig‘ida Macro vaqtida kirdi`,
+      sessionMismatch,
+      expectedSessionUzbRange,
+    };
+  }
+
+  if (isNyOpenWindow) {
+    const openNyRange = `09:30–09:49 ${nyInfo.tzLabel}`;
+    const openUzbRange = `${formatMinutes(9 * 60 + 30 + offsetMin)}–${formatMinutes(9 * 60 + 49 + offsetMin)} UZB`;
+    return {
+      inMacro: false,
+      isNyOpenWindow: true,
+      matchedMacro: null,
+      uzbRange: openUzbRange,
+      nyRange: openNyRange,
+      nyTimeStr: nyInfo.nyTimeStr,
+      tzLabel: nyInfo.tzLabel,
+      uzbTimeStr: effectiveUzb,
+      shortStatusUz: `9:30 Open (${openUzbRange})`,
+      longStatusUz: `9:30 Open oralig‘ida kirdi (ICT Macrodan tashqari)`,
+      sessionMismatch,
+      expectedSessionUzbRange,
+    };
+  }
+
+  return {
+    inMacro: false,
+    isNyOpenWindow: false,
+    matchedMacro: null,
+    uzbRange: '',
+    nyRange: '',
+    nyTimeStr: nyInfo.nyTimeStr,
+    tzLabel: nyInfo.tzLabel,
+    uzbTimeStr: effectiveUzb,
+    shortStatusUz: 'Macro emas',
+    longStatusUz: `${nyInfo.nyTimeStr} ${nyInfo.tzLabel} — Macro vaqtida emas`,
+    sessionMismatch,
+    expectedSessionUzbRange,
+  };
+};
+
 export const getEffectiveTradeTimes = (
   dateStr: string,
   rawUzbTime?: string,

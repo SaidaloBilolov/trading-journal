@@ -39,6 +39,7 @@ import {
   convertUzbToNyTime,
   convertNyToUzbTime,
   getEffectiveTradeTimes,
+  evaluateMacroEntry,
   MACRO_DEFINITIONS,
   formatMacroUzbRange,
 } from '../utils/macroTime';
@@ -733,6 +734,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     [date, time]
   );
 
+  const macroEval = useMemo(
+    () => evaluateMacroEntry(date, time, tradingSession),
+    [date, time, tradingSession]
+  );
+
   if (!isOpen) return null;
 
   // Auto-calculate P&L
@@ -1263,6 +1269,36 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                     </select>
                   </div>
                 </div>
+
+                {/* Live Macro Entry Verification Strip */}
+                {!isBacktest && (
+                  <div
+                    className={`px-3.5 py-2 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                      macroEval.inMacro
+                        ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300'
+                        : macroEval.isNyOpenWindow
+                        ? 'bg-cyan-950/30 border-cyan-500/40 text-cyan-300'
+                        : 'bg-amber-950/25 border-amber-500/40 text-amber-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-medium">
+                      <span>{macroEval.inMacro ? '✓' : macroEval.isNyOpenWindow ? '🔔' : '⚠'}</span>
+                      <span>{macroEval.longStatusUz}</span>
+                    </div>
+                    {macroEval.sessionMismatch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const resolved = resolveUzbTimeForSessionSelection(date, tradingSession);
+                          if (resolved) setTime(resolved.uzbTime);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-[11px] transition cursor-pointer"
+                      >
+                        {tr('Macro vaqtiga moslash', 'Подогнать под Macro', 'Sync to Macro')} ({macroEval.expectedSessionUzbRange})
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* Notion Risk & R:R & Natija */}
                 <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-3">
