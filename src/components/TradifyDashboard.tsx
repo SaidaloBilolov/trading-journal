@@ -1044,22 +1044,25 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             </div>
           </div>
 
-          {/* Monthly Profit Goal Tracker (shown when user sets a monthly goal in Profile) */}
+          {/* Monthly Profit Goal Tracker */}
           {monthlyGoal > 0 && (
-            <div className="mt-3 p-3 rounded-2xl bg-slate-950/80 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="mt-3 p-3 rounded-xl bg-[#070b14] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-bold text-amber-300">🎯 {tr('Oylik Maqsad:', 'Цель месяца:', 'Monthly Goal:')}</span>
-                <span className="font-mono text-slate-200">
-                  {monthlyMetrics.mPnl >= 0 ? '+' : ''}${monthlyMetrics.mPnl.toFixed(2)} / ${monthlyGoal.toLocaleString()}
+                <Target className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="font-semibold text-white">{tr('Oylik Maqsad:', 'Цель месяца:', 'Monthly Goal:')}</span>
+                <span className="font-mono text-slate-300">
+                  {monthlyMetrics.mPnl >= 0 ? '+' : '-'}${Math.abs(monthlyMetrics.mPnl).toFixed(2)} / ${monthlyGoal.toLocaleString()}
                 </span>
-                <span className="text-[11px] font-mono text-emerald-400 font-bold">
-                  ({Math.max(0, Math.min(999, (monthlyMetrics.mPnl / monthlyGoal) * 100)).toFixed(1)}%)
+                <span className={`text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded ${
+                  monthlyMetrics.mPnl >= 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+                }`}>
+                  {Math.max(0, Math.min(999, (monthlyMetrics.mPnl / monthlyGoal) * 100)).toFixed(1)}%
                 </span>
               </div>
-              <div className="w-full sm:w-48 h-2 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div className="w-full sm:w-52 h-2 rounded-full bg-slate-800/80 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500"
-                  style={{ width: `${monthlyMetrics.mPnl > 0 ? Math.max(3, Math.min(100, (monthlyMetrics.mPnl / monthlyGoal) * 100)) : 0}%` }}
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                  style={{ width: `${monthlyMetrics.mPnl > 0 ? Math.max(4, Math.min(100, (monthlyMetrics.mPnl / monthlyGoal) * 100)) : 0}%` }}
                 />
               </div>
             </div>

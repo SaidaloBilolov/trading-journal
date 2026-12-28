@@ -112,7 +112,7 @@ html[data-theme="dark"] header {
   background-color: rgba(22, 22, 22, 0.9) !important;
 }
 
-html[data-theme="dark"] [class*="bg-gradient-to-"]:not(.keep-dark-card):not([class*="from-emerald-5"]):not([class*="from-emerald-6"]):not([class*="from-amber-5"]):not([class*="from-cyan-5"]):not([class*="from-rose-5"]):not([class*="from-sky-5"]) {
+html[data-theme="dark"] [class*="bg-gradient-to-"]:not(.keep-dark-card):not([class*="from-emerald-4"]):not([class*="from-emerald-5"]):not([class*="from-emerald-6"]):not([class*="from-amber-4"]):not([class*="from-amber-5"]):not([class*="from-cyan-5"]):not([class*="from-rose-5"]):not([class*="from-sky-5"]) {
   background-color: #1c1c1e !important;
   background-image: none !important;
 }
@@ -190,7 +190,7 @@ html[data-theme="light"] [class*="bg-slate-800/"]:not(.keep-dark-card *) {
   background-color: #f3f4f6 !important;
 }
 
-html[data-theme="light"] [class*="bg-gradient-to-"]:not(.keep-dark-card):not([class*="from-emerald-5"]):not([class*="from-emerald-6"]):not([class*="from-amber-5"]):not([class*="from-cyan-5"]):not([class*="from-rose-5"]):not([class*="from-sky-5"]) {
+html[data-theme="light"] [class*="bg-gradient-to-"]:not(.keep-dark-card):not([class*="from-emerald-4"]):not([class*="from-emerald-5"]):not([class*="from-emerald-6"]):not([class*="from-amber-4"]):not([class*="from-amber-5"]):not([class*="from-cyan-5"]):not([class*="from-rose-5"]):not([class*="from-sky-5"]) {
   background-color: #ffffff !important;
   background-image: none !important;
 }
