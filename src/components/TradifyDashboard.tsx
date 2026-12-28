@@ -889,27 +889,30 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                           <span className={`text-[10px] font-mono font-bold ${isToday ? 'text-cyan-300' : 'text-slate-400'}`}>
                             {String(day.dayNumber).padStart(2, '0')}
                           </span>
-                          {isToday ? (
-                            <span className="text-[8px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-mono font-bold uppercase">
-                              {tr('Bugun', 'Сег.', 'Today')}
-                            </span>
-                          ) : hasTrades ? (
-                            <span className="text-[9px] font-mono text-slate-400 hidden sm:inline">
-                              {day.count} {tr('sd', 'сд', 'tr')}
-                            </span>
-                          ) : null}
+                          <div className="flex items-center gap-1">
+                            {isToday && (
+                              <span className="text-[8px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 font-mono font-bold uppercase">
+                                {tr('Bugun', 'Сег.', 'Today')}
+                              </span>
+                            )}
+                            {hasTrades && (
+                              <span className="text-[9px] font-mono text-slate-400 hidden sm:inline">
+                                {day.count} ⇄
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         {/* Day P&L content */}
                         {hasTrades ? (
-                          <div className="mt-1">
-                            <div className={`text-xs sm:text-sm font-bold font-mono tracking-tight ${
-                              isGreen ? 'text-emerald-300' : 'text-rose-300'
+                          <div className="mt-1 text-right">
+                            <div className={`text-xs sm:text-[13px] font-bold font-mono tracking-tight ${
+                              day.pnl > 0 ? 'text-emerald-300' : day.pnl < 0 ? 'text-rose-300' : 'text-slate-300'
                             }`}>
-                              {isGreen ? '+' : ''}${day.pnl.toFixed(0)}
+                              {day.pnl > 0 ? '+' : day.pnl < 0 ? '-' : ''}${Math.abs(day.pnl).toFixed(2)}
                             </div>
                             <span className="text-[9px] font-mono text-slate-400 block sm:hidden">
-                              {day.count}
+                              {day.count} ⇄
                             </span>
                           </div>
                         ) : (
@@ -933,9 +936,9 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                     {week.weeklyCount > 0 ? (
                       <div>
                         <div className={`text-xs sm:text-sm font-bold tracking-tight ${
-                          isWeekGreen ? 'text-emerald-300' : 'text-rose-300'
+                          week.weeklyPnl > 0 ? 'text-emerald-300' : week.weeklyPnl < 0 ? 'text-rose-300' : 'text-slate-300'
                         }`}>
-                          {isWeekGreen ? '+' : ''}${week.weeklyPnl.toFixed(2)}
+                          {week.weeklyPnl > 0 ? '+' : week.weeklyPnl < 0 ? '-' : ''}${Math.abs(week.weeklyPnl).toFixed(2)}
                         </div>
                         <span className="text-[10px] text-slate-400 block mt-0.5">
                           {week.weeklyCount} {tr('sdelka', 'сделок', 'trades')}
