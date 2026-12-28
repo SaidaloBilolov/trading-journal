@@ -22,7 +22,7 @@ export interface CalendarShareWeek {
 interface BackgroundPreset {
   id: string;
   label: string;
-  type: 'image' | 'gradient';
+  type: 'light' | 'image' | 'gradient';
   src?: string;
   gradient?: string;
 }
@@ -31,10 +31,16 @@ const CUSTOM_BG_STORAGE_KEY = 'traderank_share_custom_bgs_v1';
 
 const getBuiltInPresets = (tr: (uz: string, ru: string, en: string) => string): BackgroundPreset[] => [
   {
+    id: 'fundingpips-light',
+    label: tr('Oq (FundingPips)', 'Белый (FundingPips)', 'FundingPips White'),
+    type: 'light',
+    gradient: '#ffffff',
+  },
+  {
     id: 'default-dark',
     label: tr('Toza Qora', 'Тёмный', 'Dark'),
     type: 'gradient',
-    gradient: 'linear-gradient(135deg, #050811 0%, #0b1222 50%, #04070e 100%)',
+    gradient: 'linear-gradient(135deg, #060a14 0%, #0d1526 50%, #050811 100%)',
   },
   {
     id: 'trading-floor',
@@ -55,18 +61,6 @@ const getBuiltInPresets = (tr: (uz: string, ru: string, en: string) => string): 
     src: `${import.meta.env.BASE_URL}share-bg-dark-knight.jpg`,
   },
   {
-    id: 'absolute-cinema',
-    label: 'Cinema',
-    type: 'image',
-    src: `${import.meta.env.BASE_URL}share-bg-cinema.jpg`,
-  },
-  {
-    id: 'john-wick-red',
-    label: 'Wick Red',
-    type: 'image',
-    src: `${import.meta.env.BASE_URL}share-bg-john-wick-red.jpg`,
-  },
-  {
     id: 'scarface',
     label: 'Scarface',
     type: 'image',
@@ -77,12 +71,6 @@ const getBuiltInPresets = (tr: (uz: string, ru: string, en: string) => string): 
     label: 'Godfather',
     type: 'image',
     src: `${import.meta.env.BASE_URL}share-bg-godfather-1.jpg`,
-  },
-  {
-    id: 'don-corleone',
-    label: 'Don Corleone',
-    type: 'image',
-    src: `${import.meta.env.BASE_URL}share-bg-godfather-dark.jpg`,
   },
 ];
 
@@ -134,7 +122,7 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
 }) => {
   const { tr } = useLanguage();
   const [aspect, setAspect] = useState<'post' | 'story'>('post');
-  const [selectedBgId, setSelectedBgId] = useState<string>('default-dark');
+  const [selectedBgId, setSelectedBgId] = useState<string>('fundingpips-light');
   const [customBgs, setCustomBgs] = useState<BackgroundPreset[]>(() => {
     try {
       const raw = localStorage.getItem(CUSTOM_BG_STORAGE_KEY);
@@ -159,6 +147,7 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
   const builtInPresets = getBuiltInPresets(tr);
   const allPresets = [...builtInPresets, ...customBgs];
   const activeBg = allPresets.find((p) => p.id === selectedBgId) || builtInPresets[0];
+  const isLight = activeBg.type === 'light';
   const hasPhotoBg = activeBg.type === 'image' && Boolean(activeBg.src);
 
   const isProfit = monthlyPnl >= 0;
@@ -196,7 +185,7 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
     e.stopPropagation();
     const next = customBgs.filter((b) => b.id !== id);
     setCustomBgs(next);
-    if (selectedBgId === id) setSelectedBgId('default-dark');
+    if (selectedBgId === id) setSelectedBgId('fundingpips-light');
     try {
       localStorage.setItem(CUSTOM_BG_STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -213,90 +202,109 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
     canvas.height = H;
     const ctx = canvas.getContext('2d')!;
 
-    // Background
-    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-    bgGrad.addColorStop(0, '#050811');
-    bgGrad.addColorStop(0.5, '#0b1222');
-    bgGrad.addColorStop(1, '#04070e');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
+    // Outer Background
+    if (isLight) {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, W, H);
+      // Clean white inner sheet
+      const margin = isStory ? 28 : 36;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(margin, margin, W - margin * 2, H - margin * 2, 28);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else {
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#050811');
+      bgGrad.addColorStop(0.5, '#0b1222');
+      bgGrad.addColorStop(1, '#04070e');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
 
-    if (hasPhotoBg && activeBg.src) {
-      try {
-        const bgImg = await loadImageElement(activeBg.src);
-        const imgRatio = bgImg.width / bgImg.height;
-        const boxRatio = W / H;
-        let dw = W;
-        let dh = H;
-        let dx = 0;
-        let dy = 0;
-        if (imgRatio > boxRatio) {
-          dh = H;
-          dw = H * imgRatio;
-          dx = (W - dw) / 2;
-        } else {
-          dw = W;
-          dh = W / imgRatio;
-          dy = (H - dh) / 2;
+      if (hasPhotoBg && activeBg.src) {
+        try {
+          const bgImg = await loadImageElement(activeBg.src);
+          const imgRatio = bgImg.width / bgImg.height;
+          const boxRatio = W / H;
+          let dw = W;
+          let dh = H;
+          let dx = 0;
+          let dy = 0;
+          if (imgRatio > boxRatio) {
+            dh = H;
+            dw = H * imgRatio;
+            dx = (W - dw) / 2;
+          } else {
+            dw = W;
+            dh = W / imgRatio;
+            dy = (H - dh) / 2;
+          }
+          ctx.drawImage(bgImg, dx, dy, dw, dh);
+          ctx.fillStyle = 'rgba(5, 8, 17, 0.72)';
+          ctx.fillRect(0, 0, W, H);
+        } catch {
+          // fallback
         }
-        ctx.drawImage(bgImg, dx, dy, dw, dh);
-
-        // Balanced dark cinema scrim so photo shows through while keeping calendar readable
-        ctx.fillStyle = 'rgba(5, 8, 17, 0.68)';
-        ctx.fillRect(0, 0, W, H);
-      } catch {
-        // fallback gradient already painted
       }
     }
 
-    const padX = isStory ? 52 : 70;
-    const topY = isStory ? 76 : 56;
+    const padX = isStory ? 68 : 88;
+    const topY = isStory ? 86 : 74;
 
-    // Header Title + Month + Net P&L Pill
+    // Header: Month Title on Left, Brand + P&L on Right
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = `700 ${isStory ? 20 : 17}px -apple-system, sans-serif`;
-    ctx.fillText(`P&L KALENDAR • ${accountName.toUpperCase()}`, padX, topY);
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+    ctx.font = `700 ${isStory ? 18 : 15}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+    ctx.fillText(accountName.toUpperCase(), padX, topY);
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 ${isStory ? 44 : 38}px -apple-system, sans-serif`;
-    ctx.fillText(monthLabel, padX, topY + (isStory ? 52 : 44));
+    ctx.fillStyle = isLight ? '#0f172a' : '#ffffff';
+    ctx.font = `700 ${isStory ? 44 : 38}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+    ctx.fillText(monthLabel, padX, topY + (isStory ? 26 : 22));
 
-    // Monthly P&L Badge on right
+    // Monthly P&L Pill on right
     const pnlStr = `${monthlyPnl >= 0 ? '+' : '-'}$${Math.abs(monthlyPnl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    ctx.font = `800 ${isStory ? 34 : 30}px ui-monospace, monospace`;
-    const pnlW = ctx.measureText(pnlStr).width + 44;
-    const pnlH = isStory ? 56 : 48;
+    ctx.font = `800 ${isStory ? 30 : 26}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    const pnlW = ctx.measureText(pnlStr).width + 40;
+    const pnlH = isStory ? 52 : 44;
     const pnlX = W - padX - pnlW;
-    ctx.fillStyle = isProfit ? 'rgba(6, 78, 59, 0.72)' : 'rgba(136, 19, 55, 0.72)';
+    ctx.fillStyle = isLight
+      ? isProfit ? '#ecfdf5' : '#fff1f2'
+      : isProfit ? 'rgba(6, 78, 59, 0.72)' : 'rgba(136, 19, 55, 0.72)';
     ctx.beginPath();
-    ctx.roundRect(pnlX, topY + 4, pnlW, pnlH, 16);
+    ctx.roundRect(pnlX, topY + 12, pnlW, pnlH, 14);
     ctx.fill();
-    ctx.strokeStyle = isProfit ? 'rgba(52, 211, 153, 0.65)' : 'rgba(251, 113, 133, 0.65)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = isLight
+      ? isProfit ? '#a7f3d0' : '#fecdd3'
+      : isProfit ? 'rgba(52, 211, 153, 0.6)' : 'rgba(251, 113, 133, 0.6)';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-    ctx.fillStyle = isProfit ? '#6ee7b7' : '#fda4af';
+    ctx.fillStyle = isLight
+      ? isProfit ? '#059669' : '#e11d48'
+      : isProfit ? '#6ee7b7' : '#fda4af';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(pnlStr, pnlX + pnlW / 2, topY + 4 + pnlH / 2 + 1);
+    ctx.fillText(pnlStr, pnlX + pnlW / 2, topY + 12 + pnlH / 2 + 1);
 
     // Optional Monthly Goal Strip
-    let gridTop = topY + (isStory ? 92 : 78);
+    let gridTop = topY + (isStory ? 96 : 86);
     if (monthlyGoal > 0) {
       const goalPct = Math.max(0, Math.min(999, (monthlyPnl / monthlyGoal) * 100)).toFixed(1);
       const goalText = `🎯 ${tr('Oylik Maqsad:', 'Цель месяца:', 'Monthly Goal:')} ${pnlStr} / $${monthlyGoal.toLocaleString()} (${goalPct}%)`;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
+      ctx.fillStyle = isLight ? '#fffbeb' : 'rgba(15, 23, 42, 0.78)';
       ctx.beginPath();
-      ctx.roundRect(padX, gridTop, W - padX * 2, 42, 12);
+      ctx.roundRect(padX, gridTop, W - padX * 2, 38, 10);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = isLight ? '#fde68a' : 'rgba(245, 158, 11, 0.4)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#fcd34d';
-      ctx.font = `700 ${isStory ? 20 : 17}px -apple-system, sans-serif`;
-      ctx.fillText(goalText, padX + 18, gridTop + 21);
-      gridTop += 58;
+      ctx.fillStyle = isLight ? '#b45309' : '#fcd34d';
+      ctx.font = `700 ${isStory ? 18 : 15}px -apple-system, sans-serif`;
+      ctx.fillText(goalText, padX + 16, gridTop + 19);
+      gridTop += 52;
     }
 
     // Weekday headers (7 days + Weekly)
@@ -308,23 +316,22 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `800 ${isStory ? 18 : 15}px -apple-system, sans-serif`;
+    ctx.font = `600 ${isStory ? 18 : 15}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
     headers.forEach((h, i) => {
       const cx = padX + i * (cellW + gap) + cellW / 2;
-      ctx.fillStyle = i === 7 ? '#6ee7b7' : '#cbd5e1';
-      ctx.fillText(h.toUpperCase(), cx, gridTop + 14);
+      ctx.fillStyle = i === 7 ? (isLight ? '#059669' : '#6ee7b7') : (isLight ? '#64748b' : '#94a3b8');
+      ctx.fillText(h, cx, gridTop + 14);
     });
 
-    const cellsTop = gridTop + 36;
+    const cellsTop = gridTop + 34;
     const numWeeks = Math.max(1, calendarWeeks.length);
-    const footerReserved = isStory ? 250 : 178;
+    const footerReserved = isStory ? 250 : 184;
     const availH = H - cellsTop - footerReserved;
-    const cellH = Math.min(isStory ? 150 : 114, (availH - gap * (numWeeks - 1)) / numWeeks);
+    const cellH = Math.min(isStory ? 148 : 112, (availH - gap * (numWeeks - 1)) / numWeeks);
 
     calendarWeeks.forEach((week, wIdx) => {
       const cy = cellsTop + wIdx * (cellH + gap);
 
-      // 7 Days
       week.days.forEach((day, dIdx) => {
         const cx = padX + dIdx * (cellW + gap);
         if (!day) return;
@@ -332,42 +339,71 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
         const hasTrades = day.count > 0;
         const isDayGreen = day.pnl >= 0;
 
-        ctx.fillStyle = !hasTrades
-          ? hasPhotoBg ? 'rgba(8, 13, 25, 0.72)' : 'rgba(15, 23, 42, 0.55)'
-          : isDayGreen
-          ? hasPhotoBg ? 'rgba(6, 78, 59, 0.72)' : 'rgba(6, 78, 59, 0.45)'
-          : hasPhotoBg ? 'rgba(136, 19, 55, 0.72)' : 'rgba(136, 19, 55, 0.45)';
-        ctx.beginPath();
-        ctx.roundRect(cx, cy, cellW, cellH, 12);
-        ctx.fill();
+        if (isLight) {
+          ctx.fillStyle = hasTrades ? '#ffffff' : '#f8fafc';
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, cellW, cellH, 10);
+          ctx.fill();
+          ctx.strokeStyle = !hasTrades ? '#f1f5f9' : '#e2e8f0';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
 
-        ctx.strokeStyle = !hasTrades
-          ? hasPhotoBg ? 'rgba(255, 255, 255, 0.14)' : 'rgba(30, 41, 59, 0.9)'
-          : isDayGreen
-          ? 'rgba(52, 211, 153, 0.6)'
-          : 'rgba(251, 113, 133, 0.6)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+          // Day number top-left
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = hasTrades ? '#0f172a' : '#cbd5e1';
+          ctx.font = `600 ${isStory ? 18 : 16}px -apple-system, BlinkMacSystemFont, "Inter", sans-serif`;
+          ctx.fillText(String(day.dayNumber), cx + 12, cy + 10);
 
-        // Day number
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillStyle = hasTrades ? '#f8fafc' : '#64748b';
-        ctx.font = `700 ${isStory ? 17 : 15}px ui-monospace, monospace`;
-        ctx.fillText(String(day.dayNumber).padStart(2, '0'), cx + 10, cy + 9);
+          if (hasTrades) {
+            // Trade count bottom-right above PnL (FundingPips style: "4 ⇄")
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = '#64748b';
+            ctx.font = `600 ${isStory ? 15 : 13}px -apple-system, sans-serif`;
+            ctx.fillText(`${day.count} ⇄`, cx + cellW - 12, cy + cellH - (isStory ? 34 : 30));
 
-        if (hasTrades) {
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#cbd5e1';
-          ctx.font = `600 ${isStory ? 14 : 13}px -apple-system, sans-serif`;
-          ctx.fillText(`${day.count} ${tr('sd', 'сд', 'tr')}`, cx + cellW - 10, cy + 10);
+            // Exact Dollar P&L bottom-right
+            ctx.fillStyle = isDayGreen ? '#059669' : '#e11d48';
+            ctx.font = `700 ${isStory ? 19 : 17}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+            const dPnl = `${day.pnl >= 0 ? '+' : '-'}$${Math.abs(day.pnl).toFixed(2)}`;
+            ctx.fillText(dPnl, cx + cellW - 12, cy + cellH - 10);
+          }
+        } else {
+          ctx.fillStyle = !hasTrades
+            ? hasPhotoBg ? 'rgba(8, 13, 25, 0.72)' : 'rgba(15, 23, 42, 0.55)'
+            : isDayGreen
+            ? hasPhotoBg ? 'rgba(6, 78, 59, 0.74)' : 'rgba(6, 78, 59, 0.45)'
+            : hasPhotoBg ? 'rgba(136, 19, 55, 0.74)' : 'rgba(136, 19, 55, 0.45)';
+          ctx.beginPath();
+          ctx.roundRect(cx, cy, cellW, cellH, 10);
+          ctx.fill();
+          ctx.strokeStyle = !hasTrades
+            ? hasPhotoBg ? 'rgba(255, 255, 255, 0.14)' : 'rgba(30, 41, 59, 0.9)'
+            : isDayGreen
+            ? 'rgba(52, 211, 153, 0.6)'
+            : 'rgba(251, 113, 133, 0.6)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
 
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = isDayGreen ? '#6ee7b7' : '#fda4af';
-          ctx.font = `800 ${isStory ? 22 : 20}px ui-monospace, monospace`;
-          const dPnl = `${day.pnl >= 0 ? '+' : '-'}$${Math.round(Math.abs(day.pnl)).toLocaleString()}`;
-          ctx.fillText(dPnl, cx + cellW / 2, cy + cellH * 0.62);
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillStyle = hasTrades ? '#f8fafc' : '#64748b';
+          ctx.font = `600 ${isStory ? 17 : 15}px ui-monospace, monospace`;
+          ctx.fillText(String(day.dayNumber), cx + 12, cy + 10);
+
+          if (hasTrades) {
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = `600 ${isStory ? 14 : 13}px -apple-system, sans-serif`;
+            ctx.fillText(`${day.count} ⇄`, cx + cellW - 12, cy + cellH - 30);
+
+            ctx.fillStyle = isDayGreen ? '#6ee7b7' : '#fda4af';
+            ctx.font = `700 ${isStory ? 19 : 17}px ui-monospace, monospace`;
+            const dPnl = `${day.pnl >= 0 ? '+' : '-'}$${Math.abs(day.pnl).toFixed(2)}`;
+            ctx.fillText(dPnl, cx + cellW - 12, cy + cellH - 10);
+          }
         }
       });
 
@@ -376,65 +412,95 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
       const hasWeekTrades = week.weeklyCount > 0;
       const isWeekGreen = week.weeklyPnl >= 0;
 
-      ctx.fillStyle = !hasWeekTrades
-        ? hasPhotoBg ? 'rgba(8, 13, 25, 0.66)' : 'rgba(15, 23, 42, 0.4)'
-        : isWeekGreen
-        ? hasPhotoBg ? 'rgba(6, 78, 59, 0.68)' : 'rgba(16, 185, 129, 0.16)'
-        : hasPhotoBg ? 'rgba(136, 19, 55, 0.68)' : 'rgba(244, 63, 94, 0.16)';
-      ctx.beginPath();
-      ctx.roundRect(wx, cy, cellW, cellH, 12);
-      ctx.fill();
-      ctx.strokeStyle = !hasWeekTrades
-        ? hasPhotoBg ? 'rgba(255, 255, 255, 0.12)' : 'rgba(30, 41, 59, 0.7)'
-        : isWeekGreen
-        ? 'rgba(52, 211, 153, 0.6)'
-        : 'rgba(251, 113, 133, 0.6)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      if (isLight) {
+        ctx.fillStyle = !hasWeekTrades ? '#f8fafc' : isWeekGreen ? '#f0fdf4' : '#fff1f2';
+        ctx.beginPath();
+        ctx.roundRect(wx, cy, cellW, cellH, 10);
+        ctx.fill();
+        ctx.strokeStyle = !hasWeekTrades ? '#f1f5f9' : isWeekGreen ? '#bbf7d0' : '#fecdd3';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
 
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = `700 ${isStory ? 13 : 12}px -apple-system, sans-serif`;
-      ctx.fillText(weeklyHeader.toUpperCase(), wx + cellW / 2, cy + 10);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#64748b';
+        ctx.font = `600 ${isStory ? 12 : 11}px -apple-system, sans-serif`;
+        ctx.fillText(weeklyHeader.toUpperCase(), wx + cellW / 2, cy + 10);
 
-      if (hasWeekTrades) {
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = isWeekGreen ? '#6ee7b7' : '#fda4af';
-        ctx.font = `800 ${isStory ? 21 : 19}px ui-monospace, monospace`;
-        const wPnl = `${week.weeklyPnl >= 0 ? '+' : '-'}$${Math.abs(week.weeklyPnl).toFixed(0)}`;
-        ctx.fillText(wPnl, wx + cellW / 2, cy + cellH * 0.54);
+        if (hasWeekTrades) {
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = isWeekGreen ? '#059669' : '#e11d48';
+          ctx.font = `700 ${isStory ? 19 : 17}px ui-monospace, monospace`;
+          const wPnl = `${week.weeklyPnl >= 0 ? '+' : '-'}$${Math.abs(week.weeklyPnl).toFixed(2)}`;
+          ctx.fillText(wPnl, wx + cellW / 2, cy + cellH * 0.54);
 
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = `600 ${isStory ? 14 : 13}px -apple-system, sans-serif`;
-        ctx.fillText(`${week.weeklyCount} ${tr('sdelka', 'сд.', 'tr.')}`, wx + cellW / 2, cy + cellH * 0.8);
+          ctx.fillStyle = '#64748b';
+          ctx.font = `600 ${isStory ? 13 : 12}px -apple-system, sans-serif`;
+          ctx.fillText(`${week.weeklyCount} ⇄`, wx + cellW / 2, cy + cellH * 0.8);
+        }
+      } else {
+        ctx.fillStyle = !hasWeekTrades
+          ? hasPhotoBg ? 'rgba(8, 13, 25, 0.66)' : 'rgba(15, 23, 42, 0.4)'
+          : isWeekGreen
+          ? hasPhotoBg ? 'rgba(6, 78, 59, 0.7)' : 'rgba(16, 185, 129, 0.16)'
+          : hasPhotoBg ? 'rgba(136, 19, 55, 0.7)' : 'rgba(244, 63, 94, 0.16)';
+        ctx.beginPath();
+        ctx.roundRect(wx, cy, cellW, cellH, 10);
+        ctx.fill();
+        ctx.strokeStyle = !hasWeekTrades
+          ? hasPhotoBg ? 'rgba(255, 255, 255, 0.12)' : 'rgba(30, 41, 59, 0.7)'
+          : isWeekGreen
+          ? 'rgba(52, 211, 153, 0.6)'
+          : 'rgba(251, 113, 133, 0.6)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = `700 ${isStory ? 13 : 12}px -apple-system, sans-serif`;
+        ctx.fillText(weeklyHeader.toUpperCase(), wx + cellW / 2, cy + 10);
+
+        if (hasWeekTrades) {
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = isWeekGreen ? '#6ee7b7' : '#fda4af';
+          ctx.font = `700 ${isStory ? 19 : 17}px ui-monospace, monospace`;
+          const wPnl = `${week.weeklyPnl >= 0 ? '+' : '-'}$${Math.abs(week.weeklyPnl).toFixed(2)}`;
+          ctx.fillText(wPnl, wx + cellW / 2, cy + cellH * 0.54);
+
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = `600 ${isStory ? 13 : 12}px -apple-system, sans-serif`;
+          ctx.fillText(`${week.weeklyCount} ⇄`, wx + cellW / 2, cy + cellH * 0.8);
+        }
       }
     });
 
-    // Monthly Detailed Summary Strip (5 columns including Profit Factor)
-    const sumY = H - (isStory ? 195 : 136);
+    // Monthly Summary Strip (5 columns including Profit Factor)
+    const sumY = H - (isStory ? 198 : 144);
     const sumH = isStory ? 90 : 68;
-    ctx.fillStyle = hasPhotoBg ? 'rgba(8, 13, 25, 0.86)' : 'rgba(15, 23, 42, 0.82)';
+    ctx.fillStyle = isLight
+      ? '#f8fafc'
+      : hasPhotoBg ? 'rgba(8, 13, 25, 0.88)' : 'rgba(15, 23, 42, 0.82)';
     ctx.beginPath();
-    ctx.roundRect(padX, sumY, gridW, sumH, 16);
+    ctx.roundRect(padX, sumY, gridW, sumH, 14);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.strokeStyle = isLight ? '#e2e8f0' : 'rgba(255, 255, 255, 0.14)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
     const stats = [
-      { label: tr('OYLIK SDELKALAR', 'СДЕЛОК ЗА МЕСЯЦ', 'MONTHLY TRADES'), val: `${monthlyTradesCount} ta (${monthlyWinsCount}W/${monthlyLossesCount}L)`, color: '#ffffff' },
-      { label: 'WIN RATE', val: `${winRate}%`, color: '#38bdf8' },
-      { label: 'PROFIT FACTOR', val: monthlyProfitFactor, color: '#fcd34d' },
-      { label: tr('KUNLAR (+/-)', 'ДНИ (+/-)', 'DAYS (+/-)'), val: `${greenDaysCount} / ${redDaysCount}`, color: '#e2e8f0' },
-      { label: tr('OYLIK NATIJA', 'ИТОГ МЕСЯЦА', 'MONTH P&L'), val: pnlStr, color: isProfit ? '#34d399' : '#fb7185' },
+      { label: tr('OYLIK SDELKALAR', 'СДЕЛОК ЗА МЕСЯЦ', 'TRADES'), val: `${monthlyTradesCount} (${monthlyWinsCount}W/${monthlyLossesCount}L)`, color: isLight ? '#0f172a' : '#ffffff' },
+      { label: 'WIN RATE', val: `${winRate}%`, color: isLight ? '#0284c7' : '#38bdf8' },
+      { label: 'PROFIT FACTOR', val: monthlyProfitFactor, color: isLight ? '#b45309' : '#fcd34d' },
+      { label: tr('KUNLAR (+/-)', 'ДНИ (+/-)', 'DAYS (+/-)'), val: `${greenDaysCount} / ${redDaysCount}`, color: isLight ? '#334155' : '#e2e8f0' },
+      { label: tr('OYLIK NATIJA', 'ИТОГ МЕСЯЦА', 'NET P&L'), val: pnlStr, color: isLight ? (isProfit ? '#059669' : '#e11d48') : (isProfit ? '#34d399' : '#fb7185') },
     ];
 
     const statW = gridW / stats.length;
     stats.forEach((st, idx) => {
       const sx = padX + idx * statW + 20;
       if (idx > 0) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.strokeStyle = isLight ? '#e2e8f0' : 'rgba(255,255,255,0.08)';
         ctx.beginPath();
         ctx.moveTo(padX + idx * statW, sumY + 12);
         ctx.lineTo(padX + idx * statW, sumY + sumH - 12);
@@ -442,35 +508,35 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
       }
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = `700 ${isStory ? 14 : 12}px -apple-system, sans-serif`;
+      ctx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+      ctx.font = `700 ${isStory ? 13 : 11}px -apple-system, sans-serif`;
       ctx.fillText(st.label, sx, sumY + (isStory ? 16 : 12));
 
       ctx.fillStyle = st.color;
-      ctx.font = `800 ${isStory ? 22 : 19}px ui-monospace, monospace`;
+      ctx.font = `700 ${isStory ? 21 : 18}px ui-monospace, monospace`;
       ctx.fillText(st.val, sx, sumY + (isStory ? 44 : 34));
     });
 
     // Footer
-    const footerY = H - (isStory ? 56 : 36);
+    const footerY = H - (isStory ? 62 : 46);
     ctx.textBaseline = 'middle';
-    const brandR = 14;
-    ctx.fillStyle = '#10b981';
+    const brandR = 13;
+    ctx.fillStyle = isLight ? '#0f172a' : '#10b981';
     ctx.beginPath();
-    ctx.roundRect(padX, footerY - brandR, brandR * 2, brandR * 2, 8);
+    ctx.roundRect(padX, footerY - brandR, brandR * 2, brandR * 2, 7);
     ctx.fill();
-    ctx.fillStyle = '#052e16';
-    ctx.font = '900 16px -apple-system, sans-serif';
+    ctx.fillStyle = isLight ? '#ffffff' : '#052e16';
+    ctx.font = '900 15px -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('T', padX + brandR, footerY + 1);
 
     let fx = padX + brandR * 2 + 10;
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '700 20px -apple-system, sans-serif';
+    ctx.fillStyle = isLight ? '#0f172a' : '#ffffff';
+    ctx.font = '700 19px -apple-system, sans-serif';
     ctx.fillText('TradeRank', fx, footerY + 1);
     fx += ctx.measureText('TradeRank').width + 10;
-    ctx.fillStyle = 'rgba(203,213,225,0.6)';
+    ctx.fillStyle = isLight ? '#94a3b8' : 'rgba(203,213,225,0.6)';
     ctx.fillText('×', fx, footerY + 1);
     fx += ctx.measureText('×').width + 10;
 
@@ -489,13 +555,13 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
       }
     }
 
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 19px -apple-system, sans-serif';
+    ctx.fillStyle = isLight ? '#0f172a' : '#f8fafc';
+    ctx.font = '700 18px -apple-system, sans-serif';
     ctx.fillText(`${displayUser} ✓`, fx, footerY + 1);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
-    ctx.font = '500 17px -apple-system, sans-serif';
+    ctx.fillStyle = isLight ? '#64748b' : 'rgba(203, 213, 225, 0.78)';
+    ctx.font = '500 16px -apple-system, sans-serif';
     ctx.fillText('traderank.app', W - padX, footerY + 1);
 
     return canvas;
@@ -546,7 +612,7 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
                 {tr('Oylik P&L Kalendar — Post & Story', 'Месячный P&L Календарь — Пост и Сторис', 'Monthly P&L Calendar — Post & Story')}
               </h3>
               <p className="text-[11px] text-slate-400">
-                {tr('Kunlik, haftalik, Profit Factor va 1 oylik jami sdelkalar hisobotini rasm qilib yuklab oling', 'Скачайте дневные, недельные итоги и Profit Factor одной картинкой для Google Диска', 'Export daily, weekly stats & Profit Factor as PNG for Google Drive')}
+                {tr('FundingPips uslubidagi toza oq yoki rasmli dizaynda yuklab oling', 'Скачайте в аккуратном белом стиле FundingPips или с фоном', 'Export in crisp FundingPips White or dark/photo themes')}
               </p>
             </div>
           </div>
@@ -557,112 +623,138 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
 
         <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Preview */}
-          <div className="lg:col-span-9 bg-[#060911] rounded-2xl border border-slate-800/80 p-3 sm:p-4">
+          <div className={`lg:col-span-9 rounded-2xl border p-3 sm:p-4 ${isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#060911] border-slate-800/80'}`}>
             <div
-              className="relative rounded-2xl border border-white/10 overflow-hidden p-4 space-y-3"
+              className={`relative rounded-2xl border overflow-hidden p-4 space-y-3 ${isLight ? 'border-slate-200 shadow-sm' : 'border-white/10'}`}
               style={{
-                backgroundColor: '#050811',
+                backgroundColor: isLight ? '#ffffff' : '#050811',
                 backgroundImage:
                   activeBg.type === 'image' && activeBg.src
                     ? `url(${activeBg.src})`
-                    : activeBg.gradient,
+                    : activeBg.type === 'gradient'
+                    ? activeBg.gradient
+                    : undefined,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }}
             >
-              {hasPhotoBg && (
-                <div className="absolute inset-0 bg-[#050811]/70 pointer-events-none" />
-              )}
+              {hasPhotoBg && <div className="absolute inset-0 bg-[#050811]/72 pointer-events-none" />}
 
               <div className="relative z-10 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300">P&L KALENDAR • {accountName}</div>
-                    <div className="text-base sm:text-lg font-extrabold text-white">{monthLabel}</div>
+                    <div className={`text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-300'}`}>
+                      {accountName}
+                    </div>
+                    <div className={`text-base sm:text-xl font-bold tracking-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                      {monthLabel}
+                    </div>
                   </div>
-                  <span className={`px-3 py-1 rounded-xl font-mono font-extrabold text-xs sm:text-sm border backdrop-blur-md ${
-                    isProfit ? 'bg-emerald-950/75 border-emerald-400/50 text-emerald-300' : 'bg-rose-950/75 border-rose-400/50 text-rose-300'
-                  }`}>
+                  <span
+                    className={`px-3 py-1 rounded-xl font-mono font-bold text-xs sm:text-sm border ${
+                      isLight
+                        ? isProfit
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-rose-50 border-rose-200 text-rose-700'
+                        : isProfit
+                        ? 'bg-emerald-950/75 border-emerald-400/50 text-emerald-300'
+                        : 'bg-rose-950/75 border-rose-400/50 text-rose-300'
+                    }`}
+                  >
                     {monthlyPnl >= 0 ? '+' : '-'}${Math.abs(monthlyPnl).toFixed(2)}
                   </span>
                 </div>
 
-                <div className="grid grid-cols-8 gap-1 text-center text-[9px] font-bold text-slate-300 uppercase">
+                <div className={`grid grid-cols-8 gap-1.5 text-center text-[10px] font-semibold ${isLight ? 'text-slate-500' : 'text-slate-300'}`}>
                   {weekdayLabels.map((w) => <div key={w}>{w}</div>)}
-                  <div className="text-emerald-300">{weeklyHeader}</div>
+                  <div className={isLight ? 'text-emerald-700' : 'text-emerald-300'}>{weeklyHeader}</div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   {calendarWeeks.map((week, wIdx) => (
-                    <div key={wIdx} className="grid grid-cols-8 gap-1">
+                    <div key={wIdx} className="grid grid-cols-8 gap-1.5">
                       {week.days.map((d, dIdx) =>
                         !d ? (
-                          <div key={dIdx} className="h-11 sm:h-12" />
+                          <div key={dIdx} className="h-12 sm:h-14" />
                         ) : (
                           <div
                             key={d.dateStr}
-                            className={`h-11 sm:h-12 rounded-lg border p-1 flex flex-col justify-between backdrop-blur-md ${
-                              d.count === 0
+                            className={`h-12 sm:h-14 rounded-lg border p-1.5 flex flex-col justify-between ${
+                              isLight
+                                ? d.count === 0
+                                  ? 'bg-slate-50/70 border-slate-100'
+                                  : 'bg-white border-slate-200'
+                                : d.count === 0
                                 ? hasPhotoBg ? 'bg-slate-950/75 border-white/15' : 'bg-slate-950/60 border-slate-800/70'
                                 : d.pnl >= 0
                                 ? hasPhotoBg ? 'bg-emerald-950/75 border-emerald-400/55' : 'bg-emerald-950/45 border-emerald-500/40'
                                 : hasPhotoBg ? 'bg-rose-950/75 border-rose-400/55' : 'bg-rose-950/45 border-rose-500/40'
                             }`}
                           >
-                            <div className="flex justify-between text-[8px] font-mono text-slate-300">
-                              <span>{String(d.dayNumber).padStart(2, '0')}</span>
-                              {d.count > 0 && <span>{d.count}</span>}
+                            <div className={`text-[10px] font-semibold ${isLight ? (d.count > 0 ? 'text-slate-900' : 'text-slate-300') : (d.count > 0 ? 'text-slate-200' : 'text-slate-600')}`}>
+                              {d.dayNumber}
                             </div>
                             {d.count > 0 && (
-                              <div className={`text-[9px] sm:text-[10px] font-mono font-bold text-center ${d.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
-                                {d.pnl >= 0 ? '+' : '-'}${Math.round(Math.abs(d.pnl))}
+                              <div className="text-right leading-tight">
+                                <div className={`text-[8px] font-medium ${isLight ? 'text-slate-500' : 'text-slate-300'}`}>{d.count} ⇄</div>
+                                <div className={`text-[9px] sm:text-[10px] font-mono font-bold ${isLight ? (d.pnl >= 0 ? 'text-emerald-600' : 'text-rose-600') : (d.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300')}`}>
+                                  {d.pnl >= 0 ? '+' : '-'}${Math.abs(d.pnl).toFixed(2)}
+                                </div>
                               </div>
                             )}
                           </div>
                         )
                       )}
-                      <div className={`h-11 sm:h-12 rounded-lg border p-1 flex flex-col justify-center items-center backdrop-blur-md ${
-                        week.weeklyCount === 0
-                          ? hasPhotoBg ? 'bg-slate-950/70 border-white/12' : 'bg-slate-950/40 border-slate-800/50'
-                          : week.weeklyPnl >= 0
-                          ? hasPhotoBg ? 'bg-emerald-950/75 border-emerald-400/55' : 'bg-emerald-500/10 border-emerald-500/40'
-                          : hasPhotoBg ? 'bg-rose-950/75 border-rose-400/55' : 'bg-rose-500/10 border-rose-500/40'
-                      }`}>
+                      <div
+                        className={`h-12 sm:h-14 rounded-lg border p-1 flex flex-col justify-center items-center ${
+                          isLight
+                            ? week.weeklyCount === 0
+                              ? 'bg-slate-50/50 border-slate-100'
+                              : week.weeklyPnl >= 0
+                              ? 'bg-emerald-50/70 border-emerald-200'
+                              : 'bg-rose-50/70 border-rose-200'
+                            : week.weeklyCount === 0
+                            ? hasPhotoBg ? 'bg-slate-950/70 border-white/12' : 'bg-slate-950/40 border-slate-800/50'
+                            : week.weeklyPnl >= 0
+                            ? hasPhotoBg ? 'bg-emerald-950/75 border-emerald-400/55' : 'bg-emerald-500/10 border-emerald-500/40'
+                            : hasPhotoBg ? 'bg-rose-950/75 border-rose-400/55' : 'bg-rose-500/10 border-rose-500/40'
+                        }`}
+                      >
                         {week.weeklyCount > 0 ? (
                           <>
-                            <span className={`text-[9px] sm:text-[10px] font-mono font-bold ${week.weeklyPnl >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                            <span className={`text-[9px] sm:text-[10px] font-mono font-bold ${isLight ? (week.weeklyPnl >= 0 ? 'text-emerald-600' : 'text-rose-600') : (week.weeklyPnl >= 0 ? 'text-emerald-300' : 'text-rose-300')}`}>
                               {week.weeklyPnl >= 0 ? '+' : '-'}${Math.abs(week.weeklyPnl).toFixed(0)}
                             </span>
-                            <span className="text-[8px] text-slate-300">{week.weeklyCount} sd</span>
+                            <span className={`text-[8px] ${isLight ? 'text-slate-500' : 'text-slate-300'}`}>{week.weeklyCount} ⇄</span>
                           </>
                         ) : (
-                          <span className="text-[9px] text-slate-500">—</span>
+                          <span className="text-[9px] text-slate-400">—</span>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-white/15 text-[11px]">
-                  <div className="bg-slate-950/85 backdrop-blur-md rounded-xl px-2.5 py-1.5 border border-white/12">
-                    <span className="text-[9px] text-slate-400 block">{tr('Oylik sdelkalar', 'Сделок за месяц', 'Monthly Trades')}</span>
-                    <span className="font-mono font-bold text-white">{monthlyTradesCount} ta ({monthlyWinsCount}W/{monthlyLossesCount}L)</span>
+                <div className={`grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2.5 border-t text-[11px] ${isLight ? 'border-slate-200' : 'border-white/15'}`}>
+                  <div className={`rounded-xl px-2.5 py-1.5 border ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/85 border-white/12'}`}>
+                    <span className={`text-[9px] block ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{tr('Oylik sdelkalar', 'Сделок за месяц', 'Trades')}</span>
+                    <span className={`font-mono font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>{monthlyTradesCount} ({monthlyWinsCount}W/{monthlyLossesCount}L)</span>
                   </div>
-                  <div className="bg-slate-950/85 backdrop-blur-md rounded-xl px-2.5 py-1.5 border border-white/12">
-                    <span className="text-[9px] text-slate-400 block">Win Rate</span>
-                    <span className="font-mono font-bold text-sky-400">{winRate}%</span>
+                  <div className={`rounded-xl px-2.5 py-1.5 border ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/85 border-white/12'}`}>
+                    <span className={`text-[9px] block ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Win Rate</span>
+                    <span className={`font-mono font-bold ${isLight ? 'text-sky-600' : 'text-sky-400'}`}>{winRate}%</span>
                   </div>
-                  <div className="bg-slate-950/85 backdrop-blur-md rounded-xl px-2.5 py-1.5 border border-white/12">
-                    <span className="text-[9px] text-slate-400 block">Profit Factor</span>
-                    <span className="font-mono font-bold text-amber-300">{monthlyProfitFactor}</span>
+                  <div className={`rounded-xl px-2.5 py-1.5 border ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/85 border-white/12'}`}>
+                    <span className={`text-[9px] block ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>Profit Factor</span>
+                    <span className={`font-mono font-bold ${isLight ? 'text-amber-600' : 'text-amber-300'}`}>{monthlyProfitFactor}</span>
                   </div>
-                  <div className="bg-slate-950/85 backdrop-blur-md rounded-xl px-2.5 py-1.5 border border-white/12">
-                    <span className="text-[9px] text-slate-400 block">{tr('Kunlar (+/-)', 'Дни (+/-)', 'Days (+/-)')}</span>
-                    <span className="font-mono font-bold text-slate-200">{greenDaysCount} / {redDaysCount}</span>
+                  <div className={`rounded-xl px-2.5 py-1.5 border ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/85 border-white/12'}`}>
+                    <span className={`text-[9px] block ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{tr('Kunlar (+/-)', 'Дни (+/-)', 'Days (+/-)')}</span>
+                    <span className={`font-mono font-bold ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>{greenDaysCount} / {redDaysCount}</span>
                   </div>
-                  <div className="bg-slate-950/85 backdrop-blur-md rounded-xl px-2.5 py-1.5 border border-white/12">
-                    <span className="text-[9px] text-slate-400 block">{tr('Oylik Natija', 'Итог месяца', 'Month P&L')}</span>
-                    <span className={`font-mono font-bold ${isProfit ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <div className={`rounded-xl px-2.5 py-1.5 border ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-950/85 border-white/12'}`}>
+                    <span className={`text-[9px] block ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>{tr('Oylik Natija', 'Итог месяца', 'Net P&L')}</span>
+                    <span className={`font-mono font-bold ${isLight ? (isProfit ? 'text-emerald-600' : 'text-rose-600') : (isProfit ? 'text-emerald-400' : 'text-rose-400')}`}>
                       {monthlyPnl >= 0 ? '+' : '-'}${Math.abs(monthlyPnl).toFixed(2)}
                     </span>
                   </div>
@@ -702,7 +794,7 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
-                  {tr('Fon rasmi', 'Фон', 'Background')}
+                  {tr('Dizayn / Fon', 'Дизайн / Фон', 'Theme / Bg')}
                 </span>
                 <button
                   type="button"
@@ -712,16 +804,10 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
                   <Upload className="w-3 h-3" />
                   {tr('+ Yuklash', '+ Фото', '+ Upload')}
                 </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleUploadBg}
-                  className="hidden"
-                />
+                <input ref={fileInputRef} type="file" accept="image/*" onChange={handleUploadBg} className="hidden" />
               </div>
 
-              <div className="grid grid-cols-3 gap-1.5 max-h-36 overflow-y-auto pr-1 custom-scrollbar">
+              <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto pr-1 custom-scrollbar">
                 {allPresets.map((bg) => {
                   const isCustom = bg.id.startsWith('custom-');
                   const isSelected = selectedBgId === bg.id;
@@ -730,18 +816,17 @@ export const CalendarShareCardModal: React.FC<CalendarShareCardModalProps> = ({
                       key={bg.id}
                       onClick={() => setSelectedBgId(bg.id)}
                       className={`relative group cursor-pointer rounded-lg overflow-hidden border h-11 transition ${
-                        isSelected
-                          ? 'border-emerald-400 ring-2 ring-emerald-500/30'
-                          : 'border-slate-800 hover:border-slate-600'
+                        isSelected ? 'border-emerald-400 ring-2 ring-emerald-500/30' : 'border-slate-800 hover:border-slate-600'
                       }`}
                       style={{
-                        backgroundImage: bg.type === 'image' && bg.src ? `url(${bg.src})` : bg.gradient,
+                        backgroundColor: bg.type === 'light' ? '#ffffff' : '#060a14',
+                        backgroundImage: bg.type === 'image' && bg.src ? `url(${bg.src})` : bg.type === 'gradient' ? bg.gradient : undefined,
                         backgroundSize: 'cover',
                         backgroundPosition: 'center',
                       }}
                     >
-                      <div className="absolute inset-0 bg-black/40 flex items-end p-1">
-                        <span className="text-[8px] font-bold text-white truncate w-full drop-shadow">
+                      <div className={`absolute inset-0 flex items-end p-1 ${bg.type === 'light' ? 'bg-slate-900/5' : 'bg-black/40'}`}>
+                        <span className={`text-[8px] font-bold truncate w-full ${bg.type === 'light' ? 'text-slate-900' : 'text-white drop-shadow'}`}>
                           {bg.label}
                         </span>
                       </div>
