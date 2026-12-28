@@ -254,40 +254,40 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {/* Joriy Balans Card */}
-            <div className="bg-[#0b101b] border border-slate-800/80 rounded-2xl px-3 py-1.5 shrink-0 whitespace-nowrap shadow-inner">
+            <div className="bg-[#0c1220]/90 border border-white/[0.08] rounded-xl px-3.5 py-1.5 shrink-0 whitespace-nowrap shadow-sm">
               <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block leading-tight">
                 {tr('Joriy Balans', 'Текущий баланс', 'Current Balance')}
               </span>
               <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-sm sm:text-base font-bold text-white font-mono tracking-tight">
-                  ${currentBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <span className="text-sm sm:text-base font-bold text-white tabular-nums tracking-tight">
+                  ${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
-                <span className={`text-[11px] font-semibold font-mono ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {totalNetPnl >= 0 ? '+' : ''}${totalNetPnl.toFixed(2)}
+                <span className={`text-[11px] font-semibold tabular-nums ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)}
                 </span>
               </div>
             </div>
 
             {/* Qolgan Xavfsiz Bufer Card (Trailing -2K / Statik) */}
-            <div className={`border rounded-2xl px-3 py-1.5 shrink-0 whitespace-nowrap transition-all shadow-inner ${
+            <div className={`border rounded-xl px-3.5 py-1.5 shrink-0 whitespace-nowrap transition-all shadow-sm ${
               isBufferCritical 
-                ? 'bg-rose-950/40 border-rose-600/50 text-rose-300' 
+                ? 'bg-rose-950/40 border-rose-500/40 text-rose-300' 
                 : isBufferWarning
                 ? 'bg-amber-950/30 border-amber-500/40 text-amber-300'
-                : 'bg-[#0b101b] border-slate-800/80 text-emerald-400'
+                : 'bg-[#0c1220]/90 border-white/[0.08] text-emerald-400'
             }`}>
               <div className="flex items-center justify-between gap-3 text-[10px] uppercase tracking-wider font-semibold text-slate-400 leading-tight mb-0.5">
                 <span className="flex items-center gap-1 shrink-0">
                   {isBufferCritical && <Flame className="w-3 h-3 text-rose-500 animate-pulse" />}
                   {tr('Qolgan Bufer', 'Остаток буфера', 'Remaining Buffer')}
                 </span>
-                <span className="font-mono text-slate-400/90 text-[10px] shrink-0 font-medium">
-                  {tr('Sliv', 'Лимит', 'Limit')}: ${drawdownLimit.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? tr('(Statik)', '(Статик)', '(Static)') : ''}
+                <span className="tabular-nums text-slate-400/90 text-[10px] shrink-0 font-medium">
+                  {tr('Sliv', 'Лимит', 'Limit')}: ${drawdownLimit.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? tr('(Statik)', '(Статик)', '(Static)') : ''}
                 </span>
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-sm sm:text-base font-bold font-mono tracking-tight">
-                  ${remainingBuffer.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                <span className="text-sm sm:text-base font-bold tabular-nums tracking-tight">
+                  ${remainingBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
                 <span className="text-[10px] text-slate-400 font-medium">{tr('erkin risk', 'свободный риск', 'free risk')}</span>
               </div>
