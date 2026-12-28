@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Header } from './components/Header';
-import { PreTradeChecklist } from './components/PreTradeChecklist';
-import { DailyShieldWidget } from './components/DailyShieldWidget';
 import { NotionJournalTable } from './components/NotionJournalTable';
 import { TradifyDashboard } from './components/TradifyDashboard';
 import { TradeDetailDrawer } from './components/TradeDetailDrawer';
@@ -56,7 +54,7 @@ import { useLanguage } from './contexts/LanguageContext';
 
 export function App() {
   const { tr } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'checklist' | 'analytics' | 'gamification'>('tradify');
+  const [activeTab, setActiveTab] = useState<'tradify' | 'notion' | 'analytics' | 'gamification'>('tradify');
   // Auth state (Google OAuth only)
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => getActiveUser());
   const [trades, setTrades] = useState<Trade[]>(() => getLocalTrades());
@@ -282,8 +280,6 @@ export function App() {
 
   const todayTradeCount = todayTrades.length;
   const todayNetPnl = useMemo(() => todayTrades.reduce((acc, t) => acc + t.net_pnl, 0), [todayTrades]);
-  const todayWins = useMemo(() => todayTrades.filter((t) => t.net_pnl > 0).length, [todayTrades]);
-  const todayLosses = useMemo(() => todayTrades.filter((t) => t.net_pnl < 0).length, [todayTrades]);
 
   // Balances for active account
   const activeInitialBalance = activeAccount.initial_balance || 50000;
@@ -388,14 +384,6 @@ export function App() {
   };
 
   // Handlers for Trades
-  const handleOpenTradeWithChecklist = (score: number, total: number, sweepPassed: boolean) => {
-    setPrefillChecklistScore(score);
-    setPrefillChecklistTotal(total);
-    setPrefillSessionSweep(sweepPassed);
-    setEditingTrade(null);
-    setIsNewTradeModalOpen(true);
-  };
-
   const handleOpenNewTrade = () => {
     setEditingTrade(null);
     setPrefillChecklistScore(0);
@@ -796,84 +784,7 @@ export function App() {
           />
         )}
 
-        {/* TAB 3: NAZORAT & PRE-TRADE CHECKLIST */}
-        {activeTab === 'checklist' && (
-          <div className="space-y-6">
-            {/* Daily Shield Monitor */}
-            <DailyShieldWidget
-              todayTradeCount={todayTradeCount}
-              todayNetPnl={todayNetPnl}
-              todayWins={todayWins}
-              todayLosses={todayLosses}
-              settings={settings}
-            />
-
-            {/* Pre-Trade Checklist & Status Banner */}
-            <PreTradeChecklist
-              items={resolvedStrategies.activeStrategy.items}
-              settings={settings}
-              todayTradeCount={todayTradeCount}
-              todayNetPnl={todayNetPnl}
-              onOpenTradeWithChecklist={handleOpenTradeWithChecklist}
-              strategies={resolvedStrategies.strategies}
-              activeStrategyId={resolvedStrategies.activeStrategy.id}
-              onSelectStrategy={handleSelectStrategy}
-              onOpenStrategySettings={() => setIsSettingsModalOpen(true)}
-            />
-
-            {/* Quick Recent Trades List */}
-            <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 sm:p-6 backdrop-blur-md shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <div>
-                  <h3 className="text-base font-bold text-white flex items-center gap-2">
-                    {tr('Oxirgi Qayd Etilgan Sdelkalar', 'Последние записанные сделки', 'Recent Logged Trades')} ({activeAccount.name})
-                  </h3>
-                  <p className="text-xs text-slate-400">{tr('Jurnalga kiritilgan eng so‘nggi savdo amallari', 'Последние торговые операции в журнале', 'Latest logged trades in your journal')}</p>
-                </div>
-                <button
-                  onClick={() => setActiveTab('notion')}
-                  className="text-xs text-emerald-400 hover:text-emerald-300 font-semibold flex items-center gap-1"
-                >
-                  <span>{tr('Notion jadvalida ko‘rish', 'Открыть в таблице Notion', 'View in Notion table')}</span>
-                  <span>→</span>
-                </button>
-              </div>
-
-              <div className="divide-y divide-slate-800/60 mt-2">
-                {activeTrades.slice(0, 5).map((tradeItem) => (
-                  <div
-                    key={tradeItem.id}
-                    onClick={() => setSelectedTradeForDetail(tradeItem)}
-                    className="py-3 flex items-center justify-between hover:bg-slate-900/60 px-2 rounded-xl cursor-pointer transition-colors"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <span className="font-mono font-bold text-white text-xs px-2 py-1 bg-slate-800 rounded-lg">
-                        {tradeItem.instrument}
-                      </span>
-                      <span className={`text-xs font-semibold ${tradeItem.direction === 'Long' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {tradeItem.direction}
-                      </span>
-                      <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-                        {tradeItem.date} • {tradeItem.time}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center space-x-4">
-                      <span className="text-xs font-mono text-slate-400 hidden sm:inline">
-                        {tr('Ball', 'Баллы', 'Score')}: {tradeItem.checklist_score}/{tradeItem.checklist_total}
-                      </span>
-                      <span className={`text-sm font-mono font-bold ${tradeItem.net_pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                        {tradeItem.net_pnl >= 0 ? '+' : ''}${tradeItem.net_pnl.toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: STATISTIKA & TRAILING DRAWDOWN GRAFIGI */}
+        {/* TAB 3: STATISTIKA & TRAILING DRAWDOWN GRAFIGI */}
         {activeTab === 'analytics' && (
           <AnalyticsCharts
             trades={activeTrades}

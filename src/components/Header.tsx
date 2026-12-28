@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ShieldCheck,
   Table,
   BarChart3,
   Settings,
@@ -23,8 +22,8 @@ import { UserSettings, PropAccount, AppUser } from '../types/journal';
 import { useLanguage, LanguageSwitcher } from '../contexts/LanguageContext';
 
 interface HeaderProps {
-  activeTab: 'checklist' | 'notion' | 'tradify' | 'analytics' | 'gamification';
-  setActiveTab: (tab: 'checklist' | 'notion' | 'tradify' | 'analytics' | 'gamification') => void;
+  activeTab: 'notion' | 'tradify' | 'analytics' | 'gamification';
+  setActiveTab: (tab: 'notion' | 'tradify' | 'analytics' | 'gamification') => void;
   currentBalance: number;
   totalNetPnl: number;
   peakBalance?: number;
@@ -127,12 +126,6 @@ export const Header: React.FC<HeaderProps> = ({
       label: tr('Intizom & XP', 'Дисциплина и XP', 'Discipline & XP'),
       shortLabel: 'XP',
       icon: <Trophy className="w-4 h-4" />,
-    },
-    {
-      id: 'checklist',
-      label: tr('Nazorat & Checklist', 'Чек-лист', 'Checklist'),
-      shortLabel: 'Checklist',
-      icon: <ShieldCheck className="w-4 h-4" />,
     },
     {
       id: 'analytics',
