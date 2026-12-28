@@ -758,7 +758,7 @@ export const TradeShareCardModal: React.FC<TradeShareCardModalProps> = ({
           {/* Live Card Preview */}
           <div className="lg:col-span-8 flex items-center justify-center bg-[#060911] rounded-2xl border border-slate-800/80 p-4 sm:p-6 min-h-[340px]">
             <div
-              className={`relative overflow-hidden rounded-2xl shadow-2xl border border-white/10 transition-all duration-300 select-none ${
+              className={`keep-dark-card share-preview-surface relative overflow-hidden rounded-2xl shadow-2xl border border-white/10 transition-all duration-300 select-none ${
                 aspect === 'post' ? 'w-full aspect-video' : 'w-[260px] sm:w-[290px] aspect-[9/16]'
               }`}
               style={{

@@ -85,9 +85,26 @@ export function App() {
   const [prefillChecklistTotal, setPrefillChecklistTotal] = useState(7);
   const [prefillSessionSweep, setPrefillSessionSweep] = useState(false);
 
-  // Toast feedback
+  // Toast feedback & UI Theme ('light' FundingPips Daylight | 'dark' Carbon Obsidian)
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem('traderank_theme_v1');
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
   const lastHydratedUserIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('traderank_theme_v1', theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -261,7 +278,7 @@ export function App() {
     let running = activeInitialBalance;
     let peak = activeInitialBalance;
     const sorted = [...activeTrades].sort(
-      (a, b) => new Date(`${a.date}T${a.time}`).getTime() - new Date(`${b.date}T${b.time}`).getTime()
+      (a, b) => new Date(`${a.date}T${a.time || '12:00'}`).getTime() - new Date(`${b.date}T${b.time || '12:00'}`).getTime()
     );
     sorted.forEach((t) => {
       running += t.net_pnl;
@@ -269,6 +286,21 @@ export function App() {
     });
     return peak;
   }, [activeTrades, activeInitialBalance]);
+
+  const activeIsStaticDD =
+    activeAccount?.drawdown_type === 'static' ||
+    (activeAccount?.drawdown_type !== 'trailing' &&
+      (activeAccount?.market_type === 'forex' ||
+        activeAccount?.market_type === 'perps' ||
+        activeAccount?.firm?.toLowerCase().includes('fx') ||
+        activeAccount?.firm?.toLowerCase().includes('forex') ||
+        activeAccount?.name?.toLowerCase().includes('fx') ||
+        activeAccount?.name?.toLowerCase().includes('forex')));
+  const activeDrawdownAmount = activeAccount?.trailing_drawdown_amount || (activeIsStaticDD ? 1000 : 2000);
+  const activeDrawdownLimit = activeIsStaticDD
+    ? activeInitialBalance - activeDrawdownAmount
+    : activePeakBalance - activeDrawdownAmount;
+  const activeRemainingBuffer = Math.max(0, activeCurrentBalance - activeDrawdownLimit);
 
   // Handlers for Accounts
   const handleSelectAccount = (id: string) => {
@@ -663,10 +695,13 @@ export function App() {
         onExportExcel={handleExportExcel}
         onExportPDF={handleExportPDF}
         showSupabaseMenu={isOwnerAccount}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      {/* Main Content Area (shifted right of desktop sidebar) */}
+      <main className="flex-1 lg:pl-64 w-full">
+      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {pendingSyncCount > 0 && (
           <div className="mb-5 p-3 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="text-amber-200 font-medium">
@@ -701,6 +736,15 @@ export function App() {
             monthlyGoal={currentUser.monthly_goal}
             userName={currentUser.name || currentUser.username}
             userAvatar={currentUser.avatar_url || currentUser.google_avatar_url || currentUser.avatar || ''}
+            initialBalance={activeInitialBalance}
+            currentBalance={activeCurrentBalance}
+            peakBalance={activePeakBalance}
+            drawdownLimit={activeDrawdownLimit}
+            remainingBuffer={activeRemainingBuffer}
+            drawdownAmount={activeDrawdownAmount}
+            isStaticDD={activeIsStaticDD}
+            todayNetPnl={todayNetPnl}
+            todayTradeCount={todayTradeCount}
           />
         )}
 
@@ -827,6 +871,7 @@ export function App() {
           />
         )}
 
+      </div>
       </main>
 
       {/* Slide-over Trade Detail Drawer */}
@@ -916,8 +961,8 @@ export function App() {
         onSyncNow={handleManualSyncNow}
       />
 
-      {/* Footer in Uzbek */}
-      <footer className="border-t border-slate-900 bg-[#070b14] py-6 mt-12 text-xs text-slate-500 text-center">
+      {/* Footer */}
+      <footer className="lg:pl-64 border-t border-slate-900 bg-[#070b14] py-6 mt-12 text-xs text-slate-500 text-center">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>
             © 2026 TradeRank.{' '}

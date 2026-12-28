@@ -1,9 +1,9 @@
 import React from 'react';
-import { 
-  ShieldCheck, 
-  Table, 
-  BarChart3, 
-  Settings, 
+import {
+  ShieldCheck,
+  Table,
+  BarChart3,
+  Settings,
   Flame,
   Calendar,
   Building2,
@@ -12,7 +12,12 @@ import {
   LogOut,
   Sparkles,
   Trophy,
-  Pencil
+  Pencil,
+  Plus,
+  Sun,
+  Moon,
+  FileText,
+  Download,
 } from 'lucide-react';
 import { UserSettings, PropAccount, AppUser } from '../types/journal';
 import { useLanguage, LanguageSwitcher } from '../contexts/LanguageContext';
@@ -36,6 +41,8 @@ interface HeaderProps {
   onExportExcel: () => void;
   onExportPDF: () => void;
   showSupabaseMenu?: boolean;
+  theme?: 'light' | 'dark';
+  onToggleTheme?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -46,9 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
   peakBalance,
   settings,
   activeAccount,
-  accounts,
   currentUser,
-  onSelectAccount,
   onOpenPropModal,
   onOpenNewTrade,
   onOpenSettings,
@@ -57,6 +62,8 @@ export const Header: React.FC<HeaderProps> = ({
   onExportExcel,
   onExportPDF,
   showSupabaseMenu = false,
+  theme = 'light',
+  onToggleTheme,
 }) => {
   const { tr } = useLanguage();
   const isPerpsAccount =
@@ -77,300 +84,403 @@ export const Header: React.FC<HeaderProps> = ({
   const drawdownAmount = activeAccount?.trailing_drawdown_amount || (isStaticDD ? 1000 : 2000);
   const initialBalance = activeAccount?.initial_balance || settings.initial_balance || 50000;
   const effectivePeak = peakBalance || Math.max(initialBalance, currentBalance);
-  // Statik (Forex) bo'lsa sliv ko'tarilmaydi, initialBalance - drawdownAmount da qat'iy turadi.
-  // Trailing (Futures) bo'lsa pik bilan birga ko'tariladi.
-  const drawdownLimit = isStaticDD 
-    ? (initialBalance - drawdownAmount) 
-    : (effectivePeak - drawdownAmount);
+  const drawdownLimit = isStaticDD ? initialBalance - drawdownAmount : effectivePeak - drawdownAmount;
   const remainingBuffer = Math.max(0, currentBalance - drawdownLimit);
   const bufferPercent = drawdownAmount > 0 ? Math.min(100, (remainingBuffer / drawdownAmount) * 100) : 100;
 
-  // Buffer warning level (percentage-based so small $1k-$5k accounts behave accurately)
   const isBufferCritical = bufferPercent <= 25;
   const isBufferWarning = bufferPercent <= 50;
-
   const isCyanUser = currentUser?.username === 'shaxzod';
 
-  const renderUserControls = (compact = false) => (
-    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-      <LanguageSwitcher compact={compact} />
-      <button
-        onClick={onOpenSettings}
-        className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition-all shrink-0 cursor-pointer"
-        title={showSupabaseMenu ? tr('Sozlamalar va Supabase', 'Настройки и Supabase', 'Settings & Supabase') : tr('Sozlamalar', 'Настройки', 'Settings')}
-      >
-        <Settings className="w-4 h-4" />
-      </button>
+  const accountBadgeLabel =
+    activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
+      ? tr('Real Hisob', 'Реальный счёт', 'Real Account')
+      : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
+      ? 'Backtest'
+      : isPerpsAccount
+      ? 'Perps Prop'
+      : isStaticDD
+      ? 'FX Prop'
+      : 'Futures Prop';
 
-      <button
-        type="button"
-        onClick={onOpenProfile}
-        className={`group flex items-center gap-2 rounded-2xl border transition shadow-sm text-left cursor-pointer ${
-          compact ? 'px-2 py-1 rounded-xl' : 'px-2.5 py-1.5'
+  const navItems: Array<{
+    id: HeaderProps['activeTab'];
+    label: string;
+    shortLabel: string;
+    icon: React.ReactNode;
+    accent?: 'amber';
+  }> = [
+    {
+      id: 'tradify',
+      label: tr('Umumiy & Kalendar', 'Обзор и Календарь', 'Overview & Calendar'),
+      shortLabel: tr('Kalendar', 'Календарь', 'Overview'),
+      icon: <Calendar className="w-4 h-4" />,
+    },
+    {
+      id: 'notion',
+      label: tr('Savdo Jurnali (Notion)', 'Журнал сделок', 'Trade Journal'),
+      shortLabel: tr('Jurnal', 'Журнал', 'Journal'),
+      icon: <Table className="w-4 h-4" />,
+    },
+    {
+      id: 'gamification',
+      label: tr('Intizom & XP', 'Дисциплина и XP', 'Discipline & XP'),
+      shortLabel: 'XP',
+      icon: <Trophy className="w-4 h-4" />,
+      accent: 'amber',
+    },
+    {
+      id: 'checklist',
+      label: tr('Nazorat & Checklist', 'Контроль и чек-лист', 'Checklist'),
+      shortLabel: 'Checklist',
+      icon: <ShieldCheck className="w-4 h-4" />,
+    },
+    {
+      id: 'analytics',
+      label: tr('Statistika & Drawdown', 'Статистика и график', 'Analytics'),
+      shortLabel: tr('Statistika', 'Статистика', 'Analytics'),
+      icon: <BarChart3 className="w-4 h-4" />,
+    },
+  ];
+
+  const activeTitle = navItems.find((n) => n.id === activeTab)?.label || 'TradeRank';
+
+  const renderUserCard = (compact = false) => (
+    <button
+      type="button"
+      onClick={onOpenProfile}
+      className={`group flex items-center gap-2.5 rounded-xl border transition text-left cursor-pointer ${
+        compact ? 'px-2 py-1' : 'w-full px-3 py-2'
+      } bg-slate-900/80 hover:bg-slate-800 border-slate-800`}
+      title={tr('Profil rasmi, ism va maqsadni tahrirlash', 'Редактировать профиль и цель', 'Edit profile & goal')}
+    >
+      <div
+        className={`rounded-lg flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 ${
+          compact ? 'w-6 h-6' : 'w-8 h-8'
         } ${
           isCyanUser
-            ? 'bg-cyan-950/40 hover:bg-cyan-900/40 border-cyan-500/50 text-cyan-200'
-            : 'bg-emerald-950/30 hover:bg-emerald-900/40 border-emerald-500/40 hover:border-emerald-400/70 text-emerald-200'
+            ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+            : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
         }`}
-        title={tr('Profil rasmi, ism va maqsadni tahrirlash', 'Редактировать фото, имя и цель', 'Edit avatar, name & monthly goal')}
       >
-        <div
-          className={`rounded-lg flex items-center justify-center font-bold text-[10px] overflow-hidden shrink-0 ${
-            compact ? 'w-6 h-6' : 'w-7 h-7'
-          } ${
-            isCyanUser
-              ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-          }`}
-        >
-          {currentUser?.avatar_url ? (
-            <img
-              src={currentUser.avatar_url}
-              alt={currentUser.name}
-              className="w-full h-full object-cover"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span>{currentUser?.avatar || 'TR'}</span>
-          )}
-        </div>
-        <div className={compact ? 'min-w-0 max-w-[90px]' : 'min-w-0 max-w-[130px]'}>
-          {!compact && (
-            <span className="text-[9px] uppercase tracking-wider text-slate-400 block font-semibold leading-none truncate">
-              {currentUser?.email ? currentUser.email : tr('Treyder', 'Трейдер', 'Trader')}
-            </span>
-          )}
-          <span className="text-xs font-bold text-white flex items-center gap-1 leading-tight truncate">
-            <span className="truncate">{currentUser?.name || tr('Treyder', 'Трейдер', 'Trader')}</span>
-            {!compact && (
-              <Pencil className="w-2.5 h-2.5 text-emerald-400 opacity-75 group-hover:opacity-100 transition shrink-0" />
-            )}
+        {currentUser?.avatar_url || currentUser?.google_avatar_url ? (
+          <img
+            src={currentUser.avatar_url || currentUser.google_avatar_url}
+            alt={currentUser.name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <span>{(currentUser?.name || currentUser?.username || 'T').slice(0, 1).toUpperCase()}</span>
+        )}
+      </div>
+      {!compact && (
+        <div className="min-w-0 flex-1">
+          <span className="text-xs font-bold text-white flex items-center gap-1 truncate">
+            <span className="truncate">{currentUser?.name || 'Trader'}</span>
+            <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
+          </span>
+          <span className="text-[10px] text-slate-400 block truncate">
+            {currentUser?.email || accountBadgeLabel}
           </span>
         </div>
-      </button>
-
-      {onLogout && (
-        <button
-          onClick={onLogout}
-          className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/50 border border-slate-800 hover:border-rose-500/50 text-slate-400 hover:text-rose-400 transition shrink-0 cursor-pointer"
-          title={tr('Hisobdan chiqish (Logout)', 'Выйти из аккаунта', 'Log out')}
-        >
-          <LogOut className="w-4 h-4" />
-        </button>
       )}
-    </div>
+    </button>
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-[#050914]/80 backdrop-blur-2xl border-b border-white/[0.07] shadow-[0_12px_40px_-15px_rgba(0,0,0,0.85)]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-2.5">
-          
-          {/* Logo & Platform Info */}
-          <div className="flex items-center justify-between shrink-0">
-            <div className="flex items-center space-x-2.5">
-              <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-emerald-500/80 via-amber-400/60 to-teal-700/80 p-0.5 shadow-lg shadow-emerald-500/20 flex items-center justify-center shrink-0">
-                <div className="h-full w-full bg-[#161a1f] rounded-[14px] flex items-center justify-center overflow-hidden p-1">
-                  <img
-                    src="./traderank-logo.png"
-                    alt="TradeRank"
-                    className="h-full w-full object-contain"
+    <>
+      {/* ================================================================
+          DESKTOP LEFT SIDEBAR (FundingPips / Modern SaaS Command Center)
+          ================================================================ */}
+      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:flex-col z-40 bg-[#070b14] border-r border-slate-800/80 shadow-xl">
+        {/* Brand Header */}
+        <div className="px-5 py-4 border-b border-slate-800/80 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 p-0.5 flex items-center justify-center shadow-sm shrink-0">
+              <div className="h-full w-full bg-[#0b1220] rounded-[10px] flex items-center justify-center p-1 keep-dark-card">
+                <img src="./traderank-logo.png" alt="TradeRank" className="h-full w-full object-contain" />
+              </div>
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm font-extrabold tracking-tight text-white">TradeRank</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">
+                  PRO
+                </span>
+              </div>
+              <span className="text-[10px] text-slate-400 block leading-tight">
+                {tr('Savdo & Intizom', 'Трейдинг & Дисциплина', 'Journal & Discipline')}
+              </span>
+            </div>
+          </div>
+
+          {onToggleTheme && (
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition cursor-pointer"
+              title={
+                theme === 'light'
+                  ? tr('Qora mavzuga o‘tish', 'Тёмная тема', 'Switch to Dark Mode')
+                  : tr('Oq (FundingPips) mavzuga o‘tish', 'Светлая тема', 'Switch to Daylight Mode')
+              }
+            >
+              {theme === 'light' ? <Moon className="w-4 h-4 text-slate-700" /> : <Sun className="w-4 h-4 text-amber-400" />}
+            </button>
+          )}
+        </div>
+
+        {/* Account Switcher & New Trade CTA */}
+        <div className="p-4 space-y-2.5 border-b border-slate-800/80">
+          <button
+            type="button"
+            onClick={onOpenPropModal}
+            className="w-full p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 transition text-left cursor-pointer group"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1">
+                {activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest' ? (
+                  <FlaskConical className="w-3 h-3" />
+                ) : (
+                  <Building2 className="w-3 h-3" />
+                )}
+                {accountBadgeLabel}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:translate-y-0.5 transition-transform" />
+            </div>
+            <div className="text-sm font-bold text-white truncate mt-1">
+              {activeAccount?.name || 'Tradify 50K'}
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+              <span>${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              <span className={`font-bold ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)}
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenNewTrade}
+            className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4 stroke-[2.8]" />
+            <span>{tr('Yangi Sdelka Qo‘shish', 'Добавить сделку', 'Log New Trade')}</span>
+          </button>
+        </div>
+
+        {/* Navigation Links */}
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            {tr('Asosiy Bo‘limlar', 'Навигация', 'Menu')}
+          </div>
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveTab(item.id)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  isActive
+                    ? item.accent === 'amber'
+                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40 font-bold'
+                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent'
+                }`}
+              >
+                <span className={isActive ? (item.accent === 'amber' ? 'text-amber-400' : 'text-emerald-400') : ''}>
+                  {item.icon}
+                </span>
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+
+          <div className="pt-4 px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            {tr('Hisobotlar', 'Экспорт', 'Exports')}
+          </div>
+          <div className="grid grid-cols-2 gap-1.5 px-1">
+            <button
+              type="button"
+              onClick={onExportPDF}
+              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300 transition cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5 text-rose-400" />
+              <span>PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExportExcel}
+              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300 transition cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <span>CSV</span>
+            </button>
+          </div>
+        </nav>
+
+        {/* Bottom Controls: Language, Settings, Profile, Logout */}
+        <div className="p-3 border-t border-slate-800/80 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <LanguageSwitcher />
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition cursor-pointer"
+              title={showSupabaseMenu ? tr('Sozlamalar va Supabase', 'Настройки и Supabase', 'Settings & Supabase') : tr('Sozlamalar', 'Настройки', 'Settings')}
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/40 border border-slate-800 text-slate-400 hover:text-rose-400 transition cursor-pointer"
+                title={tr('Chiqish', 'Выйти', 'Log out')}
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {renderUserCard(false)}
+        </div>
+      </aside>
+
+      {/* ================================================================
+          TOP COMMAND BAR (Desktop right of sidebar + Mobile full width)
+          ================================================================ */}
+      <header className="sticky top-0 z-30 lg:pl-64 bg-[#070b14]/90 backdrop-blur-xl border-b border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+          <div className="flex items-center justify-between gap-3">
+            {/* Left: Page Title (Desktop) OR Logo + Account (Mobile) */}
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="lg:hidden h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 p-0.5 shrink-0">
+                <div className="h-full w-full bg-[#0b1220] rounded-[9px] flex items-center justify-center p-1 keep-dark-card">
+                  <img src="./traderank-logo.png" alt="TradeRank" className="h-full w-full object-contain" />
+                </div>
+              </div>
+              <div className="hidden lg:block">
+                <h1 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
+                  {activeTitle}
+                </h1>
+                <span className="text-[11px] text-slate-400 block">
+                  {activeAccount?.name} • {accountBadgeLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenPropModal}
+                className="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-white"
+              >
+                <Building2 className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="truncate max-w-[120px]">{activeAccount?.name}</span>
+                <ChevronDown className="w-3 h-3 opacity-60" />
+              </button>
+            </div>
+
+            {/* Center/Right: Live Balance + Buffer Strip */}
+            <div className="flex items-center gap-2 sm:gap-3">
+              {/* Buffer Mini Monitor */}
+              <div
+                className={`hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl border text-xs ${
+                  isBufferCritical
+                    ? 'bg-rose-950/30 border-rose-500/40'
+                    : isBufferWarning
+                    ? 'bg-amber-950/20 border-amber-500/35'
+                    : 'bg-slate-900/90 border-slate-800'
+                }`}
+              >
+                <div>
+                  <span className="text-[10px] text-slate-400 font-semibold block leading-none">
+                    {tr('Qolgan Bufer', 'Буфер', 'Buffer')} ({isStaticDD ? tr('Statik', 'Статик', 'Static') : 'Trailing'})
+                  </span>
+                  <div className="flex items-center gap-1.5 mt-0.5 tabular-nums">
+                    {isBufferCritical && <Flame className="w-3 h-3 text-rose-500" />}
+                    <span className={`font-bold ${isBufferCritical ? 'text-rose-400' : 'text-emerald-400'}`}>
+                      ${remainingBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      / {tr('Sliv', 'Лимит', 'Lim')}: ${drawdownLimit.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                    </span>
+                  </div>
+                </div>
+                <div className="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      isBufferCritical ? 'bg-rose-500' : isBufferWarning ? 'bg-amber-500' : 'bg-emerald-500'
+                    }`}
+                    style={{ width: `${Math.max(5, Math.min(100, bufferPercent))}%` }}
                   />
                 </div>
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center space-x-1.5 whitespace-nowrap">
-                  <h1 className="text-sm sm:text-base font-bold tracking-tight text-white flex items-center gap-1.5">
-                    <span>TradeRank</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-mono font-semibold">PRO</span>
-                  </h1>
-                </div>
-                <p className="text-[10px] text-slate-400 font-medium whitespace-nowrap">
-                  {tr('Trading Journal & Intizom Nazorati', 'Торговый журнал и контроль дисциплины', 'Trading Journal & Discipline Control')}
-                </p>
-              </div>
-            </div>
 
-            {/* Mobile quick actions (top-right corner on mobile) */}
-            <div className="lg:hidden">{renderUserControls(true)}</div>
-          </div>
-
-          {/* Quick Balance & Drawdown Buffer Monitor (Center) */}
-          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 py-0.5">
-            {/* Account Switcher Pill (Prop / Perps / Real / Backtest) */}
-            <button
-              onClick={onOpenPropModal}
-              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border transition shadow-sm text-left shrink-0 ${
-                activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
-                  ? 'bg-amber-950/30 hover:bg-amber-900/50 border-amber-500/50 text-amber-300'
-                  : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
-                  ? 'bg-purple-950/30 hover:bg-purple-900/50 border-purple-500/50 text-purple-300'
-                  : isPerpsAccount
-                  ? 'bg-orange-950/30 hover:bg-orange-900/50 border-orange-500/50 text-orange-300'
-                  : 'bg-cyan-950/30 hover:bg-cyan-900/50 border-cyan-500/40 text-cyan-300 hover:border-cyan-400'
-              }`}
-              title={tr('Hisobni tanlash yoki yangi qo‘shish', 'Выбрать или добавить счёт', 'Select or add account')}
-            >
-              <div className={`p-1 rounded-lg shrink-0 ${
-                activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
-                  ? 'bg-amber-500/10 text-amber-400'
-                  : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
-                  ? 'bg-purple-500/10 text-purple-400'
-                  : isPerpsAccount
-                  ? 'bg-orange-500/10 text-orange-400'
-                  : 'bg-cyan-500/10 text-cyan-400'
-              }`}>
-                {activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real') ? (
-                  <Sparkles className="w-3.5 h-3.5" />
-                ) : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest' ? (
-                  <FlaskConical className="w-3.5 h-3.5" />
-                ) : (
-                  <Building2 className="w-3.5 h-3.5" />
+              {/* Mobile quick controls */}
+              <div className="flex lg:hidden items-center gap-1.5">
+                {onToggleTheme && (
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
+                  >
+                    {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
+                  </button>
+                )}
+                <LanguageSwitcher compact />
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                </button>
+                {renderUserCard(true)}
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
                 )}
               </div>
-              <div className="whitespace-nowrap">
-                <span className={`text-[9px] uppercase tracking-wider block font-bold leading-none ${
-                  activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
-                    ? 'text-amber-400'
-                    : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
-                    ? 'text-purple-400'
-                    : isPerpsAccount
-                    ? 'text-orange-400'
-                    : 'text-cyan-400/80'
-                }`}>
-                  {activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
-                    ? tr('Real Hisob', 'Реальный счёт', 'Real Account')
-                    : activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest'
-                    ? 'Backtest'
-                    : isPerpsAccount
-                    ? 'Perps Prop'
-                    : tr('Prop Hisob', 'Проп-счёт', 'Prop Account')}
-                </span>
-                <span className="text-xs font-bold font-mono text-white flex items-center gap-1 leading-tight mt-0.5">
-                  {activeAccount?.name || 'Tradify 50K'}
-                  <ChevronDown className="w-3 h-3 opacity-70" />
-                </span>
-              </div>
-            </button>
 
-            {/* Joriy Balans Card */}
-            <div className="bg-[#0c1220]/90 border border-white/[0.08] rounded-xl px-3.5 py-1.5 shrink-0 whitespace-nowrap shadow-sm">
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold block leading-tight">
-                {tr('Joriy Balans', 'Текущий баланс', 'Current Balance')}
-              </span>
-              <div className="flex items-baseline gap-1.5 mt-0.5">
-                <span className="text-sm sm:text-base font-bold text-white tabular-nums tracking-tight">
-                  ${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-                <span className={`text-[11px] font-semibold tabular-nums ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            {/* Qolgan Xavfsiz Bufer Card (Trailing -2K / Statik) */}
-            <div className={`border rounded-xl px-3.5 py-1.5 shrink-0 whitespace-nowrap transition-all shadow-sm ${
-              isBufferCritical 
-                ? 'bg-rose-950/40 border-rose-500/40 text-rose-300' 
-                : isBufferWarning
-                ? 'bg-amber-950/30 border-amber-500/40 text-amber-300'
-                : 'bg-[#0c1220]/90 border-white/[0.08] text-emerald-400'
-            }`}>
-              <div className="flex items-center justify-between gap-3 text-[10px] uppercase tracking-wider font-semibold text-slate-400 leading-tight mb-0.5">
-                <span className="flex items-center gap-1 shrink-0">
-                  {isBufferCritical && <Flame className="w-3 h-3 text-rose-500 animate-pulse" />}
-                  {tr('Qolgan Bufer', 'Остаток буфера', 'Remaining Buffer')}
-                </span>
-                <span className="tabular-nums text-slate-400/90 text-[10px] shrink-0 font-medium">
-                  {tr('Sliv', 'Лимит', 'Limit')}: ${drawdownLimit.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} {isStaticDD ? tr('(Statik)', '(Статик)', '(Static)') : ''}
-                </span>
-              </div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-sm sm:text-base font-bold tabular-nums tracking-tight">
-                  ${remainingBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </span>
-                <span className="text-[10px] text-slate-400 font-medium">{tr('erkin risk', 'свободный риск', 'free risk')}</span>
-              </div>
-              <div className="w-full bg-slate-800 rounded-full h-1 mt-1 overflow-hidden">
-                <div 
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    isBufferCritical ? 'bg-rose-500' : isBufferWarning ? 'bg-amber-500' : 'bg-emerald-500'
-                  }`}
-                  style={{ width: `${Math.max(5, Math.min(100, bufferPercent))}%` }}
-                />
-              </div>
+              {/* Desktop quick Add Trade */}
+              <button
+                type="button"
+                onClick={onOpenNewTrade}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-sm transition cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.8]" />
+                <span>{tr('+ Sdelka', '+ Сделка', '+ Trade')}</span>
+              </button>
             </div>
           </div>
 
-          {/* Top-Right Corner: Settings, Profile (Name/Avatar) & Logout */}
-          <div className="hidden lg:flex">{renderUserControls(false)}</div>
+          {/* Mobile Tab Bar */}
+          <div className="flex lg:hidden items-center gap-1 pt-2 mt-2 border-t border-slate-800/80 overflow-x-auto no-scrollbar">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition ${
+                    isActive
+                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-1.5 border-t border-white/[0.06] pt-2 pb-2.5 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setActiveTab('tradify')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              activeTab === 'tradify'
-                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
-                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
-            }`}
-          >
-            <Calendar className="w-3.5 h-3.5" />
-            <span>{tr('Kalendar & Natijalar (P&L)', 'Календарь и результаты (P&L)', 'Calendar & Results (P&L)')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('notion')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              activeTab === 'notion'
-                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
-                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
-            }`}
-          >
-            <Table className="w-3.5 h-3.5" />
-            <span>{tr('Notion Jurnali (To‘liq Jadval)', 'Журнал Notion (Таблица)', 'Notion Journal (Full Table)')}</span>
-          </button>
-
-          {/* 🏆 Dedicated Intizom & Gamifikatsiya (XP) Tab */}
-          <button
-            onClick={() => setActiveTab('gamification')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
-              activeTab === 'gamification'
-                ? 'bg-gradient-to-r from-amber-500/20 to-emerald-500/20 text-amber-200 border-amber-400/50 shadow-[0_0_24px_-6px_rgba(245,158,11,0.45)]'
-                : 'text-amber-300/90 border-amber-500/25 bg-amber-500/[0.04] hover:bg-amber-500/10 hover:border-amber-400/40'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
-            <span>{tr('Intizom & Gamifikatsiya (XP)', 'Дисциплина и XP', 'Discipline & XP')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('checklist')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              activeTab === 'checklist'
-                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
-                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
-            }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>{tr('Nazorat & Checklist', 'Контроль и чек-лист', 'Control & Checklist')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('analytics')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              activeTab === 'analytics'
-                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
-                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
-            }`}
-          >
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>{tr('Statistika & Drawdown', 'Статистика и просадка', 'Analytics & Drawdown')}</span>
-          </button>
-        </div>
-
-      </div>
-    </header>
+      </header>
+    </>
   );
 };

@@ -38,6 +38,15 @@ interface TradifyDashboardProps {
   monthlyGoal?: number;
   userName?: string;
   userAvatar?: string;
+  initialBalance?: number;
+  currentBalance?: number;
+  peakBalance?: number;
+  drawdownLimit?: number;
+  remainingBuffer?: number;
+  drawdownAmount?: number;
+  isStaticDD?: boolean;
+  todayNetPnl?: number;
+  todayTradeCount?: number;
 }
 
 export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
@@ -52,6 +61,15 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   monthlyGoal = 0,
   userName,
   userAvatar,
+  initialBalance = settings.initial_balance || 50000,
+  currentBalance,
+  peakBalance,
+  drawdownLimit,
+  remainingBuffer,
+  drawdownAmount,
+  isStaticDD = false,
+  todayNetPnl = 0,
+  todayTradeCount = 0,
 }) => {
   const { tr, lang } = useLanguage();
   // Calendar month state: Always default to the current real-world month & year
@@ -328,19 +346,254 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     }
   };
 
-  // Gamification & Discipline metrics
+  // Gamification & Discipline metrics + FundingPips-style Diamond Radar Score
   const gamification = useMemo(() => calculateDisciplineGamification(trades), [trades]);
+
+  const effectiveBalance = currentBalance ?? initialBalance + totalNetPnl;
+  const effectivePeak = peakBalance ?? Math.max(initialBalance, effectiveBalance);
+  const ddAmt = drawdownAmount ?? (isStaticDD ? 1000 : 2000);
+  const ddLim = drawdownLimit ?? (isStaticDD ? initialBalance - ddAmt : effectivePeak - ddAmt);
+  const safeBuffer = remainingBuffer ?? Math.max(0, effectiveBalance - ddLim);
+  const bufferPct = ddAmt > 0 ? Math.min(100, Math.max(4, (safeBuffer / ddAmt) * 100)) : 100;
+  const balanceGrowthPct =
+    initialBalance > 0
+      ? Math.min(100, Math.max(8, ((effectiveBalance - ddLim) / Math.max(1, effectivePeak - ddLim)) * 100))
+      : 50;
+
+  // Radar vertices (0.15 .. 1.0) for Consistency (top), SL Usage (right), WR (bottom), RR (left)
+  const slUsedCount = trades.filter((t) => (t.stop_loss && t.stop_loss > 0) || t.risk_shield_ok || t.followed_rules).length;
+  const slUsageRatio = totalTrades > 0 ? slUsedCount / totalTrades : 0.5;
+  const consistencyRatio = totalTrades > 0 ? gamification.disciplineScore / 100 : 0.5;
+  const wrRatio = totalTrades > 0 ? winRate / 100 : 0.5;
+  const avgRrPositive = useMemo(() => {
+    const validRrs = trades.filter((t) => (t.rr_ratio || 0) > 0).map((t) => t.rr_ratio || 0);
+    if (validRrs.length === 0) return avgLoss > 0 ? avgWin / avgLoss : 1;
+    return validRrs.reduce((a, b) => a + b, 0) / validRrs.length;
+  }, [trades, avgWin, avgLoss]);
+  const rrRatioNorm = totalTrades > 0 ? Math.min(1, avgRrPositive / 3) : 0.5;
+
+  const radarScore =
+    totalTrades > 0
+      ? ((consistencyRatio * 0.35 + slUsageRatio * 0.25 + wrRatio * 0.2 + rrRatioNorm * 0.2) * 100).toFixed(2)
+      : '0.00';
+
+  const rScale = 52;
+  const cx = 75;
+  const cy = 70;
+  const clampR = (val: number) => Math.max(0.14, Math.min(1, val)) * rScale;
+  const radarPolyPoints = [
+    `${cx},${cy - clampR(consistencyRatio)}`,
+    `${cx + clampR(slUsageRatio)},${cy}`,
+    `${cx},${cy + clampR(wrRatio)}`,
+    `${cx - clampR(rrRatioNorm)},${cy}`,
+  ].join(' ');
 
   return (
     <div className="space-y-6">
-      
-      {/* 🏆 GAMIFICATION & DISCIPLINE HERO BANNER 🏆 */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1222] via-[#0e172a] to-[#080d1a] border border-white/[0.09] rounded-2xl p-5 sm:p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] space-y-4">
-        <div className="absolute -top-24 right-10 w-64 h-64 rounded-full bg-emerald-500/[0.07] blur-3xl pointer-events-none" />
-        {/* Top bar with rank and action buttons */}
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-white/[0.07] pb-4">
+
+      {/* ⭐ 0. FUNDINGPIPS BENTO OVERVIEW STRIP (4 Clean Summary Cards) ⭐ */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
+          <span className="text-[11px] font-semibold text-slate-400 block">
+            {tr('Hisob Hajmi', 'Размер счёта', 'Account Size')}
+          </span>
+          <div className="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-1">
+            ${initialBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <span className="text-[10px] text-slate-400 mt-0.5 block">{accountName}</span>
+        </div>
+
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
+          <span className="text-[11px] font-semibold text-slate-400 block">
+            {tr('Bugungi Foyda', 'Прибыль за сегодня', "Today's Profit")}
+          </span>
+          <div className={`text-lg sm:text-xl font-extrabold tabular-nums mt-1 ${
+            todayNetPnl > 0 ? 'text-emerald-400' : todayNetPnl < 0 ? 'text-rose-400' : 'text-white'
+          }`}>
+            {todayNetPnl > 0 ? '+' : todayNetPnl < 0 ? '-' : ''}${Math.abs(todayNetPnl).toFixed(2)}
+          </div>
+          <span className="text-[10px] text-slate-400 mt-0.5 block">
+            {todayTradeCount} {tr('ta sdelka bugun', 'сделок сегодня', 'trades today')}
+          </span>
+        </div>
+
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
+          <span className="text-[11px] font-semibold text-slate-400 block">
+            {tr('Joriy Balans', 'Текущий баланс', 'Current Balance')}
+          </span>
+          <div className="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-1">
+            ${effectiveBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <span className={`text-[10px] font-bold mt-0.5 block tabular-nums ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)} ({initialBalance > 0 ? `${((totalNetPnl / initialBalance) * 100) >= 0 ? '+' : ''}${((totalNetPnl / initialBalance) * 100).toFixed(2)}%` : '0%'})
+          </span>
+        </div>
+
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 shadow-sm">
+          <span className="text-[11px] font-semibold text-slate-400 block">
+            {tr('Intizom & Daraja', 'Дисциплина и ранг', 'Discipline & Rank')}
+          </span>
+          <div className="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-1 flex items-center gap-1.5">
+            <span>{gamification.currentRank.badgeIcon}</span>
+            <span>{gamification.disciplineScore}%</span>
+          </div>
+          <span className="text-[10px] text-amber-400 font-bold mt-0.5 block">
+            LVL {gamification.currentRank.level} • {gamification.totalXp > 0 ? `+${gamification.totalXp}` : gamification.totalXp} XP
+          </span>
+        </div>
+      </div>
+
+      {/* ⭐ FUNDINGPIPS 2-COLUMN HERO: SCORE RADAR (LEFT) & BALANCE/EQUITY PROGRESS (RIGHT) ⭐ */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Left: Royal Navy Score Radar Card */}
+        <div
+          onClick={onNavigateToGamification}
+          className="keep-dark-card rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer group transition-transform hover:-translate-y-0.5"
+        >
+          <div className="flex flex-col justify-between h-full w-full sm:w-auto space-y-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-sky-300">
+                  TradeRank Score
+                </span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white font-semibold">
+                  {gamification.currentRank.titleUz}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-300/80 mt-1 max-w-[210px]">
+                {tr('Consistency, SL, WR va R:R asosida umumiy reyting', 'Рейтинг по дисциплине, SL, WR и R:R', 'Composite score from Consistency, SL, WR & R:R')}
+              </p>
+            </div>
+
+            <div>
+              <div className="text-4xl font-extrabold text-white tabular-nums tracking-tight">
+                {radarScore}
+              </div>
+              <span className="text-[11px] text-emerald-300 font-semibold mt-1 inline-flex items-center gap-1 group-hover:underline">
+                {tr('Intizom & XP bo‘limini ochish →', 'Открыть Дисциплину и XP →', 'Open Discipline & XP →')}
+              </span>
+            </div>
+          </div>
+
+          {/* Diamond Radar SVG */}
+          <div className="shrink-0">
+            <svg viewBox="0 0 150 140" className="w-44 h-40">
+              {/* Concentric Diamonds */}
+              {[1, 0.75, 0.5, 0.25].map((scale) => {
+                const r = rScale * scale;
+                return (
+                  <polygon
+                    key={scale}
+                    points={`${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`}
+                    fill="none"
+                    stroke="rgba(148, 163, 184, 0.25)"
+                    strokeWidth="1"
+                  />
+                );
+              })}
+              {/* Cross Axes */}
+              <line x1={cx} y1={cy - rScale} x2={cx} y2={cy + rScale} stroke="rgba(148,163,184,0.22)" strokeWidth="1" />
+              <line x1={cx - rScale} y1={cy} x2={cx + rScale} y2={cy} stroke="rgba(148,163,184,0.22)" strokeWidth="1" />
+
+              {/* User Data Polygon */}
+              <polygon
+                points={radarPolyPoints}
+                fill="rgba(56, 189, 248, 0.24)"
+                stroke="#ffffff"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+              {/* Vertex Dots */}
+              {[
+                [cx, cy - clampR(consistencyRatio)],
+                [cx + clampR(slUsageRatio), cy],
+                [cx, cy + clampR(wrRatio)],
+                [cx - clampR(rrRatioNorm), cy],
+              ].map(([px, py], i) => (
+                <circle key={i} cx={px} cy={py} r="3" fill="#ffffff" />
+              ))}
+
+              {/* Axis Labels */}
+              <text x={cx} y={11} textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontWeight="600">Consistency</text>
+              <text x={cx + rScale + 6} y={cy + 3} textAnchor="start" fill="#cbd5e1" fontSize="9.5" fontWeight="600">SL</text>
+              <text x={cx} y={135} textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontWeight="600">WR</text>
+              <text x={cx - rScale - 6} y={cy + 3} textAnchor="end" fill="#cbd5e1" fontSize="9.5" fontWeight="600">RR</text>
+            </svg>
+          </div>
+        </div>
+
+        {/* Right: Balance, Drawdown Buffer & Quick Actions Card */}
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+          {/* Balance Progress */}
+          <div>
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="text-slate-400 font-semibold">{tr('Balans', 'Баланс', 'Balance')}</span>
+              <span className="text-base sm:text-lg font-extrabold text-white tabular-nums">
+                ${effectiveBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[#0b2a5b] transition-all duration-500"
+                style={{ width: `${balanceGrowthPct}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+              <span>{tr('Sliv', 'Лимит', 'Limit')}: ${ddLim.toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
+              <span>
+                ${effectivePeak.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                <strong className="text-emerald-400">Max</strong>
+              </span>
+            </div>
+          </div>
+
+          {/* Safe Drawdown Buffer Progress */}
+          <div>
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="text-slate-400 font-semibold">
+                {isStaticDD ? tr('Statik Bufer', 'Статик Буфер', 'Static Buffer') : tr('Trailing Bufer', 'Trailing Буфер', 'Trailing Buffer')}
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-emerald-400 tabular-nums">
+                ${safeBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  bufferPct <= 25 ? 'bg-rose-500' : bufferPct <= 50 ? 'bg-amber-500' : 'bg-emerald-500'
+                }`}
+                style={{ width: `${bufferPct}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+              <span>Streak: <strong className="text-white">{gamification.streakNoBreach}</strong></span>
+              <div className="flex items-center gap-2">
+                {onAddTrade && (
+                  <button onClick={onAddTrade} className="text-emerald-400 font-bold hover:underline cursor-pointer">
+                    + {tr('Sdelka', 'Сделка', 'Trade')}
+                  </button>
+                )}
+                {onExportPDF && (
+                  <button onClick={onExportPDF} className="text-slate-400 hover:text-white font-semibold cursor-pointer">
+                    PDF
+                  </button>
+                )}
+                {onExportExcel && (
+                  <button onClick={onExportExcel} className="text-slate-400 hover:text-white font-semibold cursor-pointer">
+                    CSV
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 🏆 COMPACT DISCIPLINE PROGRESS BANNER 🏆 */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1222] via-[#0e172a] to-[#080d1a] border border-white/[0.09] rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-2xl shadow-inner shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl shrink-0">
               {gamification.currentRank.badgeIcon}
             </div>
             <div>
@@ -348,11 +601,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
                   Level {gamification.currentRank.level}
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">
                   {gamification.currentRank.titleUz}
                 </h3>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-[11px] text-slate-400 mt-0.5">
                 {tr(
                   'Miyani puldan ($ PnL) emas, 100% intizomli harakatdan dopamin olishga o‘rgatamiz! (One Good Trade)',
                   'Учимся получать мотивацию не от денег ($), а от 100% дисциплины! (One Good Trade)',
@@ -362,50 +615,30 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             </div>
           </div>
 
-          {/* Quick Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto justify-end">
+          <div className="flex flex-wrap items-center gap-2">
             {onNavigateToGamification && (
               <button
                 onClick={onNavigateToGamification}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold text-xs transition shadow-sm cursor-pointer"
-                title={tr('Batafsil Intizom, Playbook va XP bo‘limiga o‘tish', 'Перейти к разделу Дисциплина и XP', 'Go to full Discipline & XP Hub')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold text-xs transition cursor-pointer"
               >
                 <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                <span>🏆 {tr('To‘liq Intizom & XP Bo‘limi →', 'Раздел Дисциплина и XP →', 'Full Discipline & XP Hub →')}</span>
+                <span>{tr('Intizom & XP →', 'Дисциплина и XP →', 'Discipline & XP →')}</span>
               </button>
             )}
             {onAddTrade && (
               <button
                 onClick={onAddTrade}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-emerald-500/20 cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>{tr('+ Sdelka (Checklist)', '+ Сделка (Чек-лист)', '+ Trade (Checklist)')}</span>
-              </button>
-            )}
-            {onExportPDF && (
-              <button
-                onClick={onExportPDF}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5 text-rose-400" />
-                <span>📄 {tr('PDF Report', 'PDF Отчёт', 'PDF Report')}</span>
-              </button>
-            )}
-            {onExportExcel && (
-              <button
-                onClick={onExportExcel}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>📊 {tr('Export CSV (.csv)', 'Экспорт CSV (.csv)', 'Export CSV (.csv)')}</span>
+                <span>{tr('+ Sdelka', '+ Сделка', '+ Trade')}</span>
               </button>
             )}
           </div>
         </div>
 
         {/* 3 Discipline Cards Grid */}
-        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-3">
           
           {/* Card 1: DISCIPLINE SCORE */}
           <div className="p-4 rounded-xl bg-[#070b14]/85 border border-white/[0.07] hover:border-emerald-400/25 transition-colors flex flex-col justify-between">
