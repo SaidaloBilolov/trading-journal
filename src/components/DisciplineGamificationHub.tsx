@@ -171,7 +171,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
               className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>{tr('+ Sdelka (Checklist)', '+ Сделка (Чек-лист)', '+ Trade (Checklist)')}</span>
+              <span>{tr('Sdelka (Checklist)', 'Сделка (Чек-лист)', 'Trade (Checklist)')}</span>
             </button>
             <button
               onClick={() => setIsShareOpen(true)}

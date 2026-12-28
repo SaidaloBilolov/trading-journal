@@ -1,20 +1,17 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Search, 
-  Plus, 
-  Download, 
-  FileText, 
-  ExternalLink, 
-  Trash2, 
-  Edit3, 
-  Check, 
-  X, 
-  ArrowUpRight, 
+import {
+  Search,
+  Download,
+  FileText,
+  ExternalLink,
+  Trash2,
+  Edit3,
+  ArrowUpRight,
   ArrowDownRight,
-  Filter,
   Image as ImageIcon,
-  Link as LinkIcon,
-  Share2
+  Share2,
+  Columns3,
+  LayoutList,
 } from 'lucide-react';
 import { Trade, PropAccount } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from '../utils/disciplineGamification';
@@ -33,6 +30,14 @@ interface NotionJournalTableProps {
   onExportPDF: () => void;
 }
 
+const normalizeChartUrl = (raw?: string): string | null => {
+  if (!raw || !raw.trim()) return null;
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.includes('.')) return `https://${trimmed}`;
+  return null;
+};
+
 export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   trades,
   initialBalance = 50000,
@@ -41,7 +46,6 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   onEditTrade,
   onDeleteTrade,
   onShareTrade,
-  onOpenNewTrade,
   onExportExcel,
   onExportPDF,
 }) => {
@@ -49,26 +53,46 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   const [activeTab, setActiveTab] = useState<'ALL' | 'PROFIT' | 'LOSS' | 'BE' | 'CHART'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPair, setSelectedPair] = useState<string>('ALL');
+  const [viewDensity, setViewDensity] = useState<'clean' | 'full'>('clean');
 
   const pairsList = useMemo(() => {
     return Array.from(new Set(trades.map((t) => t.instrument))).filter(Boolean);
   }, [trades]);
 
+  // Chronological order number map so newest/oldest trades show tidy #1, #2, ... instead of raw timestamps
+  const orderNumberMap = useMemo(() => {
+    const chrono = [...trades].sort(
+      (a, b) =>
+        new Date(`${a.date}T${a.time || '12:00'}`).getTime() -
+        new Date(`${b.date}T${b.time || '12:00'}`).getTime()
+    );
+    const map = new Map<string, number>();
+    chrono.forEach((t, i) => map.set(t.id, i + 1));
+    return map;
+  }, [trades]);
+
   const filteredTrades = useMemo(() => {
     return trades.filter((trade) => {
-      // Tab filter
       if (activeTab === 'PROFIT' && trade.net_pnl <= 0) return false;
       if (activeTab === 'LOSS' && trade.net_pnl >= 0) return false;
       if (activeTab === 'BE' && trade.net_pnl !== 0) return false;
-      if (activeTab === 'CHART' && !trade.chart_url && !trade.before_photo && !trade.in_trade_photo) return false;
+      if (
+        activeTab === 'CHART' &&
+        !trade.chart_url &&
+        !trade.before_photo &&
+        !trade.in_trade_photo &&
+        !trade.after_photo &&
+        !trade.smt_nq &&
+        !trade.smt_es
+      ) {
+        return false;
+      }
 
-      // Pair filter
       if (selectedPair !== 'ALL' && trade.instrument !== selectedPair) return false;
 
-      // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
-        const match = 
+        const match =
           trade.instrument.toLowerCase().includes(q) ||
           trade.notes.toLowerCase().includes(q) ||
           (trade.entry_reason && trade.entry_reason.toLowerCase().includes(q)) ||
@@ -81,191 +105,250 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
     });
   }, [trades, activeTab, selectedPair, searchQuery]);
 
-  // Color helper for pair
   const renderPairBadge = (sym: string) => {
     if (sym.includes('NAS') || sym.includes('MNQ') || sym.includes('NQ')) {
       return (
-        <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[#3b2d54] text-[#d8b4fe] border border-[#581c87]/60">
+        <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[#3b2d54] text-[#d8b4fe]">
           {sym}
         </span>
       );
     }
     if (sym.includes('MGC') || sym.includes('GC') || sym.includes('XAU')) {
       return (
-        <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[#423223] text-[#fed7aa] border border-[#78350f]/60">
+        <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[#423223] text-[#fed7aa]">
           {sym}
         </span>
       );
     }
     return (
-      <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-[#1e293b] text-[#cbd5e1] border border-slate-700">
+      <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[#1e293b] text-[#cbd5e1]">
         {sym}
       </span>
     );
   };
 
+  const getChartChips = (t: Trade) => {
+    const rawList: Array<{ label: string; url: string | null }> = [
+      { label: 'Before', url: normalizeChartUrl(t.before_photo) },
+      { label: 'In', url: normalizeChartUrl(t.in_trade_photo) },
+      { label: 'After', url: normalizeChartUrl(t.after_photo) },
+      { label: 'Asosiy', url: normalizeChartUrl(t.chart_url) },
+      { label: 'NQ', url: normalizeChartUrl(t.smt_nq) },
+      { label: 'ES', url: normalizeChartUrl(t.smt_es) },
+    ];
+    const seen = new Set<string>();
+    return rawList.filter((item): item is { label: string; url: string } => {
+      if (!item.url || seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    });
+  };
+
+  const summaryStats = useMemo(() => {
+    const count = filteredTrades.length;
+    const winList = filteredTrades.filter((t) => t.net_pnl > 0);
+    const lossList = filteredTrades.filter((t) => t.net_pnl < 0);
+    const net = filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0);
+    const grossWin = winList.reduce((acc, t) => acc + t.net_pnl, 0);
+    const grossLoss = Math.abs(lossList.reduce((acc, t) => acc + t.net_pnl, 0));
+    const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : grossWin > 0 ? 'MAX' : '0.00';
+    const wr = count > 0 ? ((winList.length / count) * 100).toFixed(1) : '0.0';
+    const roi = ((net / (initialBalance || 50000)) * 100).toFixed(2);
+    const gam = calculateDisciplineGamification(filteredTrades);
+    return { count, wins: winList.length, losses: lossList.length, net, pf, wr, roi, gam };
+  }, [filteredTrades, initialBalance]);
+
   return (
     <div className="space-y-4 font-sans">
-      
-      {/* Top Notion Bar */}
-      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        
-        {/* Notion Tabs (Screenshot 4) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          <button
-            onClick={() => setActiveTab('ALL')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeTab === 'ALL'
-                ? 'bg-slate-800 text-white shadow-md border border-slate-700'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <span>{tr('Barchasi', 'Все', 'All')}</span>
-            <span className="text-[10px] text-slate-400 bg-slate-950 px-1.5 py-0.2 rounded font-mono">
-              {trades.length}
-            </span>
-          </button>
+      {/* Unified Clean Skymetrics Toolbar Card */}
+      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Segmented Filter Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setActiveTab('ALL')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'ALL'
+                  ? 'bg-slate-800 text-white font-semibold'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
+            >
+              <span>{tr('Barchasi', 'Все', 'All')}</span>
+              <span className="text-[10px] font-mono text-slate-400">{trades.length}</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab('PROFIT')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeTab === 'PROFIT'
-                ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-emerald-300 hover:bg-slate-900'
-            }`}
-          >
-            <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
-            <span>{tr('Foyda', 'Профит', 'Profit')} ({trades.filter((t) => t.net_pnl > 0).length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('PROFIT')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'PROFIT'
+                  ? 'bg-emerald-500/15 text-emerald-400 font-semibold'
+                  : 'text-slate-400 hover:text-emerald-400 hover:bg-slate-900'
+              }`}
+            >
+              <ArrowUpRight className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{tr('Foyda', 'Профит', 'Profit')} ({trades.filter((t) => t.net_pnl > 0).length})</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab('LOSS')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeTab === 'LOSS'
-                ? 'bg-rose-950/60 text-rose-300 border border-rose-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-rose-300 hover:bg-slate-900'
-            }`}
-          >
-            <ArrowDownRight className="w-3.5 h-3.5 text-rose-400" />
-            <span>{tr('Zarar', 'Убыток', 'Loss')} ({trades.filter((t) => t.net_pnl < 0).length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('LOSS')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'LOSS'
+                  ? 'bg-rose-500/15 text-rose-400 font-semibold'
+                  : 'text-slate-400 hover:text-rose-400 hover:bg-slate-900'
+              }`}
+            >
+              <ArrowDownRight className="w-3.5 h-3.5 text-rose-400" />
+              <span>{tr('Zarar', 'Убыток', 'Loss')} ({trades.filter((t) => t.net_pnl < 0).length})</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab('BE')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeTab === 'BE'
-                ? 'bg-slate-800 text-slate-200 border border-slate-700 shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-900'
-            }`}
-          >
-            <span>{tr('B/U', 'Б/У', 'BE')} ({trades.filter((t) => t.net_pnl === 0).length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('BE')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'BE'
+                  ? 'bg-slate-800 text-white font-semibold'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-900'
+              }`}
+            >
+              <span>{tr('B/U', 'Б/У', 'BE')} ({trades.filter((t) => t.net_pnl === 0).length})</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab('CHART')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-              activeTab === 'CHART'
-                ? 'bg-sky-950/60 text-sky-300 border border-sky-400/50 shadow-sm'
-                : 'text-slate-400 hover:text-sky-300 hover:bg-slate-900'
-            }`}
-          >
-            <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
-            <span>{tr('Grafik', 'График', 'Chart')} ({trades.filter((t) => Boolean(t.chart_url || t.before_photo)).length})</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('CHART')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                activeTab === 'CHART'
+                  ? 'bg-cyan-500/15 text-cyan-400 font-semibold'
+                  : 'text-slate-400 hover:text-cyan-400 hover:bg-slate-900'
+              }`}
+            >
+              <ImageIcon className="w-3.5 h-3.5 text-cyan-400" />
+              <span>
+                {tr('Grafik', 'График', 'Chart')} (
+                {
+                  trades.filter((t) =>
+                    Boolean(
+                      t.chart_url ||
+                        t.before_photo ||
+                        t.in_trade_photo ||
+                        t.after_photo ||
+                        t.smt_nq ||
+                        t.smt_es
+                    )
+                  ).length
+                }
+                )
+              </span>
+            </button>
+          </div>
 
-        {/* Download Buttons: Excel & PDF (User requested both!) */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={onExportExcel}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 hover:text-emerald-300 transition-all shadow-sm"
-            title={tr('Notion formatida CSV (.csv) yuklab olish', 'Скачать CSV для Notion/Excel', 'Download CSV (.csv) for Notion/Excel')}
-          >
-            <Download className="w-4 h-4 text-emerald-400" />
-            <span>CSV (.csv)</span>
-          </button>
+          {/* Search + Pair Filter + Compact/Full Toggle + Export */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 sm:w-56">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder={tr('Qidirish...', 'Поиск...', 'Search...')}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-[#070b14] border border-slate-800 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500/50"
+              />
+            </div>
 
-          <button
-            onClick={onExportPDF}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 hover:text-rose-400 transition-all shadow-sm"
-            title={tr('Chop etish yoki PDF (.pdf) formatida yuklab olish', 'Скачать PDF-отчёт', 'Download PDF report')}
-          >
-            <FileText className="w-4 h-4 text-rose-400" />
-            <span>PDF (.pdf)</span>
-          </button>
+            <select
+              value={selectedPair}
+              onChange={(e) => setSelectedPair(e.target.value)}
+              className="bg-[#070b14] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500/50 cursor-pointer"
+            >
+              <option value="ALL">{tr('Paralar', 'Пары', 'Pairs')} ({pairsList.length})</option>
+              {pairsList.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
 
-          <button
-            onClick={onOpenNewTrade}
-            className="flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-semibold transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>{tr('+ Yangi Sdelka', '+ Новая сделка', '+ New Trade')}</span>
-          </button>
+            {/* Clean vs Full Column Density Switch */}
+            <div className="flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px]">
+              <button
+                type="button"
+                onClick={() => setViewDensity('clean')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                  viewDensity === 'clean' ? 'bg-slate-800 text-white font-semibold' : 'text-slate-400 hover:text-white'
+                }`}
+                title={tr('Ixcham toza ko‘rinish', 'Компактный вид', 'Compact clean view')}
+              >
+                <LayoutList className="w-3 h-3" />
+                <span>{tr('Ixcham', 'Кратко', 'Clean')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewDensity('full')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                  viewDensity === 'full' ? 'bg-slate-800 text-white font-semibold' : 'text-slate-400 hover:text-white'
+                }`}
+                title={tr('Barcha ustunlar (Notion)', 'Все колонки (Notion)', 'All columns')}
+              >
+                <Columns3 className="w-3 h-3" />
+                <span>{tr('Batafsil', 'Подробно', 'Full')}</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={onExportExcel}
+              className="p-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 flex items-center gap-1 transition cursor-pointer"
+              title={tr('CSV yuklab olish', 'Скачать CSV', 'Download CSV')}
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExportPDF}
+              className="p-1.5 px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 flex items-center gap-1 transition cursor-pointer"
+              title={tr('PDF Audit yuklab olish', 'Скачать PDF', 'Download PDF')}
+            >
+              <FileText className="w-3.5 h-3.5 text-rose-400" />
+              <span className="hidden sm:inline">PDF</span>
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Search and Pair Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="relative w-full sm:max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder={tr('Sdelka, sabablar, link yoki emotsiya bo‘yicha izlash...', 'Поиск по сделке, причине, ссылке или эмоции...', 'Search by trade, reasons, link, or emotion...')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#0b101b] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500/60"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <select
-            value={selectedPair}
-            onChange={(e) => setSelectedPair(e.target.value)}
-            className="bg-[#0b101b] border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
-          >
-            <option value="ALL">{tr('Barcha paralar', 'Все пары', 'All pairs')} ({pairsList.length})</option>
-            {pairsList.map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Notion Full Database Table */}
+      {/* Main Clean Table Card */}
       <div className="bg-[#0b101b] border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#070b14] text-[11px] font-semibold text-slate-400 select-none whitespace-nowrap">
-                <th className="py-3 px-3.5 font-mono">{tr('Sdelka', 'Сделка', 'Trade')}</th>
+              <tr className="border-b border-slate-800 bg-[#070b14] text-[11px] font-medium text-slate-400 select-none whitespace-nowrap">
+                <th className="py-3 px-4">{tr('Sdelka', 'Сделка', 'Order')}</th>
                 <th className="py-3 px-3">{tr('Juftlik', 'Пара', 'Pair')}</th>
-                <th className="py-3 px-3">{tr('Pozitsiya', 'Позиция', 'Side')}</th>
-                <th className="py-3 px-3">{tr('Emotsiya', 'Эмоция', 'Emotion')}</th>
-                <th className="py-3 px-3 font-mono">{tr('Sana', 'Дата', 'Date')}</th>
-                <th className="py-3 px-2.5 text-center">{tr('Risk', 'Риск', 'Risk')}</th>
-                <th className="py-3 px-2.5 text-center">SL</th>
-                <th className="py-3 px-2.5 text-center">R:R</th>
-                <th className="py-3 px-3 text-center">{tr('Qoidalarga amal?', 'Соблюдал правила?', 'Followed Rules?')}</th>
-                <th className="py-3 px-3 text-right">{tr('Foyda %', 'Прибыль %', 'Profit %')}</th>
-                <th className="py-3 px-4 font-mono text-right">{tr('Natija ($)', 'Итог ($)', 'Net ($)')}</th>
-                <th className="py-3 px-3 text-center">{tr('Holat', 'Результат', 'Result')}</th>
-                <th className="py-3 px-4">Before Trade / Photo</th>
-                <th className="py-3 px-4 min-w-[200px]">{tr('Kirish sababi', 'Причины сделки', 'Entry Reason')}</th>
-                <th className="py-3 px-4">In Trade Photo</th>
-                <th className="py-3 px-4">After Trade Photo</th>
-                <th className="py-3 px-4 min-w-[200px]">{tr('Stop Loss sababi', 'Причины Stop Loss', 'Stop Loss Reason')}</th>
-                <th className="py-3 px-3">{tr('Savdo sessiyasi', 'Торговая сессия', 'Session')}</th>
-                <th className="py-3 px-3">{tr('Xato turi', 'Категория ошибки', 'Mistake')}</th>
-                <th className="py-3 px-3">HTF Trend</th>
-                <th className="py-3 px-3 text-center">{tr('Amallar', 'Действия', 'Actions')}</th>
+                <th className="py-3 px-3">{tr('Pozitsiya', 'Сторона', 'Side')}</th>
+                <th className="py-3 px-3">{tr('Sana', 'Дата', 'Date')}</th>
+                <th className="py-3 px-3 text-center">Risk / R:R</th>
+                <th className="py-3 px-3 text-center">{tr('Intizom & XP', 'Дисциплина', 'Discipline')}</th>
+                <th className="py-3 px-3">{tr('Trend', 'Тренд', 'HTF')}</th>
+                <th className="py-3 px-3">{tr('Grafiklar', 'Графики', 'Charts')}</th>
+                {viewDensity === 'full' && (
+                  <>
+                    <th className="py-3 px-3">{tr('Emotsiya', 'Эмоция', 'Emotion')}</th>
+                    <th className="py-3 px-3">{tr('Sessiya', 'Сессия', 'Session')}</th>
+                    <th className="py-3 px-3 min-w-[160px]">{tr('Kirish sababi', 'Причина входа', 'Entry reason')}</th>
+                    <th className="py-3 px-3 min-w-[150px]">{tr('Stop Loss sababi', 'Причина SL', 'SL reason')}</th>
+                  </>
+                )}
+                <th className="py-3 px-4 text-right">{tr('Natija', 'Итог', 'Net P&L')}</th>
+                <th className="py-3 px-3 text-center">{tr('Amal', 'Действия', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               {filteredTrades.length === 0 ? (
                 <tr>
-                  <td colSpan={21} className="py-12 text-center text-slate-400">
-                    <p className="text-sm font-semibold text-slate-300">{tr('Birorta ham sdelka topilmadi', 'Сделки не найдены', 'No trades found')}</p>
-                    <p className="text-xs text-slate-500 mt-1">{tr('Filtrlarni o‘zgartiring yoki yangi sdelkani qayd eting', 'Измените фильтры или добавьте новую сделку', 'Adjust filters or log a new trade')}</p>
+                  <td colSpan={viewDensity === 'full' ? 14 : 10} className="py-12 text-center text-slate-400">
+                    <p className="text-sm font-semibold text-white">{tr('Birorta ham sdelka topilmadi', 'Сделки не найдены', 'No trades found')}</p>
+                    <p className="text-xs text-slate-400 mt-1">{tr('Filtrlarni o‘zgartiring yoki yangi sdelkani qayd eting', 'Измените фильтры или добавьте новую сделку', 'Adjust filters or log a new trade')}</p>
                   </td>
                 </tr>
               ) : (
@@ -273,7 +356,16 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                   const isWin = t.net_pnl > 0;
                   const isLoss = t.net_pnl < 0;
                   const followedRules = t.followed_rules !== undefined ? t.followed_rules : t.session_sweep;
-                  const photoLink = t.before_photo || t.chart_url;
+                  const reward = evaluateTradeReward(t);
+                  const orderNum = orderNumberMap.get(t.id) || 1;
+                  const chartChips = getChartChips(t);
+                  const tradeAcc = accounts?.find((a) => a.id === t.account_id);
+                  const tradeBal = tradeAcc?.initial_balance || initialBalance || 50000;
+                  const pctStr = `${t.net_pnl > 0 ? '+' : ''}${((t.net_pnl / tradeBal) * 100).toFixed(2)}%`;
+
+                  const rawTrend = (t.htf_trend || 'Bullish').trim();
+                  const lowerTrend = rawTrend.toLowerCase();
+                  const cleanTrend = rawTrend.replace(/^[🟢🔴⚪🟡]\s*/u, '').trim() || 'Bullish';
 
                   return (
                     <tr
@@ -281,282 +373,194 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                       onClick={() => onSelectTrade(t)}
                       className="hover:bg-slate-900/60 transition-colors cursor-pointer group"
                     >
-                      {/* Сделка (ID / Icon) */}
-                      <td className="py-3 px-3.5 font-mono whitespace-nowrap text-slate-300 flex items-center gap-1.5 font-medium">
-                        <FileText className="w-3.5 h-3.5 text-slate-500 group-hover:text-emerald-400 transition-colors" />
-                        <span>Order ({t.id})</span>
+                      {/* Clean Sequential Order # */}
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-lg bg-slate-900 border border-slate-800 text-[11px] font-mono font-semibold text-slate-300 flex items-center justify-center group-hover:border-emerald-500/40 transition-colors">
+                            #{orderNum}
+                          </span>
+                          <span className="font-medium text-white hidden sm:inline">Order #{orderNum}</span>
+                        </div>
                       </td>
 
-                      {/* Пара */}
+                      {/* Pair */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         {renderPairBadge(t.instrument)}
                       </td>
 
-                      {/* Позиция */}
+                      {/* Side */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         {t.direction === 'Long' ? (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#14382c] text-[#6ee7b7] border border-[#065f46]/60">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#14382c] text-[#6ee7b7]">
                             Long
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1e2f4d] text-[#93c5fd] border border-[#1e40af]/60">
+                          <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#1e2f4d] text-[#93c5fd]">
                             Short
                           </span>
                         )}
                       </td>
 
-                      {/* Эмоция какая была? */}
+                      {/* Date + Time */}
                       <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#1c2c44] text-[#93c5fd]">
-                          {t.mental_state || 'NO'}
+                        <div className="font-mono text-xs text-white leading-tight">{t.date}</div>
+                        {t.time && <div className="font-mono text-[10px] text-slate-400">{t.time}</div>}
+                      </td>
+
+                      {/* Risk & R:R Unified */}
+                      <td className="py-3 px-3 text-center whitespace-nowrap font-mono">
+                        <span className="text-slate-300 text-xs">{t.risk_percent ?? 0.5}%</span>
+                        <span className="text-slate-500 mx-1">•</span>
+                        <span className={`text-xs font-semibold ${isWin ? 'text-emerald-400' : isLoss ? 'text-rose-400' : 'text-slate-400'}`}>
+                          {t.rr_ratio !== undefined ? `${t.rr_ratio}R` : isWin ? '2R' : isLoss ? '-1R' : '0R'}
                         </span>
                       </td>
 
-                      {/* Дата */}
-                      <td className="py-3 px-3 font-mono text-slate-400 whitespace-nowrap">
-                        {t.date}
-                      </td>
-
-                      {/* Риск */}
-                      <td className="py-3 px-2.5 text-center font-mono text-slate-300 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-[11px]">
-                          {t.risk_percent !== undefined ? t.risk_percent : '0.2'}
-                        </span>
-                      </td>
-
-                      {/* SL */}
-                      <td className="py-3 px-2.5 text-center font-mono whitespace-nowrap">
-                        {isLoss ? (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#43232c] text-[#fca5a5]">
-                            -1
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#17382d] text-[#86efac]">
-                            0
-                          </span>
-                        )}
-                      </td>
-
-                      {/* R:R */}
-                      <td className="py-3 px-2.5 text-center font-mono text-slate-300 whitespace-nowrap">
-                        {t.rr_ratio !== undefined ? t.rr_ratio : isWin ? '2.1' : isLoss ? '-1.0' : '0'}
-                      </td>
-
-                      {/* Соблюдал ли ты правила? + Gamification XP */}
+                      {/* Discipline & XP Unified Pill */}
                       <td className="py-3 px-3 text-center whitespace-nowrap">
-                        {(() => {
-                          const reward = evaluateTradeReward(t);
-                          return (
-                            <div className="inline-flex items-center gap-1.5">
-                              {followedRules ? (
-                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#17382d] text-[#86efac] border border-[#15803d]/40">
-                                  {tr('HA', 'ДА', 'YES')}
-                                </span>
-                              ) : (
-                                <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#43232c] text-[#fca5a5] border border-[#991b1b]/40">
-                                  {tr('YO‘Q', 'НЕТ', 'NO')}
-                                </span>
-                              )}
-                              <span 
-                                title={reward.description}
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border cursor-help ${
-                                  reward.type === 'ONE_GOOD_TRADE' 
-                                    ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40' 
-                                    : reward.type === 'GOOD_LOSS'
-                                    ? 'bg-amber-950/40 text-amber-300 border-amber-500/40'
-                                    : 'bg-rose-950/40 text-rose-300 border-rose-500/40'
-                                }`}
-                              >
-                                {reward.xp > 0 ? `+${reward.xp}` : reward.xp} XP
-                              </span>
-                            </div>
-                          );
-                        })()}
-                      </td>
-
-                      {/* Прибыль % */}
-                      <td className="py-3 px-3 text-right font-mono whitespace-nowrap text-slate-300">
-                        {(() => {
-                          const tradeAcc = accounts?.find((a) => a.id === t.account_id);
-                          const tradeBal = tradeAcc?.initial_balance || initialBalance || 50000;
-                          return `${((t.net_pnl / tradeBal) * 100).toFixed(2)}%`;
-                        })()}
-                      </td>
-
-                      {/* Итог ($) */}
-                      <td className="py-3 px-4 font-mono font-bold text-right whitespace-nowrap">
-                        <span className={`text-sm ${
-                          isWin ? 'text-[#34d399]' : isLoss ? 'text-[#f87171]' : 'text-slate-400'
-                        }`}>
-                          {isWin ? '+' : ''}${t.net_pnl.toFixed(2)}
+                        <span
+                          title={reward.description}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold font-mono ${
+                            reward.type === 'ONE_GOOD_TRADE'
+                              ? 'bg-[#17382d] text-[#86efac]'
+                              : reward.type === 'GOOD_LOSS'
+                              ? 'bg-[#423223] text-amber-400'
+                              : 'bg-[#43232c] text-[#fca5a5]'
+                          }`}
+                        >
+                          <span>{followedRules ? '✓' : '✕'}</span>
+                          <span>{reward.xp > 0 ? `+${reward.xp}` : reward.xp} XP</span>
                         </span>
-                      </td>
-
-                      {/* Результат */}
-                      <td className="py-3 px-3 text-center whitespace-nowrap">
-                        {isWin ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#17382d] text-[#86efac] border border-emerald-500/30">
-                            {tr('Foydali', 'Прибыльная', 'Win')}
-                          </span>
-                        ) : isLoss ? (
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#43232c] text-[#fca5a5] border border-rose-500/30">
-                            {tr('Zararli', 'Убыточная', 'Loss')}
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">
-                            {tr('B/U', 'БУ', 'BE')}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Before Trade / Photo */}
-                      <td className="py-3 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        {photoLink ? (
-                          <a
-                            href={photoLink}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-sky-400 hover:underline max-w-[150px] truncate"
-                          >
-                            <LinkIcon className="w-3 h-3 shrink-0" />
-                            <span className="truncate">{photoLink.replace('https://', '')}</span>
-                          </a>
-                        ) : (
-                          <button
-                            onClick={() => onSelectTrade(t)}
-                            className="text-[11px] text-slate-500 hover:text-emerald-400"
-                          >
-                            {tr('+ Havola qo‘yish', '+ Добавить ссылку', '+ Add link')}
-                          </button>
-                        )}
-                      </td>
-
-                      {/* Причины сделки */}
-                      <td className="py-3 px-4 text-slate-300 max-w-xs truncate">
-                        {t.entry_reason || t.notes || 'Trend bo‘yicha setup'}
-                      </td>
-
-                      {/* In Trade Photo */}
-                      <td className="py-3 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        {t.in_trade_photo ? (
-                          <a href={t.in_trade_photo} target="_blank" rel="noreferrer" className="text-sky-400 text-xs hover:underline flex items-center gap-1">
-                            <LinkIcon className="w-3 h-3" />
-                            <span>In Trade</span>
-                          </a>
-                        ) : (
-                          <span className="text-slate-600">-</span>
-                        )}
-                      </td>
-
-                      {/* After Trade Photo */}
-                      <td className="py-3 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        {t.after_photo ? (
-                          <a href={t.after_photo} target="_blank" rel="noreferrer" className="text-sky-400 text-xs hover:underline flex items-center gap-1">
-                            <LinkIcon className="w-3 h-3" />
-                            <span>After Trade</span>
-                          </a>
-                        ) : (
-                          <span className="text-slate-600">-</span>
-                        )}
-                      </td>
-
-                      {/* Причины Stop Loss */}
-                      <td className="py-3 px-4 text-slate-400 max-w-xs truncate">
-                        {t.sl_reason || (isLoss ? 'Bozor kutilgan yo‘nalishda yurmadi' : '-')}
-                      </td>
-
-                      {/* Торговая сессия */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        <span className="px-2 py-0.5 rounded text-[11px] bg-[#271d3d] text-[#c084fc] border border-[#6b21a8]/40">
-                          {t.trading_session || '17:00 – 21:00 EST'}
-                        </span>
-                      </td>
-
-                      {/* Категория ошибки */}
-                      <td className="py-3 px-3 whitespace-nowrap">
-                        {isWin ? (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#143327] text-[#86efac] border border-[#15803d]/40 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                            <span>{tr('Xato yo‘q (TP)', 'Нет ошибки (TP)', 'No Mistake (TP)')}</span>
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#43232c] text-[#fca5a5] border border-rose-800/40">
-                            {t.mistake_category || tr('Savdo xatosi', 'Торговая ошибка', 'Trade mistake')}
-                          </span>
-                        )}
                       </td>
 
                       {/* HTF Trend */}
                       <td className="py-3 px-3 whitespace-nowrap">
-                        {(() => {
-                          const rawTrend = (t.htf_trend || '🟢 Bullish').trim();
-                          const lower = rawTrend.toLowerCase();
-                          const cleanLabel = rawTrend.replace(/^[🟢🔴⚪🟡]\s*/u, '').trim() || 'Bullish';
-                          if (lower.includes('bearish')) {
-                            return (
-                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#43232c] text-[#fca5a5] border border-rose-800/40 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                                <span>{cleanLabel}</span>
-                              </span>
-                            );
-                          }
-                          if (lower.includes('range') || lower.includes('choppy')) {
-                            return (
-                              <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                                <span>{cleanLabel}</span>
-                              </span>
-                            );
-                          }
-                          return (
-                            <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#143327] text-[#86efac] border border-[#15803d]/40 flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                              <span>{cleanLabel}</span>
-                            </span>
-                          );
-                        })()}
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] font-medium ${
+                            lowerTrend.includes('bearish')
+                              ? 'bg-[#43232c] text-[#fca5a5]'
+                              : lowerTrend.includes('range') || lowerTrend.includes('choppy')
+                              ? 'bg-slate-800 text-slate-300'
+                              : 'bg-[#143327] text-[#86efac]'
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              lowerTrend.includes('bearish')
+                                ? 'bg-rose-400'
+                                : lowerTrend.includes('range') || lowerTrend.includes('choppy')
+                                ? 'bg-slate-400'
+                                : 'bg-emerald-400'
+                            }`}
+                          />
+                          <span>{cleanTrend}</span>
+                        </span>
                       </td>
 
-                      {/* Amallar */}
+                      {/* Compact Multi-Chart Link Pills (No raw URL truncation!) */}
+                      <td className="py-3 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        {chartChips.length > 0 ? (
+                          <div className="flex items-center flex-wrap gap-1 max-w-[190px]">
+                            {chartChips.map((chip) => (
+                              <a
+                                key={chip.label}
+                                href={chip.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#1c2c44] text-[#93c5fd] hover:opacity-80 transition"
+                              >
+                                {chip.label}
+                              </a>
+                            ))}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => onSelectTrade(t)}
+                            className="text-[11px] text-slate-400 hover:text-emerald-400 cursor-pointer"
+                          >
+                            + {tr('Havola', 'Ссылка', 'Add link')}
+                          </button>
+                        )}
+                      </td>
+
+                      {/* Optional Extended Notion Columns when user toggles "Batafsil" */}
+                      {viewDensity === 'full' && (
+                        <>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#1c2c44] text-[#93c5fd]">
+                              {t.mental_state || 'NO'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 whitespace-nowrap">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] bg-[#271d3d] text-[#c084fc]">
+                              {t.trading_session || 'NY Session'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-slate-300 max-w-[200px] truncate">
+                            {t.entry_reason || t.notes || '-'}
+                          </td>
+                          <td className="py-3 px-3 text-slate-400 max-w-[180px] truncate">
+                            {t.sl_reason || '-'}
+                          </td>
+                        </>
+                      )}
+
+                      {/* Net P&L ($ & %) */}
+                      <td className="py-3 px-4 font-mono text-right whitespace-nowrap">
+                        <div
+                          className={`text-[13px] font-bold tabular-nums leading-tight ${
+                            isWin ? 'text-emerald-400' : isLoss ? 'text-rose-400' : 'text-slate-400'
+                          }`}
+                        >
+                          {isWin ? '+' : isLoss ? '-' : ''}${Math.abs(t.net_pnl).toFixed(2)}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-mono">{pctStr}</div>
+                      </td>
+
+                      {/* Actions */}
                       <td className="py-3 px-3 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-center gap-1">
                           {onShareTrade && (
                             <button
+                              type="button"
                               onClick={() => onShareTrade(t)}
-                              className="p-1 rounded bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30"
-                              title={tr('Post / Story kartasi', 'Карточка для Поста/Истории', 'Share Card')}
+                              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition cursor-pointer"
+                              title={tr('Post / Story kartasi', 'Карточка Пост/Сторис', 'Share Card')}
                             >
                               <Share2 className="w-3.5 h-3.5" />
                             </button>
                           )}
                           <button
+                            type="button"
                             onClick={() => onSelectTrade(t)}
-                            className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white"
+                            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
                             title={tr('Tafsilotlar', 'Подробнее', 'Details')}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => onEditTrade(t)}
-                            className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400"
+                            className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition cursor-pointer"
                             title={tr('Tahrirlash', 'Редактировать', 'Edit')}
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => {
                               if (window.confirm(tr('Bu sdelkani o‘chirmoqchimisiz?', 'Удалить эту сделку?', 'Delete this trade?'))) {
                                 onDeleteTrade(t.id);
                               }
                             }}
-                            className="p-1 rounded bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-400"
+                            className="p-1.5 rounded-lg hover:bg-rose-500/15 text-slate-400 hover:text-rose-400 transition cursor-pointer"
                             title={tr('O‘chirish', 'Удалить', 'Delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
-
                     </tr>
                   );
                 })
@@ -565,80 +569,40 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           </table>
         </div>
 
-        {/* Footer with Profit % and Metrics */}
-        <div className="py-3.5 px-6 bg-[#070b14] border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-3">
+        {/* Clean Skymetrics Summary Footer */}
+        <div className="py-3 px-4 sm:px-5 bg-[#070b14] border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-2.5">
           <div className="flex items-center gap-3">
-            <span>{tr('Jami ko‘rsatilgan sdelkalar:', 'Всего показано сделок:', 'Showing trades:')} <strong className="text-white font-mono text-sm">{filteredTrades.length}</strong></span>
-            <span className="text-slate-600">|</span>
-            <span>Win Rate: <strong className="text-cyan-400 font-mono text-sm">{filteredTrades.length > 0 ? ((filteredTrades.filter((t) => t.net_pnl > 0).length / filteredTrades.length) * 100).toFixed(1) : '0'}%</strong> ({filteredTrades.filter((t) => t.net_pnl > 0).length}W / {filteredTrades.filter((t) => t.net_pnl < 0).length}L)</span>
+            <span>
+              {tr('Sdelkalar:', 'Сделок:', 'Trades:')} <strong className="text-white font-mono">{summaryStats.count}</strong>
+            </span>
+            <span>•</span>
+            <span>
+              Win Rate: <strong className="text-white font-mono">{summaryStats.wr}%</strong>{' '}
+              <span className="font-mono text-[11px]">({summaryStats.wins}W / {summaryStats.losses}L)</span>
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 font-mono">
-            {/* Intizom / Gamification */}
-            {(() => {
-              const gamification = calculateDisciplineGamification(filteredTrades);
-              return (
-                <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-bold ${
-                  gamification.totalXp < 0
-                    ? 'bg-rose-950/30 border-rose-500/30 text-rose-300'
-                    : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-300'
-                }`}>
-                  <span className="text-[11px] text-slate-400 font-normal">{tr('Intizom:', 'Дисциплина:', 'Discipline:')}</span>
-                  <span>🏆 {gamification.disciplineScore}%</span>
-                  <span className={`text-[10px] font-mono ${gamification.totalXp < 0 ? 'text-rose-400' : 'text-emerald-400'}`}>
-                    ({gamification.totalXp > 0 ? `+${gamification.totalXp}` : gamification.totalXp} XP • {gamification.totalXp < 0 ? '⚠️' : gamification.currentRank.badgeIcon})
-                  </span>
-                </div>
-              );
-            })()}
-
-            {/* Profit Factor */}
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800">
-              <span className="text-slate-400 text-[11px]">Profit Factor:</span>
-              <span className="text-white font-bold">
-                {(() => {
-                  const wins = filteredTrades.filter((t) => t.net_pnl > 0).reduce((sum, t) => sum + t.net_pnl, 0);
-                  const losses = Math.abs(filteredTrades.filter((t) => t.net_pnl < 0).reduce((sum, t) => sum + t.net_pnl, 0));
-                  return losses > 0 ? (wins / losses).toFixed(2) : wins > 0 ? 'MAX' : '0.00';
-                })()}
-              </span>
-            </div>
-
-            {/* Foyda Foizi (%) */}
-            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border font-bold ${
-              filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0) >= 0 
-                ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-400' 
-                : 'bg-rose-950/30 border-rose-500/40 text-rose-400'
-            }`}>
-              <span className="text-slate-400 font-normal text-[11px]">{tr('Foyda (%):', 'Доход (%):', 'Return (%):')}</span>
-              <span className="text-sm">
-                {(() => {
-                  const total = filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0);
-                  const pct = ((total / (initialBalance || 50000)) * 100).toFixed(2);
-                  return `${Number(pct) >= 0 ? '+' : ''}${pct}%`;
-                })()}
-              </span>
-            </div>
-
-            {/* Sof P&L ($) */}
-            <div className={`flex items-center gap-1.5 px-3 py-1 rounded-lg border font-bold ${
-              filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0) >= 0 
-                ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300' 
-                : 'bg-rose-950/40 border-rose-500/60 text-rose-300'
-            }`}>
-              <span className="text-slate-400 font-normal text-[11px]">{tr('Sof P&L:', 'Чистый P&L:', 'Net P&L:')}</span>
-              <span className="text-sm tabular-nums">
-                {(() => {
-                  const net = filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0);
-                  return `${net > 0 ? '+' : net < 0 ? '-' : ''}$${Math.abs(net).toFixed(2)}`;
-                })()}
-              </span>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <span
+              className={`px-2.5 py-1 rounded-lg font-semibold ${
+                summaryStats.gam.totalXp < 0 ? 'bg-[#43232c] text-[#fca5a5]' : 'bg-[#17382d] text-[#86efac]'
+              }`}
+            >
+              {tr('Intizom:', 'Дисциплина:', 'Discipline:')} {summaryStats.gam.disciplineScore}% ({summaryStats.gam.totalXp > 0 ? `+${summaryStats.gam.totalXp}` : summaryStats.gam.totalXp} XP)
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 font-semibold">
+              PF: <strong className="text-white">{summaryStats.pf}</strong>
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-lg font-bold ${
+                summaryStats.net >= 0 ? 'bg-[#17382d] text-[#86efac]' : 'bg-[#43232c] text-[#fca5a5]'
+              }`}
+            >
+              {summaryStats.net > 0 ? '+' : summaryStats.net < 0 ? '-' : ''}${Math.abs(summaryStats.net).toFixed(2)} ({Number(summaryStats.roi) >= 0 ? '+' : ''}{summaryStats.roi}%)
+            </span>
           </div>
         </div>
-
       </div>
-
     </div>
   );
 };

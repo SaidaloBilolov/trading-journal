@@ -233,6 +233,12 @@ html[data-theme="light"] [class*="text-[#fca5a5]"] {
 html[data-theme="light"] [class*="bg-[#423223]"] {
   background-color: #fef3c7 !important;
 }
+html[data-theme="light"] [class*="text-[#93c5fd]"] {
+  color: #0369a1 !important;
+}
+html[data-theme="light"] [class*="text-[#c084fc]"] {
+  color: #7e22ce !important;
+}
 html[data-theme="light"] [class*="bg-[#271d3d]"],
 html[data-theme="light"] [class*="bg-[#3b2d54]"] {
   background-color: #ede9fe !important;
