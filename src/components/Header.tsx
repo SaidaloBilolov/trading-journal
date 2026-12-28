@@ -162,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 shadow-2xl">
+    <header className="sticky top-0 z-40 bg-[#050914]/80 backdrop-blur-2xl border-b border-white/[0.07] shadow-[0_12px_40px_-15px_rgba(0,0,0,0.85)]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-2.5">
           
@@ -306,66 +306,66 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="hidden lg:flex">{renderUserControls(false)}</div>
         </div>
 
-        {/* Navigation Tabs in Uzbek */}
-        <div className="flex space-x-1 border-t border-slate-900 pt-1 pb-2 overflow-x-auto">
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-1.5 border-t border-white/[0.06] pt-2 pb-2.5 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('tradify')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'tradify'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/50'
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
+                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
             }`}
           >
-            <Calendar className="w-4 h-4" />
+            <Calendar className="w-3.5 h-3.5" />
             <span>{tr('Kalendar & Natijalar (P&L)', 'Календарь и результаты (P&L)', 'Calendar & Results (P&L)')}</span>
           </button>
 
           <button
             onClick={() => setActiveTab('notion')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'notion'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/50'
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
+                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
             }`}
           >
-            <Table className="w-4 h-4" />
+            <Table className="w-3.5 h-3.5" />
             <span>{tr('Notion Jurnali (To‘liq Jadval)', 'Журнал Notion (Таблица)', 'Notion Journal (Full Table)')}</span>
           </button>
 
           {/* 🏆 Dedicated Intizom & Gamifikatsiya (XP) Tab */}
           <button
             onClick={() => setActiveTab('gamification')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border cursor-pointer ${
               activeTab === 'gamification'
-                ? 'bg-gradient-to-r from-amber-500/25 to-emerald-500/25 text-amber-300 border-amber-500/60 shadow-lg shadow-amber-950/50 ring-1 ring-amber-500/40'
-                : 'text-amber-400/90 border-amber-500/30 hover:bg-amber-950/30 hover:border-amber-500/50'
+                ? 'bg-gradient-to-r from-amber-500/20 to-emerald-500/20 text-amber-200 border-amber-400/50 shadow-[0_0_24px_-6px_rgba(245,158,11,0.45)]'
+                : 'text-amber-300/90 border-amber-500/25 bg-amber-500/[0.04] hover:bg-amber-500/10 hover:border-amber-400/40'
             }`}
           >
-            <Trophy className="w-4 h-4 text-amber-400" />
-            <span>🏆 {tr('Intizom & Gamifikatsiya (XP)', 'Дисциплина и XP', 'Discipline & XP')}</span>
+            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <span>{tr('Intizom & Gamifikatsiya (XP)', 'Дисциплина и XP', 'Discipline & XP')}</span>
           </button>
 
           <button
             onClick={() => setActiveTab('checklist')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'checklist'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/50'
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
+                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
             }`}
           >
-            <ShieldCheck className="w-4 h-4" />
+            <ShieldCheck className="w-3.5 h-3.5" />
             <span>{tr('Nazorat & Checklist', 'Контроль и чек-лист', 'Control & Checklist')}</span>
           </button>
 
           <button
             onClick={() => setActiveTab('analytics')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
               activeTab === 'analytics'
-                ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/50'
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)]'
+                : 'text-slate-400 border border-transparent hover:text-slate-100 hover:bg-white/[0.04]'
             }`}
           >
-            <BarChart3 className="w-4 h-4" />
+            <BarChart3 className="w-3.5 h-3.5" />
             <span>{tr('Statistika & Drawdown', 'Статистика и просадка', 'Analytics & Drawdown')}</span>
           </button>
         </div>

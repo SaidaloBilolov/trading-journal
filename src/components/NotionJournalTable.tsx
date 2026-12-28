@@ -213,7 +213,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             placeholder={tr('Sdelka, sabablar, link yoki emotsiya bo‘yicha izlash...', 'Поиск по сделке, причине, ссылке или эмоции...', 'Search by trade, reasons, link, or emotion...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#0b101b] border border-slate-800 rounded-2xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 shadow-inner"
+            className="w-full bg-[#0a0f1d]/95 border border-white/[0.08] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 shadow-sm"
           />
         </div>
 
@@ -221,7 +221,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           <select
             value={selectedPair}
             onChange={(e) => setSelectedPair(e.target.value)}
-            className="bg-[#0b101b] border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none"
+            className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
           >
             <option value="ALL">{tr('Barcha paralar', 'Все пары', 'All pairs')} ({pairsList.length})</option>
             {pairsList.map((p) => (
@@ -232,11 +232,11 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
       </div>
 
       {/* Notion Full Database Table (Screenshots 1-4) */}
-      <div className="bg-[#0b101b] border border-slate-800 rounded-3xl overflow-hidden shadow-2xl backdrop-blur-md">
+      <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] backdrop-blur-md">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-800 bg-[#070b14] text-[11px] font-semibold text-slate-400 select-none whitespace-nowrap">
+              <tr className="border-b border-white/[0.07] bg-[#060913] text-[11px] font-semibold text-slate-400 select-none whitespace-nowrap">
                 <th className="py-3 px-3.5 font-mono">{tr('Sdelka', 'Сделка', 'Trade')}</th>
                 <th className="py-3 px-3">{tr('Juftlik', 'Пара', 'Pair')}</th>
                 <th className="py-3 px-3">{tr('Pozitsiya', 'Позиция', 'Side')}</th>
@@ -566,7 +566,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
         </div>
 
         {/* Footer with Profit % and Metrics */}
-        <div className="py-3.5 px-6 bg-[#070b14] border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-3">
+        <div className="py-3.5 px-6 bg-[#060913] border-t border-white/[0.07] text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span>{tr('Jami ko‘rsatilgan sdelkalar:', 'Всего показано сделок:', 'Showing trades:')} <strong className="text-white font-mono text-sm">{filteredTrades.length}</strong></span>
             <span className="text-slate-600">|</span>
@@ -627,9 +627,11 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
                 : 'bg-rose-950/40 border-rose-500/60 text-rose-300'
             }`}>
               <span className="text-slate-400 font-normal text-[11px]">{tr('Sof P&L:', 'Чистый P&L:', 'Net P&L:')}</span>
-              <span className="text-sm">
-                {filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0) >= 0 ? '+' : ''}$
-                {filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0).toFixed(2)}
+              <span className="text-sm tabular-nums">
+                {(() => {
+                  const net = filteredTrades.reduce((acc, t) => acc + t.net_pnl, 0);
+                  return `${net > 0 ? '+' : net < 0 ? '-' : ''}$${Math.abs(net).toFixed(2)}`;
+                })()}
               </span>
             </div>
           </div>

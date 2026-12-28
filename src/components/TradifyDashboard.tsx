@@ -335,9 +335,10 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     <div className="space-y-6">
       
       {/* 🏆 GAMIFICATION & DISCIPLINE HERO BANNER 🏆 */}
-      <div className="bg-gradient-to-r from-[#070e1b] via-[#0c1629] to-[#070e1b] border border-emerald-500/30 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#0b1222] via-[#0e172a] to-[#080d1a] border border-white/[0.09] rounded-2xl p-5 sm:p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] space-y-4">
+        <div className="absolute -top-24 right-10 w-64 h-64 rounded-full bg-emerald-500/[0.07] blur-3xl pointer-events-none" />
         {/* Top bar with rank and action buttons */}
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-white/[0.07] pb-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-2xl shadow-inner shrink-0">
               {gamification.currentRank.badgeIcon}
@@ -404,10 +405,10 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* 3 Discipline Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
           
           {/* Card 1: DISCIPLINE SCORE */}
-          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
+          <div className="p-4 rounded-xl bg-[#070b14]/85 border border-white/[0.07] hover:border-emerald-400/25 transition-colors flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-400 text-xs">
               <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-400" /> {tr('DISCIPLINE SCORE', 'ИНДЕКС ДИСЦИПЛИНЫ', 'DISCIPLINE SCORE')}
@@ -429,7 +430,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           </div>
 
           {/* Card 2: CURRENT STREAK (No-Breach Streak) */}
-          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
+          <div className="p-4 rounded-xl bg-[#070b14]/85 border border-white/[0.07] hover:border-amber-400/25 transition-colors flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-400 text-xs">
               <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                 <Flame className="w-4 h-4 text-amber-500 fill-amber-500" /> CURRENT STREAK
@@ -451,7 +452,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           </div>
 
           {/* Card 3: TRADER RANK & XP */}
-          <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/90 flex flex-col justify-between">
+          <div className="p-4 rounded-xl bg-[#070b14]/85 border border-white/[0.07] hover:border-cyan-400/25 transition-colors flex flex-col justify-between">
             <div className="flex items-center justify-between text-slate-400 text-xs">
               <span className="font-semibold uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                 <Sparkles className={`w-4 h-4 ${gamification.totalXp < 0 ? 'text-rose-400' : 'text-cyan-400'}`} /> TRADER RANK & XP
@@ -499,11 +500,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
       </div>
 
-      {/* ⭐ 1. TRADIFY HERO KPI METRICS (SCREENSHOT 6 USLUBIDA) ⭐ */}
+      {/* ⭐ 1. TRADIFY HERO KPI METRICS ⭐ */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* Card 1: Trade Win Rate Semicircular Gauge */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl relative overflow-hidden flex flex-col justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] relative overflow-hidden flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-400">Trade Win</span>
             <Info className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 cursor-pointer" />
@@ -563,7 +564,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Card 2: Profit Factor with Circular Ring */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-400">Profit Factor</span>
             <Info className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 cursor-pointer" />
@@ -603,15 +604,15 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Card 3: Trade Expectancy */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-400">Trade Expectancy</span>
             <Info className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 cursor-pointer" />
           </div>
 
           <div className="my-2">
-            <div className="text-3xl font-bold tracking-tight text-white font-mono">
-              ${totalTrades > 0 ? (tradeExpectancy >= 0 ? '+' : '') + tradeExpectancy.toFixed(2) : '0.00'}
+            <div className="text-3xl font-bold tracking-tight text-white tabular-nums">
+              {totalTrades > 0 ? `${tradeExpectancy > 0 ? '+' : tradeExpectancy < 0 ? '-' : ''}$${Math.abs(tradeExpectancy).toFixed(2)}` : '$0.00'}
             </div>
             <span className="text-[11px] text-slate-400 font-medium mt-1 block">{tr('Bitta sdelkadan o‘rtacha kutilma', 'Мат. ожидание на сделку', 'Expected value per trade')}</span>
           </div>
@@ -625,7 +626,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Card 4: Avg Win/Loss Trade Split Bar */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-400">Avg Win / Loss Trade</span>
             <Info className="w-3.5 h-3.5 text-slate-500 hover:text-slate-300 cursor-pointer" />
@@ -660,11 +661,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
         {/* Net P&L with Sparkline */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex items-center justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Net P&L</span>
-            <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono mt-1">
-              {totalNetPnl >= 0 ? '+' : ''}${totalNetPnl.toFixed(2)}
+            <div className={`text-2xl sm:text-3xl font-bold tracking-tight tabular-nums mt-1 ${totalNetPnl >= 0 ? 'text-white' : 'text-rose-400'}`}>
+              {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)}
             </div>
             <span className="text-[11px] text-slate-400 font-mono mt-0.5 block">{totalTrades} {tr('sdelka jami', 'сделок всего', 'total trades')}</span>
           </div>
@@ -685,7 +686,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Day Streak */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex items-center justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Day Streak</span>
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono mt-1 flex items-center gap-1.5">
@@ -703,7 +704,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Trade Streak */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex items-center justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">Trade Streak</span>
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-white font-mono mt-1 flex items-center gap-1.5">
@@ -721,7 +722,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Eng Katta Yutuq / Zarar (User requested) */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] hover:border-white/[0.15] transition-colors rounded-2xl p-5 shadow-[0_12px_36px_-15px_rgba(0,0,0,0.8)] flex flex-col justify-between">
           <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">{tr('Pik Natijalar', 'Пиковые результаты', 'Best & Worst Trades')}</span>
           <div className="flex items-center justify-between text-xs font-mono my-1">
             <div>
@@ -748,7 +749,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Left 2 Cols: P&L Calendar Month Grid */}
-        <div className="lg:col-span-2 bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl backdrop-blur-md">
+        <div className="lg:col-span-2 bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] backdrop-blur-md">
           
           {/* Header of Calendar with Month Picker & Month Totals */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-3">
@@ -759,12 +760,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               <div>
                 <h3 className="text-base font-bold text-white flex items-center gap-2">
                   <span>{tr('P&L Kalendar', 'P&L Календарь', 'P&L Calendar')}</span>
-                  <span className={`text-xs font-mono px-2 py-0.5 rounded-full border ${
+                  <span className={`text-xs font-semibold tabular-nums px-2.5 py-0.5 rounded-full border ${
                     monthlyMetrics.mPnl >= 0 
                       ? 'bg-emerald-950/60 text-emerald-400 border-emerald-500/30' 
                       : 'bg-rose-950/60 text-rose-400 border-rose-500/30'
                   }`}>
-                    {monthlyMetrics.mPnl >= 0 ? '+' : ''}${monthlyMetrics.mPnl.toFixed(2)}
+                    {monthlyMetrics.mPnl > 0 ? '+' : monthlyMetrics.mPnl < 0 ? '-' : ''}${Math.abs(monthlyMetrics.mPnl).toFixed(2)}
                   </span>
                 </h3>
                 <p className="text-xs text-slate-400">{tr('Kunlik, haftalik va oylik natijalar to‘rtburchak kataklarda', 'Дневные, недельные и месячные итоги в ячейках', 'Daily, weekly & monthly performance grid')}</p>
@@ -963,8 +964,8 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
 
         </div>
 
-        {/* Right Col: TRADES LIST (RECENT TRADES WIDGET - SCREENSHOT 6) */}
-        <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col justify-between">
+        {/* Right Col: TRADES LIST (RECENT TRADES WIDGET) */}
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">

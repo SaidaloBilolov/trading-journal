@@ -289,10 +289,10 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
         </div>
 
         {/* Sof P&L */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 shadow-xl">
           <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">{tr('Sof Foyda/Zarar', 'Чистый P&L', 'Net P&L')}</span>
-          <div className={`text-xl sm:text-2xl font-bold tracking-tight font-mono mt-1 ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {totalNetPnl >= 0 ? '+' : ''}${totalNetPnl.toFixed(2)}
+          <div className={`text-xl sm:text-2xl font-bold tracking-tight tabular-nums mt-1 ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)}
           </div>
           <div className="text-xs font-mono text-slate-500 mt-1">
             {totalTrades} {tr('ta sdelka', 'сделок', 'trades')} ({winRate}% WR)
@@ -300,7 +300,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
         </div>
 
         {/* Pikdan Drawdown */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 shadow-xl">
+        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 shadow-xl">
           <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block">
             {isStaticDD ? tr('Boshlang‘ich Balans', 'Начальный баланс', 'Starting Balance') : tr('Pik Balans', 'Пик баланса', 'Peak Balance')}
           </span>
@@ -319,7 +319,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
       </div>
 
       {/* Drawdown Visual Bar Alert (Static for FX, Trailing for Futures) */}
-      <div className="bg-[#0b101b] border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl">
+      <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-4 sm:p-5 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs mb-2 gap-1">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -353,7 +353,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
       </div>
 
       {/* 2. Balans O‘sishi va Tushishi Grafigi (Equity Curve + Dynamic Trailing Line) */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl backdrop-blur-md">
+      <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-7 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] backdrop-blur-md">
         
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-3">
           <div>
