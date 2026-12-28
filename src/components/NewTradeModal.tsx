@@ -33,6 +33,13 @@ import {
   ChecklistItem,
   StrategyProfile
 } from '../types/journal';
+import {
+  detectMacroFromUzbTime,
+  resolveUzbTimeForSessionSelection,
+  convertUzbToNyTime,
+  MACRO_DEFINITIONS,
+  formatMacroUzbRange,
+} from '../utils/macroTime';
 import { useLanguage } from '../contexts/LanguageContext';
 
 interface NewTradeModalProps {
@@ -138,6 +145,11 @@ export const SESSION_OPTIONS = [
 const getLocalDateStr = (): string => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+const getLocalTimeStr = (): string => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
 const BUILTIN_ICT_IDS = new Set([
@@ -266,9 +278,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
   const [isCustomInstrument, setIsCustomInstrument] = useState(false);
   const [isCustomSession, setIsCustomSession] = useState(false);
   const [date, setDate] = useState(getLocalDateStr);
-  const [time, setTime] = useState(
-    new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false })
-  );
+  const [time, setTime] = useState(getLocalTimeStr);
   const [direction, setDirection] = useState<TradeDirection>('Long');
   const [quantity, setQuantity] = useState(1);
   const [entryPrice, setEntryPrice] = useState<string>('');
@@ -533,11 +543,10 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setOrderName(savedDraft?.orderName ?? 'Order');
       setInstrument(savedDraft?.instrument ?? getDefaultInstrumentForMarket(initialMarket));
       setIsCustomInstrument(savedDraft?.isCustomInstrument ?? false);
-      setDate(savedDraft?.date ?? getLocalDateStr());
-      setTime(
-        savedDraft?.time ??
-          new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false })
-      );
+      const initDate = savedDraft?.date ?? getLocalDateStr();
+      const initTime = savedDraft?.time ?? getLocalTimeStr();
+      setDate(initDate);
+      setTime(initTime);
       setDirection(savedDraft?.direction ?? 'Long');
       setQuantity(savedDraft?.quantity ?? 1);
       setEntryPrice(savedDraft?.entryPrice ?? '');
@@ -565,9 +574,13 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       setClearTarget(savedDraft?.clearTarget ?? false);
       setRiskShieldOk(savedDraft?.riskShieldOk ?? false);
 
+      const autoMacroInit = detectMacroFromUzbTime(
+        savedDraft?.date ?? getLocalDateStr(),
+        savedDraft?.time ?? getLocalTimeStr()
+      );
       setEntryReason(savedDraft?.entryReason ?? '');
       setSlReason(savedDraft?.slReason ?? '');
-      setTradingSession(savedDraft?.tradingSession ?? 'После открытия рынка (9:30)');
+      setTradingSession(savedDraft?.tradingSession ?? autoMacroInit.sessionValue);
       setIsCustomSession(savedDraft?.isCustomSession ?? false);
       setNews(savedDraft?.news ?? '');
       setMistakeCategory(savedDraft?.mistakeCategory ?? '🟢 Нет ошибки (TP)');
@@ -767,6 +780,49 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     }
   };
 
+  const liveMacroDetection = useMemo(
+    () => detectMacroFromUzbTime(date, time),
+    [date, time]
+  );
+
+  const handleUzbTimeChange = (nextTime: string) => {
+    setTime(nextTime);
+    if (!isBacktest && /^\d{1,2}:\d{2}$/.test(nextTime)) {
+      const detected = detectMacroFromUzbTime(date, nextTime);
+      setTradingSession(detected.sessionValue);
+      setIsCustomSession(false);
+    }
+  };
+
+  const handleDateChange = (nextDate: string) => {
+    setDate(nextDate);
+    if (!isBacktest && /^\d{4}-\d{2}-\d{2}$/.test(nextDate) && /^\d{1,2}:\d{2}$/.test(time)) {
+      const detected = detectMacroFromUzbTime(nextDate, time);
+      setTradingSession(detected.sessionValue);
+    }
+  };
+
+  const handleSelectMacroOrSession = (nextSession: string) => {
+    setTradingSession(nextSession);
+    setIsCustomSession(false);
+    if (!isBacktest) {
+      const resolved = resolveUzbTimeForSessionSelection(date, nextSession, time);
+      if (resolved) {
+        setTime(resolved.uzbTime);
+      }
+    }
+  };
+
+  const handleCustomSessionInputChange = (rawText: string) => {
+    setTradingSession(rawText);
+    if (!isBacktest) {
+      const resolved = resolveUzbTimeForSessionSelection(date, rawText);
+      if (resolved) {
+        setTime(resolved.uzbTime);
+      }
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -798,7 +854,7 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       date,
       time: isBacktest 
         ? '' 
-        : (editTrade?.time || new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit', hour12: false })),
+        : (/^\d{1,2}:\d{2}$/.test(time) ? time : (editTrade?.time || getLocalTimeStr())),
       instrument: instrument.trim().toUpperCase(),
       direction,
       quantity: Number(quantity) || 1,
@@ -1123,8 +1179,8 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                   </div>
                 </div>
 
-                {/* Date & Emotion (Vaqt va Kontrakt avtomatik olinadi, ortiqcha yuk yo'q) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Date, Editable UZB Time (with auto NY Macro sync) & Emotion */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-slate-300 font-medium mb-1">
                       Дата (Sana) <span className="text-emerald-400">*</span>
@@ -1133,9 +1189,37 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       type="date"
                       required
                       value={date}
-                      onChange={(e) => setDate(e.target.value)}
+                      onChange={(e) => handleDateChange(e.target.value)}
                       className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-500"
                     />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-slate-300 font-medium">
+                        Vaqt (UZB) <span className="text-emerald-400">*</span>
+                      </label>
+                      {!isBacktest && (
+                        <span className="text-[10px] font-mono text-cyan-400">
+                          NY: {liveMacroDetection.nyInfo.nyTimeStr} {liveMacroDetection.nyInfo.tzLabel}
+                        </span>
+                      )}
+                    </div>
+                    <input
+                      type="time"
+                      value={time}
+                      onChange={(e) => handleUzbTimeChange(e.target.value)}
+                      className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-white font-mono text-xs focus:outline-none focus:border-emerald-500"
+                    />
+                    {!isBacktest && (
+                      <div className="mt-1 flex items-center justify-between gap-1 text-[10px] font-mono">
+                        <span className="text-emerald-400 truncate" title={liveMacroDetection.sessionValue}>
+                          {liveMacroDetection.isMacro ? '⏰ ' : '📍 '}
+                          {MACRO_DEFINITIONS.find((m) => m.value === liveMacroDetection.sessionValue)?.shortLabel || liveMacroDetection.sessionValue}
+                        </span>
+                        <span className="text-slate-400 shrink-0">{liveMacroDetection.uzbRange}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div>
@@ -1731,33 +1815,57 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                       }
                       onChange={(e) => {
                         if (e.target.value !== 'CUSTOM') {
-                          setTradingSession(e.target.value);
-                          setIsCustomSession(false);
+                          handleSelectMacroOrSession(e.target.value);
                         } else {
                           setIsCustomSession(true);
                         }
                       }}
                       className="w-full bg-[#131b2e] border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-emerald-500 font-medium"
                     >
-                      {SESSION_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
+                      {SESSION_OPTIONS.map((opt) => {
+                        const def = MACRO_DEFINITIONS.find((m) => m.value === opt.value);
+                        const uzbSuffix = def ? ` (${formatMacroUzbRange(date, def)})` : '';
+                        return (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}{uzbSuffix}
+                          </option>
+                        );
+                      })}
                     </select>
 
                     {/* Custom input if "CUSTOM" or not in predefined list */}
                     {(isCustomSession || !SESSION_OPTIONS.some((s) => s.value === tradingSession)) && (
-                      <input
-                        type="text"
-                        placeholder="Sessiyani kiriting: masalan 11:30 - 12:30 Lunch..."
-                        value={tradingSession}
-                        onChange={(e) => setTradingSession(e.target.value)}
-                        className="w-full mt-1.5 bg-[#131b2e] border border-cyan-500/60 rounded-xl px-3 py-1.5 text-white text-xs focus:outline-none focus:border-cyan-400 animate-in fade-in duration-100"
-                      />
+                      <div className="mt-1.5 space-y-1">
+                        <input
+                          type="text"
+                          placeholder="UZB yoki Macro vaqtini yozing: masalan 19:50-20:10 yoki 20:55..."
+                          value={tradingSession}
+                          onChange={(e) => handleCustomSessionInputChange(e.target.value)}
+                          className="w-full bg-[#131b2e] border border-cyan-500/60 rounded-xl px-3 py-1.5 text-white text-xs focus:outline-none focus:border-cyan-400 animate-in fade-in duration-100"
+                        />
+                        {/\d{1,2}[:.]\d{2}/.test(tradingSession) && (
+                          <div className="text-[10px] font-mono text-emerald-400 flex items-center justify-between px-1">
+                            <span>
+                              ✓ Avto hisoblandi: {time} UZB ({convertUzbToNyTime(date, time).nyTimeStr}{' '}
+                              {convertUzbToNyTime(date, time).tzLabel})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const detected = detectMacroFromUzbTime(date, time);
+                                setTradingSession(detected.sessionValue);
+                                setIsCustomSession(false);
+                              }}
+                              className="underline text-cyan-400 cursor-pointer"
+                            >
+                              {MACRO_DEFINITIONS.find((m) => m.value === detectMacroFromUzbTime(date, time).sessionValue)?.shortLabel} ni qo‘llash
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     )}
 
-                    {/* Quick Session & Macro Badges */}
+                    {/* Quick Session & Macro Badges (UZB + NY auto sync) */}
                     <div className="flex flex-wrap gap-1 mt-1.5">
                       {[
                         { v: 'После открытия рынка (9:30)', l: '9:30 Open' },
@@ -1766,23 +1874,25 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
                         { v: '13:10 – 13:40 EST (NY Afternoon Macro)', l: '13:10-13:40 Macro' },
                         { v: '13:50 – 14:10 EST (NY PM Continuation Macro)', l: '13:50-14:10 Macro' },
                         { v: 'London sessiyasi (London Open)', l: 'London' },
-                      ].map((s) => (
-                        <button
-                          key={s.v}
-                          type="button"
-                          onClick={() => {
-                            setTradingSession(s.v);
-                            setIsCustomSession(false);
-                          }}
-                          className={`text-[9.5px] px-2 py-0.5 rounded-lg border transition ${
-                            tradingSession === s.v
-                              ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
-                              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
-                          }`}
-                        >
-                          {s.l}
-                        </button>
-                      ))}
+                      ].map((s) => {
+                        const def = MACRO_DEFINITIONS.find((m) => m.value === s.v);
+                        const uzbTitle = def ? formatMacroUzbRange(date, def) : s.v;
+                        return (
+                          <button
+                            key={s.v}
+                            type="button"
+                            title={uzbTitle}
+                            onClick={() => handleSelectMacroOrSession(s.v)}
+                            className={`text-[9.5px] px-2 py-0.5 rounded-lg border transition cursor-pointer ${
+                              tradingSession === s.v
+                                ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold'
+                                : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {s.l} {def ? `(${uzbTitle.replace(' UZB', '')})` : ''}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
