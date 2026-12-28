@@ -76,6 +76,8 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
   const [currentYear, setCurrentYear] = useState<number>(() => new Date().getFullYear());
   const [currentMonth, setCurrentMonth] = useState<number>(() => new Date().getMonth());
   const [isCalendarShareOpen, setIsCalendarShareOpen] = useState(false);
+  const [hoveredEqIdx, setHoveredEqIdx] = useState<number | null>(null);
+  const [hoveredFunnelIdx, setHoveredFunnelIdx] = useState<number | null>(null);
 
   const todayDateStr = useMemo(() => {
     const d = new Date();
@@ -412,12 +414,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
       .slice(0, 4);
   }, [trades]);
 
-  // SVG Smooth Equity Chart coordinates
+  // SVG Smooth Equity Chart coordinates (Catmull-style smooth Bezier + Gradient Fill)
   const eqSvgW = 620;
-  const eqSvgH = 195;
+  const eqSvgH = 198;
   const eqPadL = 56;
-  const eqPadR = 16;
-  const eqPadT = 18;
+  const eqPadR = 18;
+  const eqPadT = 22;
   const eqPadB = 28;
   const eqValues = equitySeries.map((p) => p.balance);
   const eqMin = Math.min(...eqValues, initialBalance) - Math.max(40, (Math.max(...eqValues) - Math.min(...eqValues)) * 0.18);
@@ -427,9 +429,54 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     equitySeries.length <= 1 ? eqPadL + (eqSvgW - eqPadL - eqPadR) / 2 : eqPadL + (i / (equitySeries.length - 1)) * (eqSvgW - eqPadL - eqPadR);
   const getEqY = (val: number) =>
     eqPadT + (eqSvgH - eqPadT - eqPadB) - ((val - eqMin) / eqRange) * (eqSvgH - eqPadT - eqPadB);
-  const eqPathD = equitySeries.map((p, i) => `${i === 0 ? 'M' : 'L'} ${getEqX(i)} ${getEqY(p.balance)}`).join(' ');
+  const eqCoords = equitySeries.map((p, i) => ({ x: getEqX(i), y: getEqY(p.balance), ...p }));
+  const eqPathD = useMemo(() => {
+    if (eqCoords.length === 0) return '';
+    if (eqCoords.length === 1) return `M ${eqCoords[0].x} ${eqCoords[0].y}`;
+    let d = `M ${eqCoords[0].x} ${eqCoords[0].y}`;
+    for (let i = 0; i < eqCoords.length - 1; i++) {
+      const curr = eqCoords[i];
+      const next = eqCoords[i + 1];
+      const cx = (curr.x + next.x) / 2;
+      d += ` C ${cx} ${curr.y}, ${cx} ${next.y}, ${next.x} ${next.y}`;
+    }
+    return d;
+  }, [eqCoords]);
+  const eqAreaD = eqCoords.length > 1
+    ? `${eqPathD} L ${eqCoords[eqCoords.length - 1].x} ${eqSvgH - eqPadB} L ${eqCoords[0].x} ${eqSvgH - eqPadB} Z`
+    : '';
   const eqBaseY = getEqY(initialBalance);
   const lastPt = equitySeries[equitySeries.length - 1];
+  const activeEqIdx = hoveredEqIdx !== null && hoveredEqIdx < eqCoords.length ? hoveredEqIdx : eqCoords.length - 1;
+  const activeEqPt = eqCoords[activeEqIdx];
+
+  // Discipline Gauge Tip Dot Coordinates (R = 55 around center 70,70)
+  const clampedDisc = Math.max(0, Math.min(100, gamification.disciplineScore));
+  const arcAngle = Math.PI * (1 - clampedDisc / 100);
+  const arcTipX = 70 + 55 * Math.cos(arcAngle);
+  const arcTipY = 70 - 55 * Math.sin(arcAngle);
+
+  // 25-Bar Skymetrics Capsule Conversion Sub-Ticks (5 sub-bars per stage)
+  const capsuleTicks = useMemo(() => {
+    const ticks: Array<{ pct: number; isMilestone: boolean; stageIdx: number; label: string; count: number }> = [];
+    for (let s = 0; s < funnelStats.length; s++) {
+      const curr = funnelStats[s];
+      const next = funnelStats[s + 1] || curr;
+      const subCount = s < funnelStats.length - 1 ? 5 : 4;
+      for (let sub = 0; sub < subCount; sub++) {
+        const t = sub / subCount;
+        const interp = s < funnelStats.length - 1 ? curr.pct * (1 - t * 0.6) + next.pct * (t * 0.6) : Math.max(6, curr.pct - sub * 1.5);
+        ticks.push({
+          pct: Math.round(interp),
+          isMilestone: sub === 0,
+          stageIdx: s,
+          label: curr.label,
+          count: curr.count,
+        });
+      }
+    }
+    return ticks;
+  }, [funnelStats]);
 
   return (
     <div className="space-y-5">
@@ -439,7 +486,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           ================================================================= */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
         {/* KPI 1: Net P&L */}
-        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+        <div className="bg-[#0b101b] border border-slate-800 hover:border-slate-700/80 transition-colors rounded-2xl p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-400">{tr('Sof Foyda', 'Чистый P&L', 'Net P&L')}</span>
             <span className={`text-[11px] font-semibold font-mono px-2 py-0.5 rounded-md ${
@@ -464,7 +511,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* KPI 2: Account Balance */}
-        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+        <div className="bg-[#0b101b] border border-slate-800 hover:border-slate-700/80 transition-colors rounded-2xl p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-400">{tr('Hisob Balansi', 'Баланс счёта', 'Balance')}</span>
             <span className="text-[11px] font-semibold font-mono px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">
@@ -482,7 +529,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* KPI 3: Win Rate */}
-        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+        <div className="bg-[#0b101b] border border-slate-800 hover:border-slate-700/80 transition-colors rounded-2xl p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-400">Win Rate</span>
             <span className={`text-[11px] font-semibold font-mono px-2 py-0.5 rounded-md ${
@@ -507,7 +554,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* KPI 4: Profit Factor & Expectancy */}
-        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+        <div className="bg-[#0b101b] border border-slate-800 hover:border-slate-700/80 transition-colors rounded-2xl p-4 flex flex-col justify-between shadow-sm">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-400">Profit Factor</span>
             <span className={`text-[11px] font-semibold font-mono px-2 py-0.5 rounded-md ${
@@ -527,7 +574,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* KPI 5: Safe Drawdown Buffer */}
-        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 flex flex-col justify-between shadow-sm col-span-2 sm:col-span-1">
+        <div className="bg-[#0b101b] border border-slate-800 hover:border-slate-700/80 transition-colors rounded-2xl p-4 flex flex-col justify-between shadow-sm col-span-2 sm:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-slate-400">{tr('Xavfsiz Bufer', 'Буфер риска', 'Safe Buffer')}</span>
             <span className={`text-[11px] font-semibold font-mono px-2 py-0.5 rounded-md ${
@@ -598,8 +645,36 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             </div>
           </div>
 
-          <div className="relative">
-            <svg viewBox={`0 0 ${eqSvgW} ${eqSvgH}`} className="w-full h-auto">
+          <div className="relative" onMouseLeave={() => setHoveredEqIdx(null)}>
+            {/* Floating Skymetrics Interactive Pill */}
+            {activeEqPt && (
+              <div className="flex items-center justify-between text-[11px] mb-1.5 px-1">
+                <span className="text-slate-400 font-medium">
+                  {activeEqPt.label}
+                </span>
+                <div className="flex items-center gap-2 font-mono">
+                  <span className="font-semibold text-white">
+                    ${activeEqPt.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                  {activeEqPt.pnl !== 0 && (
+                    <span className={`px-1.5 py-0.5 rounded font-semibold text-[10px] ${
+                      activeEqPt.pnl > 0 ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+                    }`}>
+                      {activeEqPt.pnl > 0 ? '+' : '-'}${Math.abs(activeEqPt.pnl).toFixed(2)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <svg viewBox={`0 0 ${eqSvgW} ${eqSvgH}`} className="w-full h-auto overflow-visible">
+              <defs>
+                <linearGradient id="skymetricsEqFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#22c55e" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
               {[0, 0.33, 0.66, 1].map((t, idx) => {
                 const v = eqMin + eqRange * t;
                 const y = getEqY(v);
@@ -614,22 +689,48 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               })}
 
               {/* Baseline Initial Balance */}
-              <line x1={eqPadL} y1={eqBaseY} x2={eqSvgW - eqPadR} y2={eqBaseY} stroke="rgba(161, 161, 170, 0.3)" strokeDasharray="4 4" />
+              <line x1={eqPadL} y1={eqBaseY} x2={eqSvgW - eqPadR} y2={eqBaseY} stroke="rgba(161, 161, 170, 0.28)" strokeDasharray="4 4" />
 
-              {/* Smooth Green Equity Path */}
-              <path d={eqPathD} fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+              {/* Soft Gradient Area Fill Under Curve */}
+              {eqAreaD && <path d={eqAreaD} fill="url(#skymetricsEqFill)" />}
 
-              {/* Highlight Last Point */}
-              {lastPt && (
-                <circle
-                  cx={getEqX(equitySeries.length - 1)}
-                  cy={getEqY(lastPt.balance)}
-                  r="4.5"
-                  fill="#22c55e"
-                  stroke="#ffffff"
-                  strokeWidth="1.5"
-                />
+              {/* Smooth Green Equity Curve */}
+              {eqPathD && (
+                <path d={eqPathD} fill="none" stroke="#22c55e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
               )}
+
+              {/* Active / Hovered Crosshair & Node */}
+              {activeEqPt && (
+                <g>
+                  <line
+                    x1={activeEqPt.x}
+                    y1={eqPadT}
+                    x2={activeEqPt.x}
+                    y2={eqSvgH - eqPadB}
+                    stroke="rgba(34, 197, 94, 0.35)"
+                    strokeDasharray="3 3"
+                  />
+                  <circle cx={activeEqPt.x} cy={activeEqPt.y} r="7.5" fill="rgba(34, 197, 94, 0.2)" />
+                  <circle cx={activeEqPt.x} cy={activeEqPt.y} r="4.2" fill="#22c55e" stroke="#ffffff" strokeWidth="1.5" />
+                </g>
+              )}
+
+              {/* Invisible Interactive Hover Hit Areas */}
+              {eqCoords.map((pt, i) => {
+                const sliceW = Math.max(18, (eqSvgW - eqPadL - eqPadR) / Math.max(1, eqCoords.length));
+                return (
+                  <rect
+                    key={i}
+                    x={pt.x - sliceW / 2}
+                    y={eqPadT}
+                    width={sliceW}
+                    height={eqSvgH - eqPadT - eqPadB}
+                    fill="transparent"
+                    className="cursor-crosshair"
+                    onMouseEnter={() => setHoveredEqIdx(i)}
+                  />
+                );
+              })}
 
               {/* X-axis Date Labels */}
               {equitySeries.map((p, i) => {
@@ -645,15 +746,17 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           </div>
         </div>
 
-        {/* Right: Execution Funnel Capsule Bar Chart (Exact Skymetrics Conversion Visual) */}
+        {/* Right: Execution Funnel Capsule Bar Chart (Exact 24-Tick Skymetrics Rhythm) */}
         <div className="lg:col-span-5 bg-[#0b101b] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-sm">
-          <div className="flex items-start justify-between gap-2 mb-4">
+          <div className="flex items-start justify-between gap-2 mb-3">
             <div>
               <h3 className="text-sm font-semibold text-white">
                 {tr('Ijro Sifati (Setup Funnel)', 'Качество исполнения', 'Execution funnel')}
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {tr('Rejadan g‘alaba tomon bosqichlar', 'От входа до результата по плану', 'Discipline funnel from trade to win')}
+                {hoveredFunnelIdx !== null
+                  ? `${funnelStats[hoveredFunnelIdx].label}: ${funnelStats[hoveredFunnelIdx].count}/${totalTrades} ${tr('ta sdelka', 'сделок', 'trades')}`
+                  : tr('Rejadan g‘alaba tomon bosqichlar', 'От входа до результата по плану', 'Discipline funnel from trade to win')}
               </p>
             </div>
             <div className="text-right">
@@ -667,25 +770,52 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-5 gap-3 items-end h-36 pt-4">
-            {funnelStats.map((stage, idx) => (
-              <div key={stage.label} className="flex flex-col items-center h-full justify-end">
-                <span className="text-[11px] font-semibold font-mono text-white mb-1.5">
-                  {stage.pct}%
-                </span>
-                <div className="w-full max-w-[34px] flex-1 rounded-full bg-slate-800/80 p-0.5 flex items-end overflow-hidden">
+          <div className="pt-5">
+            <div
+              className="flex items-end gap-1 h-36"
+              onMouseLeave={() => setHoveredFunnelIdx(null)}
+            >
+              {capsuleTicks.map((tick, idx) => (
+                <div
+                  key={idx}
+                  onMouseEnter={() => setHoveredFunnelIdx(tick.stageIdx)}
+                  className="flex-1 flex flex-col items-center h-full justify-end relative group cursor-pointer"
+                >
+                  {tick.isMilestone && (
+                    <span className="absolute -top-5 left-0 text-[10px] font-semibold font-mono text-white whitespace-nowrap">
+                      {tick.pct}%
+                    </span>
+                  )}
                   <div
-                    className={`w-full rounded-full transition-all duration-500 ${
-                      idx === funnelStats.length - 1 || idx === 1 ? 'bg-emerald-500' : 'bg-emerald-500/75'
+                    className={`w-full rounded-full transition-all duration-300 ${
+                      tick.isMilestone
+                        ? hoveredFunnelIdx === tick.stageIdx
+                          ? 'bg-emerald-400 shadow-sm'
+                          : 'bg-emerald-500'
+                        : hoveredFunnelIdx === tick.stageIdx
+                        ? 'bg-slate-600/70'
+                        : 'bg-slate-800/80'
                     }`}
-                    style={{ height: `${Math.max(8, stage.pct)}%` }}
+                    style={{ height: `${Math.max(10, tick.pct)}%` }}
                   />
                 </div>
-                <span className="text-[10px] font-medium text-slate-400 mt-2 truncate max-w-full">
+              ))}
+            </div>
+
+            <div className="grid grid-cols-5 gap-2 mt-2.5">
+              {funnelStats.map((stage, idx) => (
+                <div
+                  key={stage.label}
+                  onMouseEnter={() => setHoveredFunnelIdx(idx)}
+                  onMouseLeave={() => setHoveredFunnelIdx(null)}
+                  className={`text-[10px] font-medium truncate cursor-pointer transition-colors ${
+                    hoveredFunnelIdx === idx ? 'text-white font-semibold' : 'text-slate-400'
+                  }`}
+                >
                   {stage.label}
-                </span>
-              </div>
-            ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -707,7 +837,13 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
           </div>
 
           <div className="relative flex flex-col items-center justify-center my-2">
-            <svg viewBox="0 0 140 80" className="w-44 h-24">
+            <svg viewBox="0 0 140 82" className="w-44 h-24 overflow-visible">
+              <defs>
+                <linearGradient id="disciplineArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#22c55e" />
+                  <stop offset="100%" stopColor="#10b981" />
+                </linearGradient>
+              </defs>
               <path
                 d="M 15 70 A 55 55 0 0 1 125 70"
                 fill="none"
@@ -718,11 +854,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               <path
                 d="M 15 70 A 55 55 0 0 1 125 70"
                 fill="none"
-                stroke="#22c55e"
+                stroke="url(#disciplineArcGrad)"
                 strokeWidth="11"
                 strokeLinecap="round"
-                strokeDasharray={`${(gamification.disciplineScore / 100) * 172.8} 172.8`}
+                strokeDasharray={`${(clampedDisc / 100) * 172.8} 172.8`}
               />
+              <circle cx={arcTipX} cy={arcTipY} r="4" fill="#ffffff" stroke="#22c55e" strokeWidth="2.5" />
             </svg>
             <div className="absolute bottom-1 text-center">
               <div className="text-2xl font-bold text-white font-mono leading-none">
@@ -755,16 +892,22 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             ) : (
               instrumentBreakdown.map((inst, i) => {
                 const dotColors = ['bg-emerald-500', 'bg-amber-400', 'bg-sky-400', 'bg-purple-400'];
+                const sharePct = totalTrades > 0 ? Math.round((inst.count / totalTrades) * 100) : 0;
                 return (
-                  <div key={inst.name} className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-2 h-2 rounded-full ${dotColors[i % dotColors.length]}`} />
-                      <span className="font-medium text-white">{inst.name}</span>
-                      <span className="text-[11px] text-slate-400">({inst.count})</span>
+                  <div key={inst.name} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${dotColors[i % dotColors.length]}`} />
+                        <span className="font-medium text-white">{inst.name}</span>
+                        <span className="text-[11px] text-slate-400 font-mono">({inst.count} • {sharePct}%)</span>
+                      </div>
+                      <span className={`font-semibold font-mono ${inst.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                        {inst.pnl >= 0 ? '+' : '-'}${Math.abs(inst.pnl).toFixed(2)}
+                      </span>
                     </div>
-                    <span className={`font-semibold font-mono ${inst.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                      {inst.pnl >= 0 ? '+' : '-'}${Math.abs(inst.pnl).toFixed(2)}
-                    </span>
+                    <div className="w-full h-1 rounded-full bg-slate-800/80 overflow-hidden">
+                      <div className={`h-full rounded-full ${dotColors[i % dotColors.length]}`} style={{ width: `${Math.max(4, sharePct)}%` }} />
+                    </div>
                   </div>
                 );
               })
@@ -836,7 +979,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* Left 2 Cols: P&L Calendar Month Grid */}
-        <div className="lg:col-span-2 bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] backdrop-blur-md">
+        <div className="lg:col-span-2 bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm">
           
           {/* Header of Calendar with Month Picker & Month Totals */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-800 gap-3">
@@ -845,12 +988,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                 <Calendar className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <h3 className="text-base font-semibold text-white flex items-center gap-2">
                   <span>{tr('P&L Kalendar', 'P&L Календарь', 'P&L Calendar')}</span>
-                  <span className={`text-xs font-semibold tabular-nums px-2.5 py-0.5 rounded-full border ${
+                  <span className={`text-xs font-semibold font-mono tabular-nums px-2 py-0.5 rounded-md ${
                     monthlyMetrics.mPnl >= 0 
-                      ? 'bg-emerald-950/60 text-emerald-400 border-emerald-500/30' 
-                      : 'bg-rose-950/60 text-rose-400 border-rose-500/30'
+                      ? 'bg-emerald-500/15 text-emerald-400' 
+                      : 'bg-rose-500/15 text-rose-400'
                   }`}>
                     {monthlyMetrics.mPnl > 0 ? '+' : monthlyMetrics.mPnl < 0 ? '-' : ''}${Math.abs(monthlyMetrics.mPnl).toFixed(2)}
                   </span>
@@ -864,10 +1007,10 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setIsCalendarShareOpen(true)}
-                className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-medium text-xs flex items-center gap-1.5 transition cursor-pointer"
                 title={tr('Oylik kalendarni Post/Story uchun yuklab olish', 'Скачать календарь для Поста/Сторис', 'Share Monthly Calendar')}
               >
-                <Share2 className="w-3.5 h-3.5" />
+                <Share2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{tr('Post / Story', 'Пост / Сторис', 'Post / Story')}</span>
               </button>
               {!isViewingCurrentMonth && (
@@ -1003,13 +1146,13 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                     );
                   })}
 
-                  {/* 8th Column: WEEKLY SUMMARY BOX (SCREENSHOT 6 USLUBIDA) */}
-                  <div className={`min-h-[64px] sm:min-h-[72px] rounded-2xl p-2.5 flex flex-col justify-between border font-mono transition-all ${
+                  {/* 8th Column: WEEKLY SUMMARY BOX */}
+                  <div className={`min-h-[64px] sm:min-h-[76px] rounded-xl p-2.5 flex flex-col justify-between border font-mono transition-all ${
                     week.weeklyCount > 0
                       ? isWeekGreen
-                        ? 'bg-emerald-950/70 border-emerald-500/60 shadow-lg shadow-emerald-950/40'
-                        : 'bg-rose-950/70 border-rose-500/60 shadow-lg shadow-rose-950/40'
-                      : 'bg-slate-950/50 border-slate-900 text-slate-600'
+                        ? 'bg-emerald-500/10 border-emerald-500/30'
+                        : 'bg-rose-500/10 border-rose-500/30'
+                      : 'bg-[#080d18] border-slate-800/60 text-slate-600'
                   }`}>
                     <span className="text-[9px] text-slate-400 uppercase tracking-wider block">
                       {tr('Haftalik', 'Неделя', 'Weekly')}
@@ -1017,7 +1160,7 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
                     {week.weeklyCount > 0 ? (
                       <div>
                         <div className={`text-xs sm:text-sm font-bold tracking-tight ${
-                          week.weeklyPnl > 0 ? 'text-emerald-300' : week.weeklyPnl < 0 ? 'text-rose-300' : 'text-slate-300'
+                          week.weeklyPnl > 0 ? 'text-emerald-400' : week.weeklyPnl < 0 ? 'text-rose-400' : 'text-slate-300'
                         }`}>
                           {week.weeklyPnl > 0 ? '+' : week.weeklyPnl < 0 ? '-' : ''}${Math.abs(week.weeklyPnl).toFixed(2)}
                         </div>
@@ -1052,12 +1195,12 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
         </div>
 
         {/* Right Col: TRADES LIST (RECENT TRADES WIDGET) */}
-        <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl p-5 sm:p-6 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] flex flex-col justify-between">
+        <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white">{tr('Oxirgi Sdelkalar', 'Последние сделки', 'Recent Trades')}</span>
-                <Info className="w-3.5 h-3.5 text-slate-500 cursor-pointer" />
+                <span className="text-sm font-semibold text-white">{tr('Oxirgi Sdelkalar', 'Последние сделки', 'Recent Trades')}</span>
+                <Info className="w-3.5 h-3.5 text-slate-400" />
               </div>
               <span className="text-xs font-mono text-slate-300 px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-800">
                 {accountName || 'Tradovate'}

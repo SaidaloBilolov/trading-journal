@@ -245,14 +245,17 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-colors cursor-pointer ${
+                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-[13px] transition-all cursor-pointer ${
                   isActive
                     ? 'bg-slate-800 text-white font-semibold'
                     : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
                 }`}
               >
-                <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>{item.icon}</span>
-                <span className="truncate">{item.label}</span>
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />}
               </button>
             );
           })}
@@ -316,9 +319,14 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="lg:hidden h-7 w-7 rounded-lg bg-[#161a1f] border border-slate-800 flex items-center justify-center p-1 keep-dark-card shrink-0">
                 <img src="./traderank-logo.png" alt="TradeRank" className="h-full w-full object-contain" />
               </div>
-              <h1 className="text-lg sm:text-2xl font-semibold text-white tracking-tight truncate">
-                {activeTitle}
-              </h1>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <h1 className="text-lg sm:text-[22px] font-semibold text-white tracking-tight truncate">
+                  {activeTitle}
+                </h1>
+                <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-900 border border-slate-800 text-slate-400">
+                  {accountBadgeLabel}
+                </span>
+              </div>
             </div>
 
             {/* Right Pill Controls (Account Picker + Buffer Pill + New Trade CTA) */}

@@ -102,11 +102,18 @@ html[data-theme="dark"] [class*="bg-slate-900/"]:not(.keep-dark-card *) {
 
 html[data-theme="dark"] .bg-slate-800:not(.keep-dark-card *),
 html[data-theme="dark"] [class*="bg-slate-800/"]:not(.keep-dark-card *) {
-  background-color: #262626 !important;
+  background-color: #252528 !important;
+}
+
+html[data-theme="dark"] aside {
+  background-color: #161616 !important;
+}
+html[data-theme="dark"] header {
+  background-color: rgba(22, 22, 22, 0.9) !important;
 }
 
 html[data-theme="dark"] [class*="bg-gradient-to-"]:not(.keep-dark-card):not([class*="from-emerald-5"]):not([class*="from-emerald-6"]):not([class*="from-amber-5"]):not([class*="from-cyan-5"]):not([class*="from-rose-5"]):not([class*="from-sky-5"]) {
-  background-color: #1d1d1d !important;
+  background-color: #1c1c1e !important;
   background-image: none !important;
 }
 
@@ -114,7 +121,7 @@ html[data-theme="dark"] [class*="border-slate-800"],
 html[data-theme="dark"] [class*="border-slate-900"],
 html[data-theme="dark"] [class*="border-slate-700"],
 html[data-theme="dark"] [class*="border-white/"] {
-  border-color: #2b2b2e !important;
+  border-color: #2a2a2d !important;
 }
 html[data-theme="dark"] [class*="divide-slate-800"] > :not(:last-child) {
   border-color: #27272a !important;
@@ -188,7 +195,26 @@ html[data-theme="light"] [class*="bg-gradient-to-"]:not(.keep-dark-card):not([cl
   background-image: none !important;
 }
 
-/* Status Pill Custom Hex Overrides for Light Mode */
+/* Status Pill & Pair Badge Hex Overrides for Light Mode */
+html[data-theme="light"] aside {
+  background-color: #ffffff !important;
+}
+html[data-theme="light"] header {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+html[data-theme="light"] [class*="bg-[#1e293b]"] {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+}
+html[data-theme="light"] [class*="text-[#cbd5e1]"] {
+  color: #334155 !important;
+}
+html[data-theme="light"] [class*="text-[#d8b4fe]"] {
+  color: #7c3aed !important;
+}
+html[data-theme="light"] [class*="text-[#fed7aa]"] {
+  color: #b45309 !important;
+}
 html[data-theme="light"] [class*="bg-[#143327]"],
 html[data-theme="light"] [class*="bg-[#14382c]"],
 html[data-theme="light"] [class*="bg-[#17382d]"] {
