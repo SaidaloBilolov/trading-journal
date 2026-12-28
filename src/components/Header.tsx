@@ -10,7 +10,6 @@ import {
   ChevronDown,
   FlaskConical,
   LogOut,
-  Sparkles,
   Trophy,
   Pencil,
   Plus,
@@ -93,7 +92,6 @@ export const Header: React.FC<HeaderProps> = ({
 
   const isBufferCritical = bufferPercent <= 25;
   const isBufferWarning = bufferPercent <= 50;
-  const isCyanUser = currentUser?.username === 'shaxzod';
 
   const accountBadgeLabel =
     activeAccount?.account_type === 'real' || activeAccount?.name?.toLowerCase().includes('real')
@@ -111,17 +109,16 @@ export const Header: React.FC<HeaderProps> = ({
     label: string;
     shortLabel: string;
     icon: React.ReactNode;
-    accent?: 'amber';
   }> = [
     {
       id: 'tradify',
-      label: tr('Umumiy & Kalendar', 'Обзор и Календарь', 'Overview & Calendar'),
-      shortLabel: tr('Kalendar', 'Календарь', 'Overview'),
+      label: tr('Umumiy Metrikalar', 'Общие метрики', 'General metrics'),
+      shortLabel: tr('Umumiy', 'Обзор', 'Overview'),
       icon: <Calendar className="w-4 h-4" />,
     },
     {
       id: 'notion',
-      label: tr('Savdo Jurnali (Notion)', 'Журнал сделок', 'Trade Journal'),
+      label: tr('Savdo Jurnali', 'Журнал сделок', 'Trade Journal'),
       shortLabel: tr('Jurnal', 'Журнал', 'Journal'),
       icon: <Table className="w-4 h-4" />,
     },
@@ -130,18 +127,17 @@ export const Header: React.FC<HeaderProps> = ({
       label: tr('Intizom & XP', 'Дисциплина и XP', 'Discipline & XP'),
       shortLabel: 'XP',
       icon: <Trophy className="w-4 h-4" />,
-      accent: 'amber',
     },
     {
       id: 'checklist',
-      label: tr('Nazorat & Checklist', 'Контроль и чек-лист', 'Checklist'),
+      label: tr('Nazorat & Checklist', 'Чек-лист', 'Checklist'),
       shortLabel: 'Checklist',
       icon: <ShieldCheck className="w-4 h-4" />,
     },
     {
       id: 'analytics',
-      label: tr('Statistika & Drawdown', 'Статистика и график', 'Analytics'),
-      shortLabel: tr('Statistika', 'Статистика', 'Analytics'),
+      label: tr('Statistika & Grafik', 'Аналитика и график', 'Analytics'),
+      shortLabel: tr('Statistika', 'Аналитика', 'Analytics'),
       icon: <BarChart3 className="w-4 h-4" />,
     },
   ];
@@ -153,18 +149,14 @@ export const Header: React.FC<HeaderProps> = ({
       type="button"
       onClick={onOpenProfile}
       className={`group flex items-center gap-2.5 rounded-xl border transition text-left cursor-pointer ${
-        compact ? 'px-2 py-1' : 'w-full px-3 py-2'
-      } bg-slate-900/80 hover:bg-slate-800 border-slate-800`}
-      title={tr('Profil rasmi, ism va maqsadni tahrirlash', 'Редактировать профиль и цель', 'Edit profile & goal')}
+        compact ? 'px-2 py-1' : 'w-full px-2.5 py-2'
+      } bg-[#0b101b] hover:bg-slate-800 border-slate-800`}
+      title={tr('Profil sozlamalari', 'Настройки профиля', 'Profile settings')}
     >
       <div
-        className={`rounded-lg flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 ${
-          compact ? 'w-6 h-6' : 'w-8 h-8'
-        } ${
-          isCyanUser
-            ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-            : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-        }`}
+        className={`rounded-lg flex items-center justify-center font-semibold text-xs overflow-hidden shrink-0 ${
+          compact ? 'w-6 h-6' : 'w-7 h-7'
+        } bg-emerald-500/15 text-emerald-400 border border-emerald-500/25`}
       >
         {currentUser?.avatar_url || currentUser?.google_avatar_url ? (
           <img
@@ -178,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
       {!compact && (
         <div className="min-w-0 flex-1">
-          <span className="text-xs font-bold text-white flex items-center gap-1 truncate">
+          <span className="text-xs font-semibold text-white flex items-center gap-1 truncate">
             <span className="truncate">{currentUser?.name || 'Trader'}</span>
             <Pencil className="w-2.5 h-2.5 text-slate-400 opacity-0 group-hover:opacity-100 transition shrink-0" />
           </span>
@@ -193,68 +185,50 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <>
       {/* ================================================================
-          DESKTOP LEFT SIDEBAR (FundingPips / Modern SaaS Command Center)
+          DESKTOP LEFT SIDEBAR (Clean Skymetrics SaaS Sidebar)
           ================================================================ */}
-      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 lg:flex-col z-40 bg-[#070b14] border-r border-slate-800/80 shadow-xl">
-        {/* Brand Header */}
-        <div className="px-5 py-4 border-b border-slate-800/80 flex items-center justify-between">
+      <aside className="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 lg:flex-col z-40 bg-[#070b14] border-r border-slate-800">
+        {/* Brand + 3-way Theme Selector */}
+        <div className="px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 p-0.5 flex items-center justify-center shadow-sm shrink-0">
-              <div className="h-full w-full bg-[#0b1220] rounded-[10px] flex items-center justify-center p-1 keep-dark-card">
-                <img src="./traderank-logo.png" alt="TradeRank" className="h-full w-full object-contain" />
-              </div>
+            <div className="h-7 w-7 rounded-lg bg-[#161a1f] border border-slate-800 flex items-center justify-center p-1 keep-dark-card shrink-0">
+              <img src="./traderank-logo.png" alt="TradeRank" className="h-full w-full object-contain" />
             </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-extrabold tracking-tight text-white">TradeRank</span>
-                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">
-                  PRO
-                </span>
-              </div>
-              <span className="text-[10px] text-slate-400 block leading-tight">
-                {tr('Savdo & Intizom', 'Трейдинг & Дисциплина', 'Journal & Discipline')}
-              </span>
-            </div>
+            <span className="text-[15px] font-semibold tracking-tight text-white">TradeRank</span>
           </div>
 
           {onChangeThemePref && (
             <div
-              className="flex items-center p-0.5 rounded-xl bg-slate-900 border border-slate-800"
-              title={tr('Mavzu: Avto (Kompyuter) / Oq / Qora', 'Тема: Авто (Система) / Светлая / Тёмная', 'Theme: Auto (System) / Light / Dark')}
+              className="flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-800"
+              title={tr('Avto / Oq / Qora', 'Авто / Светлая / Тёмная', 'Auto / Light / Dark')}
             >
               <button
                 type="button"
                 onClick={() => onChangeThemePref('system')}
-                className={`p-1.5 rounded-lg text-[10px] font-bold transition cursor-pointer ${
-                  themePref === 'system'
-                    ? 'bg-emerald-500/20 text-emerald-400'
-                    : 'text-slate-400 hover:text-white'
+                className={`p-1 rounded-md transition cursor-pointer ${
+                  themePref === 'system' ? 'bg-slate-800 text-emerald-400' : 'text-slate-400 hover:text-white'
                 }`}
-                title={tr('Avto (Kompyuterga qarab)', 'Авто (как в системе)', 'Auto (OS theme)')}
+                title={tr('Avto (Kompyuterga qarab)', 'Авто (Система)', 'Auto (OS)')}
               >
                 <Monitor className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => onChangeThemePref('light')}
-                className={`p-1.5 rounded-lg transition cursor-pointer ${
-                  themePref === 'light'
-                    ? 'bg-amber-500/20 text-amber-400'
-                    : 'text-slate-400 hover:text-white'
+                className={`p-1 rounded-md transition cursor-pointer ${
+                  themePref === 'light' ? 'bg-slate-800 text-amber-400' : 'text-slate-400 hover:text-white'
                 }`}
-                title={tr('Oq mavzu', 'Светлая тема', 'Light mode')}
+                title={tr('Oq mavzu', 'Светлая', 'Light')}
               >
                 <Sun className="w-3.5 h-3.5" />
               </button>
               <button
                 type="button"
                 onClick={() => onChangeThemePref('dark')}
-                className={`p-1.5 rounded-lg transition cursor-pointer ${
-                  themePref === 'dark'
-                    ? 'bg-cyan-500/20 text-cyan-400'
-                    : 'text-slate-400 hover:text-white'
+                className={`p-1 rounded-md transition cursor-pointer ${
+                  themePref === 'dark' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-white'
                 }`}
-                title={tr('Qora mavzu', 'Тёмная тема', 'Dark mode')}
+                title={tr('Qora mavzu', 'Тёмная', 'Dark')}
               >
                 <Moon className="w-3.5 h-3.5" />
               </button>
@@ -262,50 +236,8 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
 
-        {/* Account Switcher & New Trade CTA */}
-        <div className="p-4 space-y-2.5 border-b border-slate-800/80">
-          <button
-            type="button"
-            onClick={onOpenPropModal}
-            className="w-full p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 transition text-left cursor-pointer group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1">
-                {activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest' ? (
-                  <FlaskConical className="w-3 h-3" />
-                ) : (
-                  <Building2 className="w-3 h-3" />
-                )}
-                {accountBadgeLabel}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:translate-y-0.5 transition-transform" />
-            </div>
-            <div className="text-sm font-bold text-white truncate mt-1">
-              {activeAccount?.name || 'Tradify 50K'}
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
-              <span>${currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-              <span className={`font-bold ${totalNetPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                {totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)}
-              </span>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenNewTrade}
-            className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
-          >
-            <Plus className="w-4 h-4 stroke-[2.8]" />
-            <span>{tr('Yangi Sdelka Qo‘shish', 'Добавить сделку', 'Log New Trade')}</span>
-          </button>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            {tr('Asosiy Bo‘limlar', 'Навигация', 'Menu')}
-          </div>
+        {/* Navigation Links (Flat, Clean Pill Active State) */}
+        <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -313,53 +245,47 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] transition-colors cursor-pointer ${
                   isActive
-                    ? item.accent === 'amber'
-                      ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40 font-bold'
-                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/35 font-bold'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-900 border border-transparent'
+                    ? 'bg-slate-800 text-white font-semibold'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-900 font-medium'
                 }`}
               >
-                <span className={isActive ? (item.accent === 'amber' ? 'text-amber-400' : 'text-emerald-400') : ''}>
-                  {item.icon}
-                </span>
+                <span className={isActive ? 'text-emerald-400' : 'text-slate-400'}>{item.icon}</span>
                 <span className="truncate">{item.label}</span>
               </button>
             );
           })}
 
-          <div className="pt-4 px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            {tr('Hisobotlar', 'Экспорт', 'Exports')}
+          <div className="pt-5 pb-1 px-3 text-[11px] font-medium text-slate-500">
+            {tr('Hisobotlar', 'Отчёты', 'Reports')}
           </div>
-          <div className="grid grid-cols-2 gap-1.5 px-1">
-            <button
-              type="button"
-              onClick={onExportPDF}
-              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300 transition cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-rose-400" />
-              <span>PDF</span>
-            </button>
-            <button
-              type="button"
-              onClick={onExportExcel}
-              className="flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] font-semibold text-slate-300 transition cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
-              <span>CSV</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onExportPDF}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer"
+          >
+            <FileText className="w-4 h-4" />
+            <span>PDF Audit</span>
+          </button>
+          <button
+            type="button"
+            onClick={onExportExcel}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>CSV Export</span>
+          </button>
         </nav>
 
-        {/* Bottom Controls: Language, Settings, Profile, Logout */}
-        <div className="p-3 border-t border-slate-800/80 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <LanguageSwitcher />
+        {/* Bottom Utility Links + Profile */}
+        <div className="p-3 border-t border-slate-800 space-y-2.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <LanguageSwitcher compact />
             <button
               type="button"
               onClick={onOpenSettings}
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 transition cursor-pointer"
+              className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
               title={showSupabaseMenu ? tr('Sozlamalar va Supabase', 'Настройки и Supabase', 'Settings & Supabase') : tr('Sozlamalar', 'Настройки', 'Settings')}
             >
               <Settings className="w-4 h-4" />
@@ -368,7 +294,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onLogout}
-                className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/40 border border-slate-800 text-slate-400 hover:text-rose-400 transition cursor-pointer"
+                className="p-2 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition cursor-pointer"
                 title={tr('Chiqish', 'Выйти', 'Log out')}
               >
                 <LogOut className="w-4 h-4" />
@@ -380,75 +306,61 @@ export const Header: React.FC<HeaderProps> = ({
       </aside>
 
       {/* ================================================================
-          TOP COMMAND BAR (Desktop right of sidebar + Mobile full width)
+          TOP COMMAND BAR (Clean Skymetrics Top Title & Filter Pills)
           ================================================================ */}
-      <header className="sticky top-0 z-30 lg:pl-64 bg-[#070b14]/90 backdrop-blur-xl border-b border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+      <header className="sticky top-0 z-30 lg:pl-60 bg-[#030712]/90 backdrop-blur-xl border-b border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex items-center justify-between gap-3">
-            {/* Left: Page Title (Desktop) OR Logo + Account (Mobile) */}
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="lg:hidden h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 p-0.5 shrink-0">
-                <div className="h-full w-full bg-[#0b1220] rounded-[9px] flex items-center justify-center p-1 keep-dark-card">
-                  <img src="./traderank-logo.png" alt="TradeRank" className="h-full w-full object-contain" />
-                </div>
+            {/* Left: Large Page Title (Desktop) OR Logo + Title (Mobile) */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="lg:hidden h-7 w-7 rounded-lg bg-[#161a1f] border border-slate-800 flex items-center justify-center p-1 keep-dark-card shrink-0">
+                <img src="./traderank-logo.png" alt="TradeRank" className="h-full w-full object-contain" />
               </div>
-              <div className="hidden lg:block">
-                <h1 className="text-sm sm:text-base font-extrabold text-white tracking-tight truncate">
-                  {activeTitle}
-                </h1>
-                <span className="text-[11px] text-slate-400 block">
-                  {activeAccount?.name} • {accountBadgeLabel}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={onOpenPropModal}
-                className="lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-white"
-              >
-                <Building2 className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="truncate max-w-[120px]">{activeAccount?.name}</span>
-                <ChevronDown className="w-3 h-3 opacity-60" />
-              </button>
+              <h1 className="text-lg sm:text-2xl font-semibold text-white tracking-tight truncate">
+                {activeTitle}
+              </h1>
             </div>
 
-            {/* Center/Right: Live Balance + Buffer Strip */}
-            <div className="flex items-center gap-2 sm:gap-3">
-              {/* Buffer Mini Monitor */}
+            {/* Right Pill Controls (Account Picker + Buffer Pill + New Trade CTA) */}
+            <div className="flex items-center gap-2">
+              {/* Buffer Mini Pill */}
               <div
-                className={`hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl border text-xs ${
+                className={`hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs ${
                   isBufferCritical
                     ? 'bg-rose-950/30 border-rose-500/40'
                     : isBufferWarning
                     ? 'bg-amber-950/20 border-amber-500/35'
-                    : 'bg-slate-900/90 border-slate-800'
+                    : 'bg-[#0b101b] border-slate-800'
                 }`}
               >
-                <div>
-                  <span className="text-[10px] text-slate-400 font-semibold block leading-none">
-                    {tr('Qolgan Bufer', 'Буфер', 'Buffer')} ({isStaticDD ? tr('Statik', 'Статик', 'Static') : 'Trailing'})
-                  </span>
-                  <div className="flex items-center gap-1.5 mt-0.5 tabular-nums">
-                    {isBufferCritical && <Flame className="w-3 h-3 text-rose-500" />}
-                    <span className={`font-bold ${isBufferCritical ? 'text-rose-400' : 'text-emerald-400'}`}>
-                      ${remainingBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      / {tr('Sliv', 'Лимит', 'Lim')}: ${drawdownLimit.toLocaleString('en-US', { maximumFractionDigits: 0 })}
-                    </span>
-                  </div>
-                </div>
-                <div className="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full ${
-                      isBufferCritical ? 'bg-rose-500' : isBufferWarning ? 'bg-amber-500' : 'bg-emerald-500'
-                    }`}
-                    style={{ width: `${Math.max(5, Math.min(100, bufferPercent))}%` }}
-                  />
-                </div>
+                {isBufferCritical && <Flame className="w-3.5 h-3.5 text-rose-400" />}
+                <span className="text-slate-400">{tr('Bufer:', 'Буфер:', 'Buffer:')}</span>
+                <span className={`font-semibold font-mono ${isBufferCritical ? 'text-rose-400' : 'text-emerald-400'}`}>
+                  ${remainingBuffer.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+                <span className="text-[11px] text-slate-400 font-mono">
+                  ({totalNetPnl > 0 ? '+' : totalNetPnl < 0 ? '-' : ''}${Math.abs(totalNetPnl).toFixed(2)})
+                </span>
               </div>
 
-              {/* Mobile quick controls */}
-              <div className="flex lg:hidden items-center gap-1.5">
+              {/* Account Selector Dropdown Pill */}
+              <button
+                type="button"
+                onClick={onOpenPropModal}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#0b101b] hover:bg-slate-800 border border-slate-800 text-xs font-medium text-white transition cursor-pointer"
+                title={tr('Hisobni almashtirish', 'Выбрать счёт', 'Switch account')}
+              >
+                {activeAccount?.firm === 'Backtest' || activeAccount?.account_type === 'backtest' ? (
+                  <FlaskConical className="w-3.5 h-3.5 text-purple-400" />
+                ) : (
+                  <Building2 className="w-3.5 h-3.5 text-emerald-400" />
+                )}
+                <span className="truncate max-w-[115px] sm:max-w-[160px]">{activeAccount?.name || 'Tradify 50K'}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              {/* Mobile Controls */}
+              <div className="flex lg:hidden items-center gap-1">
                 {onChangeThemePref && (
                   <button
                     type="button"
@@ -457,15 +369,14 @@ export const Header: React.FC<HeaderProps> = ({
                         themePref === 'system' ? 'light' : themePref === 'light' ? 'dark' : 'system'
                       )
                     }
-                    className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
-                    title={tr('Avto / Oq / Qora', 'Авто / Светлая / Тёмная', 'Auto / Light / Dark')}
+                    className="p-1.5 rounded-lg bg-[#0b101b] border border-slate-800 text-slate-300"
                   >
                     {themePref === 'system' ? (
                       <Monitor className="w-3.5 h-3.5 text-emerald-400" />
                     ) : resolvedTheme === 'light' ? (
                       <Sun className="w-3.5 h-3.5 text-amber-400" />
                     ) : (
-                      <Moon className="w-3.5 h-3.5 text-cyan-400" />
+                      <Moon className="w-3.5 h-3.5 text-white" />
                     )}
                   </button>
                 )}
@@ -473,36 +384,27 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300"
+                  className="p-1.5 rounded-lg bg-[#0b101b] border border-slate-800 text-slate-300"
                 >
                   <Settings className="w-3.5 h-3.5" />
                 </button>
                 {renderUserCard(true)}
-                {onLogout && (
-                  <button
-                    type="button"
-                    onClick={onLogout}
-                    className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                  </button>
-                )}
               </div>
 
-              {/* Desktop quick Add Trade */}
+              {/* Log Trade CTA */}
               <button
                 type="button"
                 onClick={onOpenNewTrade}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-sm transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
               >
-                <Plus className="w-3.5 h-3.5 stroke-[2.8]" />
-                <span>{tr('+ Sdelka', '+ Сделка', '+ Trade')}</span>
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span className="hidden sm:inline">{tr('Yangi Sdelka', 'Новая сделка', 'New Trade')}</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile Tab Bar */}
-          <div className="flex lg:hidden items-center gap-1 pt-2 mt-2 border-t border-slate-800/80 overflow-x-auto no-scrollbar">
+          {/* Mobile Nav Bar */}
+          <div className="flex lg:hidden items-center gap-1 pt-2 mt-2 border-t border-slate-800 overflow-x-auto no-scrollbar">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -510,9 +412,9 @@ export const Header: React.FC<HeaderProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition ${
                     isActive
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40'
+                      ? 'bg-slate-800 text-white font-semibold'
                       : 'text-slate-400 hover:text-white'
                   }`}
                 >

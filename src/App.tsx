@@ -718,7 +718,7 @@ export function App() {
       />
 
       {/* Main Content Area (shifted right of desktop sidebar) */}
-      <main className="flex-1 lg:pl-64 w-full">
+      <main className="flex-1 lg:pl-60 w-full">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {pendingSyncCount > 0 && (
           <div className="mb-5 p-3 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -980,7 +980,7 @@ export function App() {
       />
 
       {/* Footer */}
-      <footer className="lg:pl-64 border-t border-slate-900 bg-[#070b14] py-6 mt-12 text-xs text-slate-500 text-center">
+      <footer className="lg:pl-60 border-t border-slate-900 bg-[#070b14] py-6 mt-12 text-xs text-slate-500 text-center">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>
             © 2026 TradeRank.{' '}
