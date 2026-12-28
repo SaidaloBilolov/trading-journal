@@ -125,14 +125,7 @@ export const PreTradeChecklist: React.FC<PreTradeChecklistProps> = ({
       )}
 
       {/* Main Checklist Container */}
-      <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl relative overflow-hidden backdrop-blur-xl">
-        
-        {/* Glow background accent */}
-        <div 
-          className={`absolute -top-32 -right-32 w-80 h-80 rounded-full blur-3xl pointer-events-none transition-all duration-700 ${
-            isGreenLight ? 'bg-emerald-500/15' : 'bg-rose-500/10'
-          }`}
-        />
+      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm relative">
 
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-5 border-b border-slate-800 gap-3">

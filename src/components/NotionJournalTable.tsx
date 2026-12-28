@@ -107,8 +107,8 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   return (
     <div className="space-y-4 font-sans">
       
-      {/* Top Notion Bar: Views/Tabs (Screenshot 4) + Controls */}
-      <div className="bg-[#0b101b] border border-slate-800/80 rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Top Notion Bar */}
+      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         
         {/* Notion Tabs (Screenshot 4) */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -196,16 +196,16 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
 
           <button
             onClick={onOpenNewTrade}
-            className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-950/40 transition-all hover:scale-102"
+            className="flex items-center gap-1.5 px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-semibold transition-all cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>{tr('+ Yangi Sdelka', '+ Новая сделка', '+ New Trade')}</span>
           </button>
         </div>
       </div>
 
       {/* Search and Pair Filter Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -213,7 +213,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
             placeholder={tr('Sdelka, sabablar, link yoki emotsiya bo‘yicha izlash...', 'Поиск по сделке, причине, ссылке или эмоции...', 'Search by trade, reasons, link, or emotion...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-[#0a0f1d]/95 border border-white/[0.08] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 shadow-sm"
+            className="w-full bg-[#0b101b] border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500/60"
           />
         </div>
 
@@ -221,7 +221,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
           <select
             value={selectedPair}
             onChange={(e) => setSelectedPair(e.target.value)}
-            className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-xl px-3.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+            className="bg-[#0b101b] border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
           >
             <option value="ALL">{tr('Barcha paralar', 'Все пары', 'All pairs')} ({pairsList.length})</option>
             {pairsList.map((p) => (
@@ -231,12 +231,12 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
         </div>
       </div>
 
-      {/* Notion Full Database Table (Screenshots 1-4) */}
-      <div className="bg-[#0a0f1d]/95 border border-white/[0.08] rounded-2xl overflow-hidden shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)] backdrop-blur-md">
+      {/* Notion Full Database Table */}
+      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-white/[0.07] bg-[#060913] text-[11px] font-semibold text-slate-400 select-none whitespace-nowrap">
+              <tr className="border-b border-slate-800 bg-[#070b14] text-[11px] font-semibold text-slate-400 select-none whitespace-nowrap">
                 <th className="py-3 px-3.5 font-mono">{tr('Sdelka', 'Сделка', 'Trade')}</th>
                 <th className="py-3 px-3">{tr('Juftlik', 'Пара', 'Pair')}</th>
                 <th className="py-3 px-3">{tr('Pozitsiya', 'Позиция', 'Side')}</th>
@@ -566,7 +566,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
         </div>
 
         {/* Footer with Profit % and Metrics */}
-        <div className="py-3.5 px-6 bg-[#060913] border-t border-white/[0.07] text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-3">
+        <div className="py-3.5 px-6 bg-[#070b14] border-t border-slate-800 text-xs text-slate-400 flex flex-col md:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span>{tr('Jami ko‘rsatilgan sdelkalar:', 'Всего показано сделок:', 'Showing trades:')} <strong className="text-white font-mono text-sm">{filteredTrades.length}</strong></span>
             <span className="text-slate-600">|</span>

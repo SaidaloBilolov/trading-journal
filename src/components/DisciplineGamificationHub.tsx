@@ -123,17 +123,10 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
     <div className="space-y-8 animate-fadeIn">
       
       {/* 1. HERO SPOTLIGHT BANNER: RANK, XP PROGRESS & HIGH-IMPACT METRICS */}
-      <div className={`relative overflow-hidden bg-gradient-to-br from-[#070e1b] via-[#0d182b] to-[#071324] rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 border ${
-        isNegativeXp ? 'border-rose-500/40' : 'border-emerald-500/40'
+      <div className={`bg-[#0b101b] rounded-2xl p-5 sm:p-6 shadow-sm space-y-5 border ${
+        isNegativeXp ? 'border-rose-500/40' : 'border-slate-800'
       }`}>
-        
-        {/* Decorative background glow */}
-        <div className={`absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full blur-3xl pointer-events-none ${
-          isNegativeXp ? 'bg-rose-500/10' : 'bg-emerald-500/10'
-        }`} />
-        <div className="absolute bottom-0 left-1/4 -mb-20 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6 pb-6 border-b border-slate-800/80">
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 pb-5 border-b border-slate-800">
           
           {/* Rank Title & Level Info */}
           <div className="flex items-center gap-4 sm:gap-5">
@@ -172,20 +165,20 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-start lg:justify-end">
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end">
             <button
               onClick={onOpenNewTrade}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-lg shadow-emerald-500/25 cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
             >
-              <Plus className="w-4 h-4 stroke-[3]" />
+              <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>{tr('+ Sdelka (Checklist)', '+ Сделка (Чек-лист)', '+ Trade (Checklist)')}</span>
             </button>
             <button
               onClick={() => setIsShareOpen(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-bold text-xs transition shadow-sm cursor-pointer"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 font-medium text-xs transition cursor-pointer"
               title={tr('Post / Story uchun rasm va tekshirish linki', 'Карточка для Поста/Сторис и ссылка-аудит', 'Post/Story card & Audit link')}
             >
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-3.5 h-3.5 text-emerald-400" />
               <span>{tr('Post / Story & Link', 'Пост / Сторис & Ссылка', 'Post / Story & Link')}</span>
             </button>
             <button
