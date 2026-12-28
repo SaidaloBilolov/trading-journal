@@ -728,6 +728,11 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
     selectedStrategyId,
   ]);
 
+  const liveMacroDetection = useMemo(
+    () => detectMacroFromUzbTime(date, time),
+    [date, time]
+  );
+
   if (!isOpen) return null;
 
   // Auto-calculate P&L
@@ -782,11 +787,6 @@ export const NewTradeModal: React.FC<NewTradeModalProps> = ({
       else setResultTag('BE');
     }
   };
-
-  const liveMacroDetection = useMemo(
-    () => detectMacroFromUzbTime(date, time),
-    [date, time]
-  );
 
   const handleUzbTimeChange = (nextTime: string) => {
     setTime(nextTime);
