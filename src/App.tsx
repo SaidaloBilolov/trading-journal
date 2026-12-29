@@ -11,7 +11,7 @@ import { DisciplineGamificationHub } from './components/DisciplineGamificationHu
 import { TradeShareCardModal } from './components/TradeShareCardModal';
 import { DisciplineAuditView } from './components/DisciplineAuditView';
 import { decodeAuditFromUrl } from './utils/disciplineAuditLink';
-import { Trade, UserSettings, ChecklistItem, PropAccount } from './types/journal';
+import { Trade, UserSettings, ChecklistItem, PropAccount, DisciplineChallengeGoal } from './types/journal';
 import { 
   fetchAllTrades, 
   createTradeRecord, 
@@ -454,6 +454,24 @@ export function App() {
     showToast(tr('Sozlamalar va strategiya saqlandi!', 'Настройки и стратегия сохранены!', 'Settings & strategy saved!'));
   };
 
+  const handleUpdateChallengeGoal = (goal: DisciplineChallengeGoal | undefined) => {
+    const nextSettings: UserSettings = { ...settings, discipline_challenge: goal };
+    setSettings(nextSettings);
+    setLocalSettings(nextSettings, currentUser?.username);
+    if (currentUser?.username) {
+      void syncUserWorkspaceToCloud(currentUser.username, visibleAccounts, nextSettings, checklistItems);
+    }
+    showToast(
+      goal
+        ? tr(
+            `🎯 Yangi intizom maqsadi belgilandi: keyingi ${goal.target_trades} ta qoidasiz sdelka!`,
+            `🎯 Новая цель дисциплины: ${goal.target_trades} сделок без нарушений!`,
+            `🎯 Discipline challenge started: ${goal.target_trades} clean trades!`
+          )
+        : tr('Intizom maqsadi o‘chirildi', 'Цель дисциплины удалена', 'Challenge goal cleared')
+    );
+  };
+
   const handleUpdateLink = async (tradeId: string, newUrl: string) => {
     const trade = trades.find((t) => t.id === tradeId);
     if (!trade) return;
@@ -759,6 +777,9 @@ export function App() {
           <DisciplineGamificationHub
             trades={activeTrades}
             accountName={activeAccount.name}
+            accountId={activeAccount.id}
+            challengeGoal={settings.discipline_challenge}
+            onUpdateChallengeGoal={handleUpdateChallengeGoal}
             onOpenNewTrade={handleOpenNewTrade}
             onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             onExportPDF={handleExportPDF}
@@ -774,6 +795,7 @@ export function App() {
             trades={activeTrades}
             initialBalance={activeInitialBalance}
             accounts={visibleAccounts}
+            challengeGoal={settings.discipline_challenge}
             onSelectTrade={(t) => setSelectedTradeForDetail(t)}
             onEditTrade={handleEditTrade}
             onDeleteTrade={handleDeleteTrade}

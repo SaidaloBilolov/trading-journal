@@ -1,4 +1,4 @@
-import { Trade } from '../types/journal';
+import { Trade, DisciplineChallengeGoal } from '../types/journal';
 
 export type DisciplineRewardType = 'ONE_GOOD_TRADE' | 'GOOD_LOSS' | 'RULE_BREACH';
 
@@ -24,9 +24,120 @@ export interface TraderRank {
 export const TRADER_RANKS: TraderRank[] = [
   { level: 1, titleUz: 'Disciplined Rookie', badgeIcon: '🥉', minXp: 0, nextLevelXp: 500, color: 'amber' },
   { level: 2, titleUz: 'Consistency Trader', badgeIcon: '🥈', minXp: 500, nextLevelXp: 1500, color: 'cyan' },
-  { level: 3, titleUz: 'ICT Playbook Master', badgeIcon: '🥇', minXp: 1500, nextLevelXp: 3000, color: 'emerald' },
-  { level: 4, titleUz: 'Elite Disciplined Trader', badgeIcon: '💎', minXp: 3000, nextLevelXp: 5000, color: 'purple' },
+  { level: 3, titleUz: 'ICT Playbook Master', badgeIcon: '🥇', minXp: 1500, nextLevelXp: 3500, color: 'emerald' },
+  { level: 4, titleUz: 'Elite Disciplined Trader', badgeIcon: '💎', minXp: 3500, nextLevelXp: 7000, color: 'purple' },
 ];
+
+export interface ChallengeProgressStats {
+  isActive: boolean;
+  targetTrades: number;
+  currentCleanCount: number;
+  totalTradesSinceStart: number;
+  breachesSinceStart: number;
+  progressPct: number;
+  isCompleted: boolean;
+  challengeXpEarned: number;
+  nextTradeBonusXp: number;
+  completionBonusXp: number;
+  milestoneStepBonus: number;
+  tradeResults: Array<{ tradeId: string; isCompliant: boolean; bonusXp: number; stepNumber: number }>;
+}
+
+const getStepStreakBonusXp = (stepNumber: number): number => {
+  if (stepNumber <= 0) return 0;
+  if (stepNumber <= 5) return 10;
+  if (stepNumber <= 10) return 20;
+  if (stepNumber <= 20) return 30;
+  return 40;
+};
+
+export const calculateChallengeProgress = (
+  trades: Trade[],
+  challenge?: DisciplineChallengeGoal
+): ChallengeProgressStats | null => {
+  if (!challenge || challenge.target_trades <= 0) return null;
+
+  const targetTrades = Math.max(1, Math.round(challenge.target_trades));
+  const baselineSet = new Set(challenge.baseline_trade_ids || []);
+  const completionBonusXp = targetTrades >= 30 ? Math.round((targetTrades / 30) * 500) : Math.round(targetTrades * 12);
+
+  const sorted = [...trades].sort((a, b) => {
+    const da = `${a.date} ${a.time || '00:00'} ${a.created_at || ''}`;
+    const db = `${b.date} ${b.time || '00:00'} ${b.created_at || ''}`;
+    return da.localeCompare(db);
+  });
+
+  const challengeTrades = sorted.filter((t) => {
+    if (baselineSet.has(t.id)) return false;
+    if (challenge.account_id && t.account_id && t.account_id !== challenge.account_id) return false;
+    return true;
+  });
+
+  let cleanStreak = 0;
+  let breachesSinceStart = 0;
+  let challengeXpEarned = 0;
+  let completedAwarded = false;
+  const tradeResults: ChallengeProgressStats['tradeResults'] = [];
+
+  for (const t of challengeTrades) {
+    const reward = evaluateTradeReward(t);
+    if (reward.isCompliant) {
+      cleanStreak++;
+      const stepBonus = getStepStreakBonusXp(cleanStreak);
+      let milestoneBonus = 0;
+      if (cleanStreak === 5 || cleanStreak === 10 || cleanStreak === 20) {
+        milestoneBonus = cleanStreak * 5; // +25, +50, +100 milestone boost
+      }
+      let compBonus = 0;
+      if (!completedAwarded && cleanStreak >= targetTrades) {
+        compBonus = completionBonusXp;
+        completedAwarded = true;
+      }
+      const totalTradeChallengeBonus = stepBonus + milestoneBonus + compBonus;
+      challengeXpEarned += totalTradeChallengeBonus;
+      tradeResults.push({
+        tradeId: t.id,
+        isCompliant: true,
+        bonusXp: totalTradeChallengeBonus,
+        stepNumber: cleanStreak,
+      });
+    } else {
+      breachesSinceStart++;
+      cleanStreak = 0;
+      tradeResults.push({
+        tradeId: t.id,
+        isCompliant: false,
+        bonusXp: 0,
+        stepNumber: 0,
+      });
+    }
+  }
+
+  const clampedCount = Math.min(targetTrades, cleanStreak);
+  const nextStep = cleanStreak + 1;
+  const nextTradeBonusXp = getStepStreakBonusXp(nextStep);
+  const milestoneStepBonus =
+    nextStep === 5 || nextStep === 10 || nextStep === 20
+      ? nextStep * 5
+      : nextStep === targetTrades
+      ? completionBonusXp
+      : 0;
+
+  return {
+    isActive: true,
+    targetTrades,
+    currentCleanCount: clampedCount,
+    totalTradesSinceStart: challengeTrades.length,
+    breachesSinceStart,
+    progressPct: Math.min(100, Math.round((clampedCount / targetTrades) * 100)),
+    isCompleted: cleanStreak >= targetTrades,
+    challengeXpEarned,
+    nextTradeBonusXp,
+    completionBonusXp,
+    milestoneStepBonus,
+    tradeResults,
+  };
+};
 
 /**
  * Har bir alohida sdelkani intizom va qoidalar asosida baholaydi
@@ -94,6 +205,8 @@ export interface DisciplineGamificationStats {
   totalXp: number;
   earnedXp: number;
   lostXp: number;
+  challengeXp: number;
+  challengeProgress: ChallengeProgressStats | null;
   disciplineScore: number; // 0 - 100%
   streakNoBreach: number;
   bestStreakNoBreach: number;
@@ -104,18 +217,28 @@ export interface DisciplineGamificationStats {
   nextRank: TraderRank | null;
   levelProgressPct: number;
   mistakes: MistakeStat[];
-  evaluatedTrades: { trade: Trade; reward: TradeReward }[];
+  evaluatedTrades: { trade: Trade; reward: TradeReward; challengeBonusXp?: number; challengeStep?: number }[];
 }
 
 /**
  * Barcha sdelkalar bo'yicha umumiy Intizom Gamifikatsiyasini hisoblaydi
  */
-export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGamificationStats => {
+export const calculateDisciplineGamification = (
+  trades: Trade[],
+  challengeGoal?: DisciplineChallengeGoal
+): DisciplineGamificationStats => {
+  const challengeProgress = calculateChallengeProgress(trades || [], challengeGoal);
+  const challengeBonusMap = new Map(
+    (challengeProgress?.tradeResults || []).map((r) => [r.tradeId, r])
+  );
+
   if (!trades || trades.length === 0) {
     return {
       totalXp: 0,
       earnedXp: 0,
       lostXp: 0,
+      challengeXp: 0,
+      challengeProgress,
       disciplineScore: 100,
       streakNoBreach: 0,
       bestStreakNoBreach: 0,
@@ -151,17 +274,26 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
   let bestStreakNoBreach = 0;
   let currentRunningStreak = 0;
 
-  const evaluatedTrades: { trade: Trade; reward: TradeReward }[] = [];
+  const evaluatedTrades: { trade: Trade; reward: TradeReward; challengeBonusXp?: number; challengeStep?: number }[] = [];
 
   sorted.forEach((trade) => {
     const reward = evaluateTradeReward(trade);
-    totalXp += reward.xp;
-    if (reward.xp >= 0) {
-      earnedXp += reward.xp;
+    const chRes = challengeBonusMap.get(trade.id);
+    const chBonus = chRes?.bonusXp || 0;
+    const tradeTotalXp = reward.xp + chBonus;
+
+    totalXp += tradeTotalXp;
+    if (tradeTotalXp >= 0) {
+      earnedXp += tradeTotalXp;
     } else {
-      lostXp += Math.abs(reward.xp);
+      lostXp += Math.abs(tradeTotalXp);
     }
-    evaluatedTrades.push({ trade, reward });
+    evaluatedTrades.push({
+      trade,
+      reward,
+      challengeBonusXp: chBonus > 0 ? chBonus : undefined,
+      challengeStep: chRes && chRes.stepNumber > 0 ? chRes.stepNumber : undefined,
+    });
 
     if (reward.isCompliant) {
       compliantCount++;
@@ -259,6 +391,8 @@ export const calculateDisciplineGamification = (trades: Trade[]): DisciplineGami
     totalXp,
     earnedXp,
     lostXp,
+    challengeXp: challengeProgress?.challengeXpEarned || 0,
+    challengeProgress,
     disciplineScore,
     streakNoBreach,
     bestStreakNoBreach,

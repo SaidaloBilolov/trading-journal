@@ -13,7 +13,7 @@ import {
   Columns3,
   LayoutList,
 } from 'lucide-react';
-import { Trade, PropAccount } from '../types/journal';
+import { Trade, PropAccount, DisciplineChallengeGoal } from '../types/journal';
 import { calculateDisciplineGamification, evaluateTradeReward } from '../utils/disciplineGamification';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getEffectiveTradeTimes, evaluateMacroEntry } from '../utils/macroTime';
@@ -22,6 +22,7 @@ interface NotionJournalTableProps {
   trades: Trade[];
   initialBalance?: number;
   accounts?: PropAccount[];
+  challengeGoal?: DisciplineChallengeGoal;
   onSelectTrade: (trade: Trade) => void;
   onEditTrade: (trade: Trade) => void;
   onDeleteTrade: (id: string) => void;
@@ -43,6 +44,7 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
   trades,
   initialBalance = 50000,
   accounts,
+  challengeGoal,
   onSelectTrade,
   onEditTrade,
   onDeleteTrade,
@@ -155,9 +157,9 @@ export const NotionJournalTable: React.FC<NotionJournalTableProps> = ({
     const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : grossWin > 0 ? 'MAX' : '0.00';
     const wr = count > 0 ? ((winList.length / count) * 100).toFixed(1) : '0.0';
     const roi = ((net / (initialBalance || 50000)) * 100).toFixed(2);
-    const gam = calculateDisciplineGamification(filteredTrades);
+    const gam = calculateDisciplineGamification(filteredTrades, challengeGoal);
     return { count, wins: winList.length, losses: lossList.length, net, pf, wr, roi, gam };
-  }, [filteredTrades, initialBalance]);
+  }, [filteredTrades, initialBalance, challengeGoal]);
 
   return (
     <div className="space-y-4 font-sans">

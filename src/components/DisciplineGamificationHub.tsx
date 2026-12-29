@@ -24,9 +24,10 @@ import {
   HelpCircle,
   Lock,
   Unlock,
-  Share2
+  Share2,
+  RotateCcw
 } from 'lucide-react';
-import { Trade } from '../types/journal';
+import { Trade, DisciplineChallengeGoal } from '../types/journal';
 import { 
   calculateDisciplineGamification, 
   TRADER_RANKS, 
@@ -39,6 +40,9 @@ import { DisciplineShareCardModal } from './DisciplineShareCardModal';
 interface DisciplineGamificationHubProps {
   trades: Trade[];
   accountName: string;
+  accountId?: string;
+  challengeGoal?: DisciplineChallengeGoal;
+  onUpdateChallengeGoal?: (goal: DisciplineChallengeGoal | undefined) => void;
   onOpenNewTrade: () => void;
   onSelectTrade: (trade: Trade) => void;
   onExportPDF: () => void;
@@ -50,6 +54,9 @@ interface DisciplineGamificationHubProps {
 export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps> = ({
   trades,
   accountName,
+  accountId,
+  challengeGoal,
+  onUpdateChallengeGoal,
   onOpenNewTrade,
   onSelectTrade,
   onExportPDF,
@@ -58,10 +65,40 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
   userAvatar,
 }) => {
   const { tr } = useLanguage();
-  const gamification = useMemo(() => calculateDisciplineGamification(trades), [trades]);
+  const gamification = useMemo(
+    () => calculateDisciplineGamification(trades, challengeGoal),
+    [trades, challengeGoal]
+  );
 
   const [tradeFilter, setTradeFilter] = useState<'ALL' | 'PERFECT' | 'GOOD_LOSS' | 'BREACH'>('ALL');
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [draftTargetTrades, setDraftTargetTrades] = useState<number>(challengeGoal?.target_trades || 30);
+  const [isEditingGoal, setIsEditingGoal] = useState(false);
+
+  const handleStartOrResetChallenge = (targetCount: number, includeExistingStreak = false) => {
+    if (!onUpdateChallengeGoal) return;
+    const cleanTarget = Math.max(1, Math.min(500, Math.round(targetCount || 30)));
+    let baselineIds = trades.map((t) => t.id);
+
+    if (includeExistingStreak && gamification.streakNoBreach > 0) {
+      const chrono = [...trades].sort((a, b) => {
+        const da = `${a.date} ${a.time || '00:00'} ${a.created_at || ''}`;
+        const db = `${b.date} ${b.time || '00:00'} ${b.created_at || ''}`;
+        return da.localeCompare(db);
+      });
+      const keepStart = Math.max(0, chrono.length - gamification.streakNoBreach);
+      baselineIds = chrono.slice(0, keepStart).map((t) => t.id);
+    }
+
+    onUpdateChallengeGoal({
+      id: `ch-${Date.now()}`,
+      target_trades: cleanTarget,
+      started_at: new Date().toISOString(),
+      baseline_trade_ids: baselineIds,
+      account_id: accountId,
+    });
+    setIsEditingGoal(false);
+  };
 
   // Filtrlangan sdelkalar
   const filteredTrades = useMemo(() => {
@@ -259,6 +296,11 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             ) : (
               <span className="text-slate-400">
                 {tr('Daraja progressi:', 'Прогресс уровня:', 'Level progress:')} <strong className="text-white font-mono">{gamification.levelProgressPct}%</strong>
+                {gamification.challengeXp > 0 && (
+                  <span className="ml-2 text-emerald-400 font-mono">
+                    (+{gamification.challengeXp.toLocaleString()} XP Challenge)
+                  </span>
+                )}
               </span>
             )}
 
@@ -290,6 +332,200 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
             )}
           </div>
         </div>
+      </div>
+
+      {/* 1.5 DISCIPLINE CHALLENGE GOAL CARD (30 TA QOIDABUZARSIZ SDELKA MAQSADI) */}
+      <div className="bg-[#0b101b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+              <Target className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+                <span>
+                  {gamification.challengeProgress
+                    ? tr(
+                        `Keyingi ${gamification.challengeProgress.targetTrades} ta Qoidasiz Sdelka Maqsadi`,
+                        `Цель: ${gamification.challengeProgress.targetTrades} сделок без нарушений`,
+                        `Next ${gamification.challengeProgress.targetTrades} Clean Trades Challenge`
+                      )
+                    : tr(
+                        'Intizom Maqsadini Belgilang (masalan: Keyingi 30 ta Sdelka)',
+                        'Установите цель дисциплины (например: 30 сделок)',
+                        'Set a Clean Trading Challenge (e.g. 30 Trades)'
+                      )}
+                </span>
+                {gamification.challengeProgress?.isCompleted && (
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-[10px] font-semibold">
+                    ✓ BAJARILDI (+{gamification.challengeProgress.completionBonusXp} XP)
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {tr(
+                  'Har bir qoidabuzarsiz sdelkada XP bonuslari bosqichma-bosqich oshib boradi (+10 → +20 → +30 → +40 XP + Yakuniy Bonus)',
+                  'С каждой чистой сделкой бонусные XP растут шаг за шагом (+10 → +20 → +30 → +40 XP + Финальный бонус)',
+                  'Earn progressive streak XP on every clean trade (+10 → +20 → +30 → +40 XP + Completion Bonus)'
+                )}
+              </p>
+            </div>
+          </div>
+
+          {gamification.challengeProgress && onUpdateChallengeGoal && (
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftTargetTrades(gamification.challengeProgress!.targetTrades);
+                  setIsEditingGoal((prev) => !prev);
+                }}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 transition cursor-pointer"
+              >
+                {tr('Sozlash', 'Изменить', 'Edit')}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStartOrResetChallenge(gamification.challengeProgress!.targetTrades)}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 flex items-center gap-1 transition cursor-pointer"
+                title={tr('Bugungi sdelkadan 0 dan qayta boshlash', 'Начать заново с 0', 'Restart from 0')}
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>{tr('Qayta', 'Сброс', 'Restart')}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Active Challenge Progress Display */}
+        {gamification.challengeProgress && !isEditingGoal ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-baseline gap-2">
+                <span className="text-2xl font-bold font-mono text-white">
+                  {gamification.challengeProgress.currentCleanCount} / {gamification.challengeProgress.targetTrades}
+                </span>
+                <span className="text-slate-400">
+                  {tr('ta ketma-ket toza sdelka', 'чистых сделок подряд', 'consecutive clean trades')}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-semibold">
+                  +{gamification.challengeProgress.challengeXpEarned} XP {tr('yig‘ildi', 'набрано', 'earned')}
+                </span>
+                {!gamification.challengeProgress.isCompleted && (
+                  <span className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300">
+                    {tr('Keyingi sdelka:', 'Следующая:', 'Next clean:')} <strong className="text-emerald-400">+{100 + gamification.challengeProgress.nextTradeBonusXp + gamification.challengeProgress.milestoneStepBonus} XP</strong>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Clean Progress Bar + Milestone Markers */}
+            <div className="space-y-1.5">
+              <div className="w-full h-2.5 rounded-full bg-slate-800/80 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                  style={{ width: `${Math.max(gamification.challengeProgress.currentCleanCount > 0 ? 4 : 0, gamification.challengeProgress.progressPct)}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                <span>0%</span>
+                {[5, 10, 20].filter((m) => m < gamification.challengeProgress!.targetTrades).map((m) => (
+                  <span
+                    key={m}
+                    className={gamification.challengeProgress!.currentCleanCount >= m ? 'text-emerald-400 font-semibold' : ''}
+                  >
+                    {m} {gamification.challengeProgress!.currentCleanCount >= m ? '✓' : `(+${m * 5} XP)`}
+                  </span>
+                ))}
+                <span className={gamification.challengeProgress.isCompleted ? 'text-emerald-400 font-semibold' : ''}>
+                  {gamification.challengeProgress.targetTrades} 🏆 (+{gamification.challengeProgress.completionBonusXp} XP)
+                </span>
+              </div>
+            </div>
+
+            {gamification.challengeProgress.breachesSinceStart > 0 && (
+              <div className="text-[11px] text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-lg flex items-center justify-between">
+                <span>
+                  {tr(
+                    `Maqsad davomida ${gamification.challengeProgress.breachesSinceStart} marta qoida buzilgani uchun seriya qaytadan hisoblandi. Endi uzluksiz davom eting!`,
+                    `За время цели было ${gamification.challengeProgress.breachesSinceStart} нарушений, серия сброшена. Продолжайте чисто!`,
+                    `${gamification.challengeProgress.breachesSinceStart} rule breach(es) reset your streak during this challenge. Keep going clean!`
+                  )}
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          /* Goal Setup / Editor Form */
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-400 mr-1">{tr('Maqsad soni:', 'Цель сделок:', 'Target trades:')}</span>
+              {[10, 20, 30, 50, 100].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setDraftTargetTrades(num)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-semibold border transition cursor-pointer ${
+                    draftTargetTrades === num
+                      ? 'bg-emerald-500/15 border-emerald-500 text-emerald-400'
+                      : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {num} {num === 30 ? '⭐' : ''}
+                </button>
+              ))}
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={draftTargetTrades}
+                onChange={(e) => setDraftTargetTrades(Math.max(1, Number(e.target.value) || 30))}
+                className="w-20 bg-[#070b14] border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-mono text-white text-center"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] text-slate-400">
+                {tr(
+                  `Yakuniy mukofot: +${draftTargetTrades >= 30 ? Math.round((draftTargetTrades / 30) * 500) : Math.round(draftTargetTrades * 12)} XP + har bir sdelka uchun o‘sib boruvchi bonus XP`,
+                  `Финальная награда: +${draftTargetTrades >= 30 ? Math.round((draftTargetTrades / 30) * 500) : Math.round(draftTargetTrades * 12)} XP + прогрессивный бонус за каждую сделку`,
+                  `Completion reward: +${draftTargetTrades >= 30 ? Math.round((draftTargetTrades / 30) * 500) : Math.round(draftTargetTrades * 12)} XP + progressive per-trade streak XP`
+                )}
+              </span>
+
+              <div className="flex items-center gap-2">
+                {gamification.streakNoBreach > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleStartOrResetChallenge(draftTargetTrades, true)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-emerald-400 transition cursor-pointer"
+                  >
+                    {tr(`Joriy seriyadan (${gamification.streakNoBreach}/${draftTargetTrades})`, `С текущей серии (${gamification.streakNoBreach})`, `Include current streak (${gamification.streakNoBreach})`)}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleStartOrResetChallenge(draftTargetTrades, false)}
+                  className="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
+                >
+                  {tr(`Keyingi ${draftTargetTrades} ta Sdelkadan Boshlash`, `Начать на ${draftTargetTrades} сделок`, `Start ${draftTargetTrades}-Trade Goal`)}
+                </button>
+                {isEditingGoal && (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingGoal(false)}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-400 cursor-pointer"
+                  >
+                    {tr('Bekor', 'Отмена', 'Cancel')}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 2. SKYMETRICS 4-COLUMN KPI METRIC ROW */}
@@ -678,7 +914,7 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
           </div>
         ) : (
           <div className="divide-y divide-slate-800/60">
-            {filteredTrades.map(({ trade, reward }) => (
+            {filteredTrades.map(({ trade, reward, challengeBonusXp, challengeStep }) => (
               <div
                 key={trade.id}
                 onClick={() => onSelectTrade(trade)}
@@ -720,15 +956,22 @@ export const DisciplineGamificationHub: React.FC<DisciplineGamificationHubProps>
                 </div>
 
                 <div className="flex items-center justify-between w-full md:w-auto md:justify-end gap-3 shrink-0">
-                  <span className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full ${
-                    reward.type === 'ONE_GOOD_TRADE'
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : reward.type === 'GOOD_LOSS'
-                      ? 'bg-cyan-500/15 text-cyan-400'
-                      : 'bg-rose-500/15 text-rose-400'
-                  }`}>
-                    {reward.shortTag}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full ${
+                      reward.type === 'ONE_GOOD_TRADE'
+                        ? 'bg-emerald-500/15 text-emerald-400'
+                        : reward.type === 'GOOD_LOSS'
+                        ? 'bg-cyan-500/15 text-cyan-400'
+                        : 'bg-rose-500/15 text-rose-400'
+                    }`}>
+                      {reward.shortTag}
+                    </span>
+                    {challengeBonusXp && challengeBonusXp > 0 && (
+                      <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">
+                        +{challengeBonusXp} XP (#{challengeStep})
+                      </span>
+                    )}
+                  </div>
 
                   <span className="text-xs font-mono text-slate-400 hidden sm:inline">
                     {trade.checklist_score}/{trade.checklist_total}

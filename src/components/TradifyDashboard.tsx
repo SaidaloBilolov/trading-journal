@@ -349,8 +349,11 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
     }
   };
 
-  // Gamification & Discipline metrics + FundingPips-style Diamond Radar Score
-  const gamification = useMemo(() => calculateDisciplineGamification(trades), [trades]);
+  // Gamification & Discipline metrics
+  const gamification = useMemo(
+    () => calculateDisciplineGamification(trades, settings.discipline_challenge),
+    [trades, settings.discipline_challenge]
+  );
 
   const effectiveBalance = currentBalance ?? initialBalance + totalNetPnl;
   const effectivePeak = peakBalance ?? Math.max(initialBalance, effectiveBalance);
@@ -870,9 +873,25 @@ export const TradifyDashboard: React.FC<TradifyDashboardProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-800">
-            <span className="text-slate-400">{tr('Toza seriya:', 'Серия:', 'Clean streak:')}</span>
-            <span className="font-semibold font-mono text-white">{gamification.streakNoBreach} {tr('sdelka', 'сд.', 'trades')}</span>
+          <div className="space-y-1.5 pt-2 border-t border-slate-800 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400">{tr('Toza seriya:', 'Серия:', 'Clean streak:')}</span>
+              <span className="font-semibold font-mono text-white">{gamification.streakNoBreach} {tr('sdelka', 'сд.', 'trades')}</span>
+            </div>
+            {gamification.challengeProgress ? (
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-emerald-400 font-medium">
+                  🎯 {tr('Maqsad:', 'Цель:', 'Goal:')} {gamification.challengeProgress.currentCleanCount}/{gamification.challengeProgress.targetTrades}
+                </span>
+                <span className="font-mono text-emerald-400 font-semibold">
+                  +{gamification.challengeProgress.challengeXpEarned} XP
+                </span>
+              </div>
+            ) : (
+              <div className="text-[11px] text-slate-400 text-right">
+                {tr('🎯 30 ta toza sdelka maqsadi qo‘yish →', '🎯 Поставить цель 30 сделок →', '🎯 Set 30-trade clean goal →')}
+              </div>
+            )}
           </div>
         </div>
 

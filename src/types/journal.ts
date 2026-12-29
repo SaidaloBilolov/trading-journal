@@ -106,6 +106,14 @@ export interface StrategyProfile {
   items: ChecklistItem[];
 }
 
+export interface DisciplineChallengeGoal {
+  id: string;
+  target_trades: number; // masalan: 30
+  started_at: string;
+  baseline_trade_ids: string[];
+  account_id?: string;
+}
+
 export interface UserSettings {
   initial_balance: number;
   max_drawdown_limit: number;
@@ -120,6 +128,7 @@ export interface UserSettings {
   strategy_name?: string;
   active_strategy_id?: string;
   strategies?: StrategyProfile[];
+  discipline_challenge?: DisciplineChallengeGoal;
 }
 
 export interface DailySummary {
